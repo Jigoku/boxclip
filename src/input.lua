@@ -25,14 +25,14 @@ end
 
 
 function love.mousemoved(x,y,dx,dy)
-	-- Mouse input is only used whilst in the editor
-	if mode == "editing" then editor:mousemoved(x,y,dx,dy) end
+	if mode == "title" then title:mousemoved(x,y)
+	elseif mode == "editing" then editor:mousemoved(x,y,dx,dy) end
 end
 
 
 function love.mousepressed(x, y, button)
-	-- Mouse input is only used whilst in the editor
-	if mode == "editing" then editor:mousepressed(x,y,button) end
+	if mode == "title" then title:mousepressed(x,y,button)
+	elseif mode == "editing" then editor:mousepressed(x,y,button) end
 end
 
 
@@ -43,8 +43,13 @@ end
 
 
 function love.wheelmoved(x, y)
-	-- Mouse input is only used whilst in the editor
-	if mode == "editing" then editor:wheelmoved(x,y) end
+	if mode == "title" then title:wheelmoved(x,y)
+	elseif mode == "editing" then editor:wheelmoved(x,y) end
+end
+
+
+function love.gamepadpressed(_, button)
+	if mode == "title" then title:gamepadpressed(button) end
 end
 
 
