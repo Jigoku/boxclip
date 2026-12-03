@@ -1,3 +1,6 @@
 [submodule "src/game/STALKER-X"]
 	path = src/game/STALKER-X
 	url = https://github.com/SSYGEN/STALKER-X
+[submodule "src/game/HC"]
+	path = src/game/HC
+	url = https://github.com/vrld/HC.git
