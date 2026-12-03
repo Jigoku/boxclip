@@ -44,8 +44,8 @@ function player:init()
 
 	self.spawnX = 0
 	self.spawnY = 0
-	self.x = spawnX
-	self.y = spawnY
+	self.x = self.spawnX
+	self.y = self.spawnY
 	self.xvel = 0
 	self.yvel = 0
 
@@ -63,6 +63,7 @@ function player:init()
 	self.angle = 0
 	self.opacity = 1.0
 	self.carried = false
+	collision:newShape(self, self.group)
 	--self.candrop = false
 	--self.canjump = true
 
@@ -299,6 +300,8 @@ function player:update(dt)
 		if self.lastdir == 1 then
 			self.x = self.x + (oldtex_w - newtex_w)
 		end
+
+		collision:updateShape(self)
 	end
 
 	-- invincibility check
@@ -344,6 +347,7 @@ function player:update(dt)
 	else
 		--death physics (float up)
 		player.y = player.y - (250 * dt)
+		collision:updateShape(self)
 
 		if self.y < self.newY-600 then
 			self.lives = self.lives -1
@@ -367,6 +371,7 @@ function player:respawn()
 	self.y = self.spawnY
 	self.newX = self.spawnX
 	self.newY = self.spawnY
+	collision:updateShape(self)
 
 	-- reset properties
 	self.xvel = 0

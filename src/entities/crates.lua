@@ -34,6 +34,7 @@ function crates:add(x,y,type)
 		score = 50,
 		yvel = 0,
 	})
+	collision:newShape(world.entities.crate[#world.entities.crate], "crate")
 	print( "crate added @  X:"..x.." Y: "..y)
 end
 

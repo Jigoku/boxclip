@@ -69,7 +69,9 @@ function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleor
 		mesh = love.graphics.newMesh(4, "fan", "static"),
 
 	})
-	self:settexture(world.entities.platform[#world.entities.platform],texture)
+	local platform = world.entities.platform[#world.entities.platform]
+	self:settexture(platform,texture)
+	collision:newShape(platform, platform.group)
 
 	print("platform added @  X:"..x.." Y: "..y .. "(w:" .. w .. " h:".. h.. ")")
 end

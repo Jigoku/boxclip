@@ -112,6 +112,7 @@ function physics:swing(object,dt)
 	object.y_old = object.y 
 	object.y = object.radius * math.sin(object.angle) + object.yorigin
 	object.y_dist =  object.y - object.y_old
+	if object.shape then collision:updateShape(object) end
 end
 
 
@@ -136,6 +137,7 @@ function physics:movex(object, dt)
 
 		object.newX = object.x + object.movespeed *dt
 	end
+	if object.shape then collision:updateShape(object) end
 end
 
 
@@ -155,6 +157,7 @@ function physics:movey(object, dt)
 
 		object.newY = object.y + object.movespeed *dt
 	end
+	if object.shape then collision:updateShape(object) end
 end
 
 
@@ -189,8 +192,7 @@ end
 
 function physics:crates(object,dt)
 	for i, crate in ipairs(world.entities.crate) do
-		if collision:check(crate.x,crate.y,crate.w,crate.h,
-			object.newX,object.newY,object.w,object.h) and not crate.destroyed then
+		if not crate.destroyed and collision:overlaps(object, crate, object.newX, object.newY) then
 			object.candrop = false
 			object.carried = false
 
@@ -198,6 +200,7 @@ function physics:crates(object,dt)
 				console:print("crate(" .. i..") destroyed, item ="..crate.type)
 				popups:add(crate.x+crate.w/2,crate.y+crate.h/2,"+"..crate.score)
 				crate.destroyed = true
+				collision:removeShape(crate)
 				player.score = player.score+crate.score
 				joystick:vibrate(0.5,0.5,0.25)
 				sound:play(sound.effects["crate"])
@@ -260,8 +263,7 @@ end
 
 function physics:bumpers(object,dt)
 	for i, bumper in ipairs(world.entities.bumper) do
-		if collision:check(bumper.x,bumper.y,bumper.w,bumper.h,
-				object.newX,object.newY,object.w,object.h) then
+		if collision:overlaps(object, bumper, object.newX, object.newY) then
 
 			object.jumping = true
 			object.sliding = false
@@ -300,8 +302,7 @@ end
 
 function physics:platforms(object, dt)
 	for i, platform in ipairs(world.entities.platform) do
-		if collision:check(platform.x,platform.y,platform.w,platform.h,
-				object.newX,object.newY,object.w,object.h) then
+		if collision:overlaps(object, platform, object.newX, object.newY) then
 
 			-- if anything collides, check which sides did
 			-- adjust position/velocity if neccesary
@@ -399,6 +400,7 @@ end
 function physics:update(object)
 	if object.newY then object.y = object.newY end
 	if object.newX then object.x = object.newX end
+	if object.shape then collision:updateShape(object) end
 end
 
 
@@ -430,7 +432,7 @@ end
 function physics:traps(object, dt)
 	for i, trap in ipairs(world.entities.trap) do
 		if trap.active then
-			if collision:check(object.newX,object.newY,object.w,object.h, trap.x,trap.y,trap.w,trap.h) then
+			if collision:overlaps(object, trap, object.newX, object.newY) then
 				if trap.type == "log" or trap.type == "bridge" then
 					if collision:top(object,trap) and object.yvel < 0 then
 						object.newY = trap.y - object.h -1 *dt

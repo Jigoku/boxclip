@@ -53,6 +53,7 @@ function traps:add(x,y,type)
 			yvel = 0,
 			score = 100,
 		})
+		collision:newShape(world.entities.trap[#world.entities.trap], "trap")
 		print("trap added @  X:"..x.." Y: "..y)
 
 		return
@@ -75,6 +76,7 @@ function traps:add(x,y,type)
 		xvel = 0,
 		yvel = 0,
 	})
+	collision:newShape(world.entities.trap[#world.entities.trap], "trap")
 	print("trap added @  X:"..x.." Y: "..y)
 
 end

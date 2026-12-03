@@ -140,6 +140,7 @@ function world:init(gamemode)
 
 	player:init()
 	world:reset()
+	collision:reset()
 	world:setdefaults()
 	mapio:loadmap(world.map)
 
@@ -153,6 +154,7 @@ function world:init(gamemode)
 	end
 
 	world:resetcamera()
+	collision:rebuild()
 	world:savestate()
 
 	--enable cheats, if any
@@ -655,6 +657,7 @@ function world.loadstate()
 	player.score = world.score
 	player.gems = world.gems
 	world.entities = table.copy(world.state)
+	collision:rebuild()
 end
 
 

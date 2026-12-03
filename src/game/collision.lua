@@ -13,26 +13,74 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
 
-collision = {}
+local HC = require("game/HC")
 
-function collision:checkWorld(dt)
-	if not editing and player.alive then
-		self:bounds()
+collision = {}
+collision.collider = HC.new()
+
+function collision:newShape(entity, kind)
+	if entity.shape then
+		self:removeShape(entity)
+	end
+
+	entity.shape = self.collider:rectangle(entity.x, entity.y, entity.w, entity.h)
+	entity.shape.entity = entity
+	entity.shape.kind = kind or entity.group
+	entity.shape_w = entity.w
+	entity.shape_h = entity.h
+	return entity.shape
+end
+
+function collision:updateShape(entity)
+	if not entity.shape or entity.shape_w ~= entity.w or entity.shape_h ~= entity.h then
+		return self:newShape(entity, entity.group)
+	end
+
+	entity.shape:moveTo(entity.x + entity.w / 2, entity.y + entity.h / 2)
+end
+
+function collision:removeShape(entity)
+	if entity.shape then
+		self.collider:remove(entity.shape)
+		entity.shape = nil
 	end
 end
 
-
-function collision:check(x1,y1,w1,h1, x2,y2,w2,h2)
-	world.collision = world.collision +1
-	return x1 < x2+w2 and
-		 x2 < x1+w1 and
-		 y1 < y2+h2 and
-		 y2 < y1+h1
+function collision:reset()
+	self.collider:resetHash()
 end
 
+function collision:rebuild()
+	self:reset()
+	self:newShape(player, player.group)
+	for _, group in pairs(world.entities) do
+		for _, entity in ipairs(group) do
+			if entity.w and entity.h then
+				self:newShape(entity, entity.group)
+			end
+		end
+	end
+end
 
-function collision:inside(a,b)
-	--if( (a.newX  + a.w > b.x and and a.x+a.w > b.x) and (a.newX < b.x+b.w and a.x > b.x+b.w))
+-- Keep the hot-path overlap test allocation-free. HC shapes are maintained for
+-- persistent entity geometry, while predicted-position checks remain AABB tests
+-- because creating and registering polygons every frame is prohibitively slow.
+function collision:overlaps(entity, other, x, y)
+	local entity_x = x or entity.x
+	local entity_y = y or entity.y
+	world.collision = world.collision + 1
+	return entity_x < other.x + other.w
+		and other.x < entity_x + entity.w
+		and entity_y < other.y + other.h
+		and other.y < entity_y + entity.h
+end
+
+function collision:check(x1,y1,w1,h1, x2,y2,w2,h2)
+	world.collision = world.collision + 1
+	return x1 < x2+w2 and
+		x2 < x1+w1 and
+		y1 < y2+h2 and
+		y2 < y1+h1
 end
 
 function collision:right(a,b)
@@ -65,13 +113,3 @@ function collision:above(a,b)
 	world.collision = world.collision +1
 	return a.newY+a.h > b.y and a.y-a.h < b.y
 end
-
-
-function collision:bounds()
-	-- we might not need these, if map size can be unlimited?
-	--if player.x < 0 then
-	--	player.x = 0
-	--	player.xvel = 0
-	--end
-end
-
