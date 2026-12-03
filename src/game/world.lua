@@ -168,7 +168,6 @@ end
 
 function world:drawparallax()
 
-	--TODO this still needs fixing
 	if not world.parallax.enabled then return false end
 
 	local colours = {
@@ -191,10 +190,12 @@ function world:drawparallax()
 
 	for i, img in ripairs(world.parallax.layers) do
 		love.graphics.setColor(colours[i])
+		-- The background is drawn outside the camera transform.  Its quad remains
+		-- screen-sized, while the viewport offset is updated from camera movement.
 		love.graphics.draw(
 			img,
 			world.parallax.quads[i],
-			0,0
+			0, 0
 		)
 	end
 
@@ -573,13 +574,21 @@ function world:update(dt)
 
 		world.collision = 0
 
-		-- update parallax viewport offsets
+		-- Update parallax viewport offsets in texture pixels.  Camera coordinates
+		-- are world units; zooming changes the visible world area, but should not
+		-- change the screen-space background scale.
 		if world.parallax.enabled then
 			for i, img in ripairs(world.parallax.layers) do
+				local depth = i / 2
+				local scroll_x = camera.x / 5 / depth
+				local scroll_y = camera.y / 5 / (i * 2) + img:getHeight() / 4
+				if i == #world.parallax.layers then
+					scroll_x = scroll_x + world.time * 20
+				end
+
 				world.parallax.quads[i]:setViewport(
-					--                               scrollable layer test
-					camera.x/5*camera.scale/(i/2) + (i == #world.parallax.layers and world.time*20 or 0),
-					camera.y/5*camera.scale/(i*2)+img:getHeight()/4,
+					scroll_x,
+					scroll_y,
 					love.graphics.getWidth(),
 					love.graphics.getHeight()
 				)
