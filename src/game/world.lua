@@ -512,30 +512,41 @@ end
 
 
 function world:inview(entity)
-	local x,y = camera:toWorldCoords(entity.x,entity.y)
+	-- Build the viewport in world space.  Using the camera conversion here keeps
+	-- culling correct when the camera is scaled or rotated, instead of comparing
+	-- against an unrotated approximation of the viewport.
+	local width, height = love.graphics.getWidth(), love.graphics.getHeight()
+	local x1, y1 = camera:toWorldCoords(0, 0)
+	local x2, y2 = camera:toWorldCoords(width, 0)
+	local x3, y3 = camera:toWorldCoords(0, height)
+	local x4, y4 = camera:toWorldCoords(width, height)
+	local left = math.min(x1, x2, x3, x4)
+	local right = math.max(x1, x2, x3, x4)
+	local top = math.min(y1, y2, y3, y4)
+	local bottom = math.max(y1, y2, y3, y4)
 
+	local entity_left, entity_right = entity.x, entity.x + entity.w
+	local entity_top, entity_bottom = entity.y, entity.y + entity.h
+
+	-- A swinging platform also includes its pivot/chain.  Use a conservative
+	-- swept box so it is not culled while moving between its endpoints.
 	if entity.swing then
-		if (camera.x + love.graphics.getWidth()/2/camera.scale > entity.xorigin-entity.radius)
-		and (camera.x - love.graphics.getWidth()/2/camera.scale < entity.xorigin+entity.w+entity.radius)
-		and (camera.y + love.graphics.getHeight()/2/camera.scale > entity.yorigin-entity.radius)
-		and (camera.y - love.graphics.getHeight()/2/camera.scale < entity.yorigin+entity.h+entity.radius)
-			then
-			world.collision = world.collision +1
-			return true
-		end
-	else
-
-		--decides if the entity is visible to the camera
-
-		if (camera.x + (love.graphics.getWidth()/2/camera.scale) > entity.x )
-		and (camera.x - (love.graphics.getWidth()/2/camera.scale) < entity.x+entity.w)
-		and (camera.y + (love.graphics.getHeight()/2/camera.scale) > entity.y)
-		and (camera.y - (love.graphics.getHeight()/2/camera.scale) < entity.y+entity.h)
-			then
-			world.collision = world.collision +1
-			return true
-		end
+		local radius = entity.radius or 0
+		local half_width = (entity.w or 0) / 2
+		local half_height = (entity.h or 0) / 2
+		entity_left = entity.xorigin - radius - half_width
+		entity_right = entity.xorigin + radius + half_width
+		entity_top = entity.yorigin - half_height
+		entity_bottom = entity.yorigin + radius + half_height
 	end
+
+	if right > entity_left and left < entity_right
+	and bottom > entity_top and top < entity_bottom then
+		world.collision = world.collision + 1
+		return true
+	end
+
+	return false
 end
 
 

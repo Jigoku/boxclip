@@ -57,6 +57,7 @@ Windows packaging needs network access, `wget`, and `unzip`. `linux32` and `linu
 
 ## Commit messages
 
+- Commit changes with git after completing a task.
 - Include an `Assisted-by:` trailer when AI assistance contributes to a commit.
 - Identify the assistant model and provider or routing service in the trailer, using the format `Assisted-by: <model> via <provider-or-router>`; determine these values from the active session rather than guessing.
 - Preserve existing commit-message trailers and place the assistance trailer after the commit body.
