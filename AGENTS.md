@@ -51,6 +51,4 @@ Do not report gameplay or visual behaviour as working unless it was actually obs
 
 ## Commits
 
-- End AI-assisted commit messages with `Assisted-by: <model>`, using the model from the current session. Do not guess.
-- Keep existing trailers.
 - Do not commit `dist/`, swap or backup files, or LÖVE save data.
