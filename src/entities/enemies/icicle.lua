@@ -13,9 +13,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
  
-icicle = {}
-table.insert(enemies.list, "icicle")
-table.insert(editor.entities, {"icicle", "enemy"})
+local icicle = enemies:register("icicle", {})
 enemies.textures["icicle"] = { love.graphics.newImage( "data/images/enemies/icicle.png"),}
 
 function icicle:worldInsert(x,y,movespeed,movedist,dir,name)

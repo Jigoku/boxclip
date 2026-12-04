@@ -18,14 +18,31 @@
 enemies = {}
 
 
--- List of enemies
-enemies.list = {}
+-- registered enemy types, keyed by name (see enemies:register)
+enemies.types = {}
 enemies.textures = {}
 
 
+-- register an enemy type; called by each file in entities/enemies/
+-- opts.hidden keeps the type out of the editor palette
+function enemies:register(name, def, opts)
+	assert(not self.types[name], "duplicate enemy type: " .. name)
+	self.types[name] = def
+	if not (opts and opts.hidden) then
+		table.insert(editor.entities, {name, "enemy"})
+	end
+	return def
+end
+
+
 function enemies:add(x,y,movespeed,movedist,dir,name)
-	_G[name]:worldInsert(x,y,movespeed,movedist,dir,name)
-	print( name .. " added @  X:"..x.." Y: "..y)
+	local def = self.types[name]
+	if not def then
+		console:print("unknown enemy type: " .. tostring(name))
+		return false
+	end
+	def:worldInsert(x,y,movespeed,movedist,dir,name)
+	return true
 end
 
 
@@ -56,7 +73,7 @@ function enemies:update(dt)
 
 		if enemy.alive then
 			enemy.carried = false
-			_G[enemy.type]:checkCollision(enemy, dt)
+			self.types[enemy.type]:checkCollision(enemy, dt)
 		end
 	end
 end
@@ -70,11 +87,11 @@ function enemies:draw()
 
 			count = count + 1
 			if enemy.alive then
-				_G[enemy.type]:draw(enemy)
+				self.types[enemy.type]:draw(enemy)
 			end
 
 			if editing or debug then
-				_G[enemy.type]:drawdebug(enemy, i)
+				self.types[enemy.type]:drawdebug(enemy, i)
 			end
 		end
 	end

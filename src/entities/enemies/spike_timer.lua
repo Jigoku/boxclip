@@ -13,9 +13,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
  
-spike_timer = {}
-table.insert(enemies.list, "spike_timer")
-table.insert(editor.entities, {"spike_timer", "enemy"})
+local spike_timer = enemies:register("spike_timer", {})
 enemies.textures["spike_timer"] = {love.graphics.newImage( "data/images/enemies/spike.png"),}
 
 function spike_timer:worldInsert(x,y,movespeed,movedist,dir,name)

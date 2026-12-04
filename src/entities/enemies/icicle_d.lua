@@ -13,9 +13,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
 
-icicle_d = {}
-table.insert(enemies.list, "icicle_d")
-table.insert(editor.entities, {"icicle_d", "enemy"})
+local icicle_d = enemies:register("icicle_d", {}, {hidden = true})
 enemies.textures["icicle_d"] = { love.graphics.newImage( "data/images/enemies/icicle_d.png"),}
 
 

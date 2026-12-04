@@ -13,23 +13,22 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
 
-bird = {}
-table.insert(enemies.list, "bird")
-table.insert(editor.entities, {"bird", "enemy"})
+local bird = enemies:register("bird", {})
 enemies.textures["bird"] = textures:load("data/images/enemies/bird/")
 
 function bird:worldInsert(x,y,movespeed,movedist,dir,name)
+	movedist = movedist or 400
 
 	local texture = enemies.textures[name][1]
 	table.insert(world.entities.enemy, {
 		movespeed = movespeed or 100,
-		movedist = movedist or 400,
+		movedist = movedist,
 		movex = 1,
 		xorigin = x,
 		yorigin = y,
 		ticks = love.math.random(100),
 		yspeed = 0.01,
-		x = love.math.random(x,x+movedist) or 0,
+		x = love.math.random(x,x+movedist),
 		y = y or 0,
 		texture = texture,
 		w = texture:getWidth(),

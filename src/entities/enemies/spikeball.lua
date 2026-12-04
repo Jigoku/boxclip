@@ -13,9 +13,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
  
-spikeball = {}
-table.insert(enemies.list, "spikeball")
-table.insert(editor.entities, {"spikeball", "enemy"})
+local spikeball = enemies:register("spikeball", {})
 enemies.textures["spikeball"] = { love.graphics.newImage( "data/images/enemies/spikeball.png"),}
 
 function spikeball:worldInsert(x,y,movespeed,movedist,dir,name)

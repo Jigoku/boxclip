@@ -13,9 +13,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
 
-crusher = {}
-table.insert(enemies.list, "crusher")
-table.insert(editor.entities, {"crusher", "enemy"})
+local crusher = enemies:register("crusher", {})
 enemies.textures["crusher"] = {love.graphics.newImage("data/images/enemies/crusher.png"),}
 
 

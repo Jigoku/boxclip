@@ -13,9 +13,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
  
-spike = {}
-table.insert(enemies.list, "spike")
-table.insert(editor.entities, {"spike", "enemy"})
+local spike = enemies:register("spike", {})
 enemies.textures["spike"] = { love.graphics.newImage( "data/images/enemies/spike.png"),}
 
 function spike:worldInsert(x,y,movespeed,movedist,dir,name)

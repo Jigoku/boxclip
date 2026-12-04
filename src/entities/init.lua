@@ -19,12 +19,13 @@ print("Loading Entities...")
 
 
 local files = love.filesystem.getDirectoryItems(path)
+table.sort(files)
 
 -- load all files in entities/ to allow drop-in modules
 for i, file in ipairs(files) do
 	local info = love.filesystem.getInfo(path .. file)
-	if info.type == "file" and file ~= "init.lua" then
-		local m = file:match("(.+)%.lua")
+	local m = file:match("^([%w_]+)%.lua$")
+	if m and info.type == "file" and file ~= "init.lua" then
 		print(i .. ". " .. path .. m)
 
 		require(path .. m)
@@ -36,13 +37,14 @@ end
 -- **** LOAD ENEMIES ****
 local enemypath = "entities/enemies/"
 local enemyfiles = love.filesystem.getDirectoryItems(enemypath)
+table.sort(enemyfiles)
 
 print("\n\nLoading Enemies...")
 -- Load all files in "entities/enemies/" to allow drop-in modules
 for i, file in ipairs(enemyfiles) do
 	local enemyinfo = love.filesystem.getInfo(enemypath .. file)
-	if enemyinfo.type == "file" and file ~= "init.lua" then
-		local m = file:match("(.+)%.lua")
+	local m = file:match("^([%w_]+)%.lua$")
+	if m and enemyinfo.type == "file" and file ~= "init.lua" then
 		print(i .. ". " .. enemypath .. m)
 		require(enemypath .. m)
 	end

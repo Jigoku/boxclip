@@ -13,22 +13,21 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
 
-goblin = {}
-table.insert(enemies.list, "goblin")
-table.insert(editor.entities, {"goblin", "enemy"})
+local goblin = enemies:register("goblin", {})
 enemies.textures["goblin" ] = textures:load("data/images/enemies/goblin/")
 
 function goblin:worldInsert(x,y,movespeed,movedist,dir,name)
+	movedist = movedist or 300
 
 	local texture = enemies.textures[name][1]
 	table.insert(world.entities.enemy, {
 		movespeed = movespeed or 180,
-		movedist = movedist or 300,
+		movedist = movedist,
 		movex = 1,
 		dir = 0,
 		xorigin = x,
 		yorigin = y,
-		x = love.math.random(x,x+movedist) or 0,
+		x = love.math.random(x,x+movedist),
 		y = y or 0,
 		texture = texture,
 		w = texture:getWidth(),
@@ -40,7 +39,6 @@ function goblin:worldInsert(x,y,movespeed,movedist,dir,name)
 		type = name,
 		xvel = 0,
 		yvel = 0,
-		dir = 0,
 		alive = true,
 		score = 100
 	})
