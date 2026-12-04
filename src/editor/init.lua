@@ -1210,18 +1210,14 @@ function editor:rotate(dy)
 		for n,e in ipairs(world.entities[i]) do
 			if e.selected and e.editor_canrotate then
 
-				e.dir = e.dir + dy
-				if e.dir > 3 then
-					e.dir = 0
-				elseif e.dir < 0 then
-					e.dir = 3
+				-- dy quarter turns (a fast wheel gives more than one)
+				local turns = math.floor(dy + 0.5)
+				e.dir = (e.dir + turns) % 4
+
+				-- an odd number of quarter turns swaps width and height
+				if turns % 2 == 1 then
+					e.w, e.h = e.h, e.w
 				end
-
-				local w = e.w
-				local h = e.h
-
-				e.w = h
-				e.h = w
 				self:syncentity(e)
 
 				console:debug("editor", "%s#%d rotated dir=%s", e.group, n, e.dir)

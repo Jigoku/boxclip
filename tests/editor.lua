@@ -217,3 +217,27 @@ T.job("select on a coarse grid", {
 		editor.gridscale = 1
 	end,
 })
+
+
+-- rotation wraps by quarter turns; width and height swap on odd turns only
+T.job("rotate", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local e = firstinview(function(x) return x.editor_canrotate and x.w ~= x.h end)
+		T.check(e, "no rotatable entity in view")
+		local w, h = e.w, e.h
+		local function turn(dy, dir, sw, sh, what)
+			e.selected = true
+			editor:rotate(dy)
+			T.check(e.dir == dir and e.w == sw and e.h == sh, "%s: dir %d, %dx%d (want dir %d, %dx%d)",
+				what, e.dir, e.w, e.h, dir, sw, sh)
+		end
+		e.dir = 0
+		turn(1, 1, h, w, "0 + 1")
+		turn(-1, 0, w, h, "1 - 1")
+		turn(-1, 3, h, w, "0 - 1")
+		turn(2, 1, h, w, "3 + 2")
+		turn(-3, 2, w, h, "1 - 3")
+	end,
+})
