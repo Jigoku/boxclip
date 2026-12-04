@@ -213,3 +213,33 @@ T.job("held key repeat", {
 		T.check(moves >= 4 and moves <= 7, "held for 1s: %d moves", moves)
 	end,
 })
+
+-- the background moves the same small step every frame, also when an
+-- axis wraps (the pattern repeats every tile, so compare modulo a tile)
+-- the drawn offset; older code kept one value for both axes
+local function bgoffset()
+	if title.bgx then return title.bgx, title.bgy end
+	return title.bgscroll, title.bgscroll * 0.65
+end
+
+T.job("background scrolls smoothly", {
+	frames = 2,
+	setup = function()
+		start()
+		local bw, bh = title.bg:getDimensions()
+		local dt = 1 / 60
+		local px, py = bgoffset()
+		local worst = 0
+		for _ = 1, 600 do -- 10 seconds, several wraps of each axis
+			title:update(dt)
+			local x, y = bgoffset()
+			local dx = (x - px) % bw
+			local dy = (y - py) % bh
+			worst = math.max(worst,
+				math.abs(dx - title.bgscrollspeed * dt),
+				math.abs(dy - title.bgscrollspeed * 0.65 * dt))
+			px, py = x, y
+		end
+		T.check(worst < 0.001, "background jumped %.2fpx in one frame", worst)
+	end,
+})

@@ -105,7 +105,7 @@ function title:init()
 	self.bg = love.graphics.newImage("data/images/platforms/0001.png")
 	self.bg:setWrap("repeat", "repeat")
 	self.bgquad = love.graphics.newQuad( 0,0, love.graphics.getWidth(), love.graphics.getHeight(), self.bg:getDimensions() )
-	self.bgscroll = 0
+	self.bgx, self.bgy = 0, 0 -- background scroll, in pixels
 	self.bgscrollspeed = 25
 
 	sound:playambient(0)
@@ -396,7 +396,7 @@ function title:draw()
 
 	love.graphics.setBackgroundColor(0.03, 0.04, 0.06, 1)
 	love.graphics.setColor(0.75, 0.82, 0.9, 0.28)
-	self.bgquad:setViewport(-self.bgscroll, -self.bgscroll * 0.65, w, h)
+	self.bgquad:setViewport(-self.bgx, -self.bgy, w, h)
 	love.graphics.draw(self.bg, self.bgquad, 0, 0)
 
 	ui.backdrop()
@@ -472,10 +472,11 @@ function title:update(dt)
 
 
 	--scrolling background animation
-	self.bgscroll = self.bgscroll + self.bgscrollspeed * dt
-	if self.bg:getWidth() > 0 and self.bgscroll > self.bg:getWidth() then
-		self.bgscroll = self.bgscroll - self.bg:getWidth()
-	end
+	-- scrolls diagonally; each axis wraps at its own tile size, so the
+	-- repeating pattern never jumps
+	local bw, bh = self.bg:getDimensions()
+	self.bgx = (self.bgx + self.bgscrollspeed * dt) % bw
+	self.bgy = (self.bgy + self.bgscrollspeed * 0.65 * dt) % bh
 
 	self:layout()
 	self.menu:update(dt)
