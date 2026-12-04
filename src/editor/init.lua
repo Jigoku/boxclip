@@ -65,7 +65,6 @@ editor.entsizemin = 20			--minimum grid size per draggable entity
 
 --misc textures
 editor.errortex = love.graphics.newImage("data/images/editor/error.png")
-editor.bullettex = love.graphics.newImage("data/images/editor/bullet.png")
 
 -- minimap
 editor.mmapw = love.graphics.getWidth()/3
@@ -73,15 +72,9 @@ editor.mmaph = love.graphics.getHeight()/3
 editor.mmapscale = camera.scale/2
 editor.mmapcanvas = love.graphics.newCanvas( editor.mmapw, editor.mmaph )
 
--- entity selection menu
-editor.entmenuw = 150
-editor.entmenuh = 300
-editor.entmenu = love.graphics.newCanvas(editor.entmenuw,editor.entmenuh)
-
--- help menu
-editor.helpmenuw = 460
-editor.helpmenuh = 600
-editor.helpmenu = love.graphics.newCanvas(editor.helpmenuw,editor.helpmenuh)
+-- entity selection menu: a ui.list over editor.entities
+editor.entlist = ui.list.new()
+editor.entlistrows = 10 -- rows shown at once
 
 -- texture preview
 editor.texmenutexsize = 75
@@ -91,14 +84,9 @@ editor.texmenutimer = 0
 editor.texmenuduration = 2
 editor.texmenuopacity = 0
 editor.texmenufadespeed = 5
-editor.texmenuw = editor.texmenutexsize+(editor.texmenupadding*2)
-editor.texmenuh = (editor.texmenutexsize*(editor.texmenuoffset*2+1))+(editor.texmenupadding*(editor.texmenuoffset*2))+(editor.texmenupadding*2)
-editor.texmenu = love.graphics.newCanvas(editor.texmenuw,editor.texmenuh)
 editor.texlist = {}
 
 -- music track preview
-editor.musicmenu = love.graphics.newCanvas(150,50)
-editor.musicmenupadding = 10
 editor.musicmenuopacity = 0
 editor.musicmenufadespeed = 5
 editor.musicmenutimer = 0
@@ -107,6 +95,7 @@ editor.musicmenuduration = 4
 --placable entities listed in entmenu
 --these are defined at top of entities/*.lua
 editor.entities = {}
+editor.entlist:setitems(editor.entities, 1)
 
 -- optional selection bounds per entity group, eg; editor.boundsowners.tip = tips
 -- an owner may define :selectbounds(e) returning x, y, w, h (see editor:bounds)
@@ -316,6 +305,14 @@ function editor:update(dt)
 
 	--adjust mmap scale
 	self.mmapscale = camera.scale/4
+
+	--entity menu follows the current placement selection
+	self:entmenulayout()
+	if self.entlist.selected ~= self.entsel then
+		self.entlist.selected = self.entsel
+		self.entlist:ensurevisible()
+	end
+	self.entlist:update(dt)
 
 	--texture browser display
 	self.texmenutimer = math.max(0, self.texmenutimer - dt)
@@ -787,9 +784,6 @@ function editor:drawcursor()
 	love.graphics.setColor(1,1,1,1)
 	love.graphics.draw(self.mouse.cursors[self.mouse.cur], x-self.mouse.hotspotx,y-self.mouse.hotspoty)
 
-	-- print active entity selection info
-	self:drawinfo(x+40,y+60)
-
 	camera:attach()
 
 end
@@ -797,119 +791,50 @@ end
 
 function editor:drawmusicmenu()
 	if self.musicmenuopacity > 0 then
-		love.graphics.setCanvas(self.musicmenu)
-		love.graphics.clear()
-
-		local x = self.musicmenupadding
-		local y = self.musicmenupadding
-
-		love.graphics.setColor(0,0,0,0.58)
-		love.graphics.rectangle("fill",0,0,self.musicmenu:getWidth(), self.musicmenu:getHeight(),10)
-
-		love.graphics.setColor(1,1,1,1)
-
-		local oldfont = love.graphics.getFont()
-		love.graphics.setFont(fonts.hud)
-
-		local str = "bgm track: " .. (world.mapmusic or "0")
-
-		-- center the text within canvas
-		love.graphics.printf(
-			str,
-			self.musicmenu:getWidth()/2-love.graphics.getFont():getWidth(str)/2,
-			self.musicmenu:getHeight()/2-love.graphics.getFont():getHeight(str)/2,
-			love.graphics.getFont():getWidth(str)
-		)
-		love.graphics.setFont(oldfont)
-		love.graphics.setCanvas()
-
-		love.graphics.setColor(1,1,1,self.musicmenuopacity)
-		love.graphics.draw(self.musicmenu, love.graphics.getWidth()/2-self.musicmenu:getWidth()/2, 20)
+		ui.toast("BGM track " .. (world.mapmusic or "0"), love.graphics.getWidth() / 2, 12, self.musicmenuopacity)
 	end
 end
 
 
 function editor:drawtexturesel()
-	if self.texmenuopacity > 0 then
-		love.graphics.setCanvas(self.texmenu)
-		love.graphics.clear()
+	if self.texmenuopacity <= 0 then return end
 
-		local x = self.texmenupadding
-		local y = self.texmenupadding
-		local n = 0
+	local c = ui.theme.colors
+	local size, pad = self.texmenutexsize, self.texmenupadding
+	local count = self.texmenuoffset * 2 + 1
+	local x, y = 12, 12
+	local w = size + pad * 2
+	local h = count * size + (count - 1) * pad + pad * 2
 
-		love.graphics.setColor(0,0,0,0.5)
-		love.graphics.rectangle("fill",0,0,self.texmenu:getWidth(), self.texmenu:getHeight(),0)
+	ui.alpha = self.texmenuopacity
+	ui.panel(x, y, w, h, { compact = true, solid = true })
 
-		local lw = love.graphics.getLineWidth()
-		love.graphics.setLineWidth(5)
-		love.graphics.setColor(1,1,1,0.5)
-		love.graphics.rectangle("line",0,0,self.texmenu:getWidth(), self.texmenu:getHeight(),0)
-		love.graphics.setLineWidth(lw)
-
-		for i = math.max(-self.texmenuoffset,self.texturesel-self.texmenuoffset),
-			math.min(#self.texlist+self.texmenuoffset,self.texturesel+self.texmenuoffset) do
-
-			if type(self.texlist[i]) == "userdata" then
-
-				love.graphics.setColor(1,1,1,1)
-				love.graphics.draw(
-					self.texlist[i],
-					x,
-					y+(n*self.texmenutexsize)+n*(self.texmenupadding),
-					0,
-					self.texmenutexsize/self.texlist[i]:getWidth(),
-					self.texmenutexsize/self.texlist[i]:getHeight()
-				)
-
-				if self.texturesel == i then
-					local lw = love.graphics.getLineWidth()
-					love.graphics.setLineWidth(3)
-					love.graphics.setColor(0,1,0,1)
-					love.graphics.rectangle(
-						"line",
-						x,
-						y+(n*self.texmenutexsize)+n*(self.texmenupadding),
-						self.texmenutexsize,self.texmenutexsize
-					)
-					love.graphics.setLineWidth(lw)
-				end
-
-				love.graphics.setColor(0,0,0,1)
-				love.graphics.print(i,x+5,y+(n*self.texmenutexsize)+n*(self.texmenupadding)+5)
-
-			else
-				love.graphics.setColor(1,1,1,0.5)
-				love.graphics.draw(
-					self.errortex,
-					x,
-					y+(n*self.texmenutexsize)+n*(self.texmenupadding),
-					0,
-					self.texmenutexsize/self.errortex:getWidth(),
-					self.texmenutexsize/self.errortex:getHeight()
-				)
+	local n = 0
+	for i = self.texturesel - self.texmenuoffset, self.texturesel + self.texmenuoffset do
+		local tx, ty = x + pad, y + pad + n * (size + pad)
+		local texture = self.texlist[i]
+		if type(texture) == "userdata" then
+			ui.color(c.text)
+			love.graphics.draw(texture, tx, ty, 0, size / texture:getWidth(), size / texture:getHeight())
+			ui.key(tostring(i), tx + 4, ty + 4, ui.theme.fonts.mono)
+			if i == self.texturesel then
+				ui.color(c.cursor)
+				love.graphics.setLineWidth(3)
+				love.graphics.rectangle("line", tx - 1, ty - 1, size + 2, size + 2, 4, 4)
+				love.graphics.setLineWidth(1)
 			end
-
-			n = n + 1
+		else
+			ui.color(c.text, 0.3)
+			love.graphics.draw(self.errortex, tx, ty, 0, size / self.errortex:getWidth(), size / self.errortex:getHeight())
 		end
-
-		love.graphics.setCanvas()
-		love.graphics.setColor(1,1,1,self.texmenuopacity)
-		love.graphics.draw(self.texmenu, 10, 10)
+		n = n + 1
 	end
+	ui.alpha = 1
 end
 
 
 function editor:draw()
 
-	--editor hud
-	love.graphics.setColor(0,0,0,0.49)
-	love.graphics.rectangle("fill", love.graphics.getWidth() -130, 10, 120,(editing and 120 or 70),10)
-	love.graphics.setFont(fonts.large)
-	love.graphics.setColor(1,1,1,0.68)
-	love.graphics.print("editing",love.graphics.getWidth()-120, 20,0,1,1)
-	love.graphics.setFont(fonts.default)
-	love.graphics.print("press [h] for help",love.graphics.getWidth()-120, 50,0,1,1)
 
 
 	--interactive editing
@@ -925,25 +850,9 @@ function editor:draw()
 		if world.collision == 0 then
 			--notify keybind for camera reset when
 			--no entities are in view
-			love.graphics.setColor(1,1,1,1)
-			love.graphics.setFont(fonts.menu)
-			love.graphics.print("(Tip: press \"".. self.binds.respawn .. "\" to reset camera)", 200, love.graphics.getHeight()-50,0,1,1)
-			love.graphics.setFont(fonts.default)
+			ui.toast("Nothing in view: press " .. self.binds.respawn .. " to reset the camera",
+				love.graphics.getWidth() / 2, love.graphics.getHeight() - 70, 1, ui.theme.fonts.body)
 		end
-
-		love.graphics.setFont(fonts.console)
-		love.graphics.setColor(1,1,1,1)
-		love.graphics.print("selection:",love.graphics.getWidth()-115, 65,0,1,1)
-
-		love.graphics.setColor(1,0.60,0.21,1)
-		love.graphics.print(editor.selname or "",love.graphics.getWidth()-115, 80,0,1,1)
-
-		love.graphics.setColor(1,1,1,1)
-		love.graphics.print("theme:",love.graphics.getWidth()-115, 95,0,1,1)
-
-		love.graphics.setColor(1,0.60,0.21,1)
-		love.graphics.print(world.theme or "default",love.graphics.getWidth()-115, 110,0,1,1)
-		--love.graphics.setFont(fonts.default)
 
 		if self.showentmenu then self:drawentmenu() end
 		self:drawmusicmenu()
@@ -951,9 +860,45 @@ function editor:draw()
 	end
 
 	if self.showmmap then self:drawmmap() end
+	self:drawstatus()
+
+	-- selected entity's info, next to the cursor and above the panels
+	if editing then
+		local x, y = camera:toCameraCoords(self.mouse.x, self.mouse.y)
+		self:drawinfo(x + 40, y + 60)
+	end
+
 	if self.showhelpmenu then self:drawhelpmenu() end
 
 
+end
+
+
+-- top right: editing or play testing, current selection and theme
+function editor:drawstatus()
+	local f = ui.theme.fonts
+	local margin, pad = 12, 12
+	local w = 210
+	local rows = {}
+	if editing then
+		rows = {
+			{ "selection", self.selname or "" },
+			{ "theme", world.theme or "default" },
+		}
+	end
+	local _, rows_h = ui.keyvaluesize(rows)
+	local header_h = 20 + f.heading:getHeight()
+	local h = header_h + (editing and rows_h + 8 or 0)
+
+	local x = love.graphics.getWidth() - w - margin
+	local y = game.fpsbox and (game.fpsbox.y + game.fpsbox.h + 8) or margin
+
+	ui.panel(x, y, w, h, { compact = true, solid = true })
+	local top = ui.heading(x, y, w, editing and "Editing" or "Play testing",
+		self.binds.helptoggle .. " help", nil, f.mono)
+	if editing then
+		ui.keyvalue(rows, x + pad, top, w - pad * 2)
+	end
 end
 
 
@@ -1001,115 +946,76 @@ function editor:drawselbox()
 end
 
 
-function editor:formathelp(t)
-	local s = 20 -- vertical spacing
-	love.graphics.setFont(fonts.menu)
-	for i,item in ipairs(t) do
-		love.graphics.setColor(0.60,1,1,0.60)
-		love.graphics.print(string.upper(item[1]),10,s*i+s);
-		love.graphics.setColor(1,1,1,0.60)
-		love.graphics.printf(item[2],160,s*i+s,fonts.menu:getWidth(item[2]),"left")
-		--print("| " ..item[1].." | "..item[2] .. "|")
-	end
-	love.graphics.setFont(fonts.default)
-end
-
-
+-- centred panel listing every editor key
 function editor:drawhelpmenu()
+	local c, f = ui.theme.colors, ui.theme.fonts
+	local pad = 16
+	local lh = f.body:getHeight() + 10
+	local keycol = 0
+	for _, item in ipairs(self.help) do
+		keycol = math.max(keycol, f.mono:getWidth(string.upper(item[1])) + 12)
+	end
+	local textcol = 0
+	for _, item in ipairs(self.help) do
+		textcol = math.max(textcol, f.body:getWidth(item[2]))
+	end
 
-	love.graphics.setCanvas(self.helpmenu)
-	love.graphics.clear()
+	local w = pad * 2 + keycol + 16 + textcol
+	local header_h = 20 + f.heading:getHeight()
+	local h = math.min(love.graphics.getHeight() - 40, header_h + #self.help * lh + pad)
+	local x = math.floor((love.graphics.getWidth() - w) / 2)
+	local y = math.floor((love.graphics.getHeight() - h) / 2)
 
-	--frame
-	love.graphics.setColor(0,0,0,0.78)
-	love.graphics.rectangle("fill",0,0, self.helpmenu:getWidth(), self.helpmenu:getHeight(),10)
-	--border
-	love.graphics.setColor(1,1,1,0.58)
-	love.graphics.rectangle("fill",0,0, self.helpmenu:getWidth(), 5)
-	--title
-	love.graphics.setColor(1,1,1,1)
-	love.graphics.print("Editor Help",10,10)
+	ui.panel(x, y, w, h, { solid = true })
+	local top = ui.heading(x, y, w, "Editor help", self.binds.helptoggle .. " close", nil, f.mono)
 
-	--hrule
-	love.graphics.setColor(1,1,1,0.58)
-	love.graphics.rectangle("fill",10,25, self.helpmenu:getWidth()-10, 1)
-
-
-	--menu title
-	love.graphics.setColor(1,1,1,0.58)
-	love.graphics.printf("["..self.binds.helptoggle.."] to close",self.helpmenu:getWidth()-110,10,100,"right")
-
-	--loop bind/key description and format it
-	self:formathelp(self.help)
-
-	love.graphics.setCanvas()
-
-	love.graphics.setColor(1,1,1,1)
-	love.graphics.draw(self.helpmenu, love.graphics.getWidth()/2-self.helpmenu:getWidth()/2, love.graphics.getHeight()/2-self.helpmenu:getHeight()/2 )
+	love.graphics.setScissor(x, top, w, y + h - top - 8)
+	for i, item in ipairs(self.help) do
+		local ry = top + (i - 1) * lh
+		ui.key(string.upper(item[1]), x + pad, ry, f.mono)
+		love.graphics.setFont(f.body)
+		ui.color(c.textdim)
+		love.graphics.print(item[2], x + pad + keycol + 16, ry + 2)
+	end
+	love.graphics.setScissor()
 end
 
 
+-- bottom left panel of the entity menu; also sizes its list
+function editor:entmenulayout()
+	local f = ui.theme.fonts
+	local pad, margin = 10, 12
+	local row, gap = 22, 2
+	local w = 230
+	local list_h = self.entlistrows * (row + gap) - gap
+	local header_h = 20 + f.heading:getHeight()
+	local h = header_h + list_h + pad
+	local x = margin
+	local y = love.graphics.getHeight() - h - margin
+	-- ui.heading puts content at y + header_h
+	self.entlist:geometry(x + pad, y + header_h, w - pad * 2, list_h, row, gap)
+	return x, y, w, h
+end
+
+
+-- bottom left: entity types to place, with the current one under the cursor
 function editor:drawentmenu()
-	--gui scrolling list for entity selection
 	if not editing then return end
 
-	love.graphics.setFont(fonts.menu)
-	love.graphics.setCanvas(self.entmenu)
-	love.graphics.clear()
+	local c, f = ui.theme.colors, ui.theme.fonts
+	local x, y, w, h = self:entmenulayout()
 
-	--frame
-	love.graphics.setColor(0,0,0,0.58)
-	love.graphics.rectangle(
-		"fill",0,0, self.entmenu:getWidth(), self.entmenu:getHeight(),10
-	)
+	ui.panel(x, y, w, h, { compact = true, solid = true })
+	ui.heading(x, y, w, "Entities", self.binds.entmenutoggle .. " hide", nil, f.mono)
 
-	--border
-	love.graphics.setColor(1,1,1,0.58)
-	love.graphics.rectangle(
-		"fill",0,0, self.entmenu:getWidth(), 5
-	)
-
-	love.graphics.setColor(1,1,1,1)
-	love.graphics.print("entity selection",10,10)
-
-	--hrule
-	love.graphics.setColor(1,1,1,0.58)
-	love.graphics.rectangle(
-		"fill",10,25, self.entmenu:getWidth()-10, 1
-	)
-
-	local s = 20 -- vertical spacing
-	local padding = 2
-
-	local n = 1
-	for i=-5,15 do
-		if self.entities[self.entsel+i] and self.entities[self.entsel+i][1] then
-			n = n +1
-			local texture = self.bullettex --placeholder
-			love.graphics.setColor(1,1,1,1)
-			love.graphics.draw(texture,10,s*n,0,s/texture:getWidth(), s/texture:getHeight())
-
-			if i == 0 then
-				love.graphics.setColor(0.58,0.58,0.58,1)
-
-				love.graphics.rectangle(
-					"fill",s/texture:getWidth()+s*2,-padding+s*n, self.entmenu:getWidth()-20+padding*2, 15+padding*2
-				)
-
-				love.graphics.setColor(0,0,0,1)
-				love.graphics.print(self.entities[self.entsel+i][1],s/texture:getWidth()+s*2,s*n)
-			else
-				love.graphics.setColor(0.58,0.58,0.58,1)
-				love.graphics.print(self.entities[self.entsel+i][1],s/texture:getWidth()+s*2,s*n)
-			end
-		end
-	end
-
-	love.graphics.setFont(fonts.default)
-	love.graphics.setCanvas()
-
-	love.graphics.setColor(1,1,1,1)
-	love.graphics.draw(self.entmenu, 10, love.graphics.getHeight()-self.entmenu:getHeight()-10 )
+	self.entlist:draw(function(item, ix, iy, iw, ih, active)
+		love.graphics.setFont(f.heading)
+		ui.color(active and c.textactive or c.text)
+		love.graphics.print(item[1], ix + 18, iy + 2)
+		love.graphics.setFont(f.small)
+		ui.color(active and c.hintactive or c.textfaint)
+		love.graphics.printf(item[2] or "", ix, iy + 5, iw - 8, "right")
+	end)
 end
 
 
@@ -1349,9 +1255,6 @@ function editor:drawmmap()
 	love.graphics.setCanvas(self.mmapcanvas)
 	love.graphics.clear()
 
-	love.graphics.setColor(0,0,0,0.58)
-	love.graphics.rectangle("fill", 0,0,self.mmapw,self.mmaph)
-
 	for i, platform in ipairs(world.entities.platform) do
 		if platform.clip then
 			love.graphics.setColor(
@@ -1464,8 +1367,13 @@ function editor:drawmmap()
 	)
 
 	love.graphics.setCanvas()
+
+	local pad, margin = 6, 12
+	local x = love.graphics.getWidth() - margin - self.mmapw - pad * 2
+	local y = love.graphics.getHeight() - margin - self.mmaph - pad * 2
+	ui.panel(x, y, self.mmapw + pad * 2, self.mmaph + pad * 2, { compact = true, solid = true, accent = false })
 	love.graphics.setColor(1, 1, 1, 1)
-	love.graphics.draw(self.mmapcanvas, love.graphics.getWidth()-10-self.mmapw,love.graphics.getHeight()-10-self.mmaph )
+	love.graphics.draw(self.mmapcanvas, x + pad, y + pad)
 
 end
 
@@ -1477,14 +1385,8 @@ function editor:drawinfo(x,y)
 		for _, t in pairs(world.entities) do
 			for i, e in pairs(t) do
 				if e.selected and world:inview(e) then
-					local info = "x ".. math.round(e.x) ..", y " .. math.round(e.y)
-					local padding = 5
-					love.graphics.setColor(0.1,0.1,0.1,0.75)
-					love.graphics.rectangle("fill", x-20-padding,y-40-padding,love.graphics.getFont():getWidth(info)+padding*2,50,5)
-					love.graphics.setColor(0,1,0,1)
-					love.graphics.print(e.group .. "(" .. i .. ")", x-20, y-40, 0)
-					love.graphics.setColor(1,1,1,0.5)
-					love.graphics.print(info, x-20,y-20,0)
+					ui.tooltip(x - 25, y - 45, (e.type or e.group) .. "#" .. i,
+						{ "x " .. math.round(e.x) .. ", y " .. math.round(e.y) })
 
 					return
 				end

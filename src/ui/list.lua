@@ -194,6 +194,10 @@ end
 -- cursor, then the visible rows clipped to the list
 function ui.list:draw(drawitem, alpha)
 	drawitem = drawitem or ui.list.drawitem
+
+	-- the cursor's glow reaches 6px left/right and 4px above/below the list,
+	-- plus a pixel for the eased (fractional) cursor position
+	love.graphics.setScissor(self.x - 7, self.y - 5, self.w + 14, self.h + 10)
 	self:drawcursor(alpha)
 
 	love.graphics.setScissor(self.x, self.y, self.w, self.h)

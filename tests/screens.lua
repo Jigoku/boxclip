@@ -60,6 +60,7 @@ end
 local function titlescreen()
 	if console.active then console:toggle() end
 	fps = nil
+	if editor then editor.showhelpmenu = false end
 	title.splash = false
 	title.pulse = 0
 	title:init()
@@ -160,5 +161,45 @@ scene("fps", {
 		titlescreen()
 		T.loadmap("1_act1.lua", "game")
 		fps = true
+	end,
+})
+
+-- editor with every panel showing: status (below the fps box), entity
+-- menu, minimap, texture picker, music toast, and a hovered entity's tooltip
+local function editorscene(job)
+	-- hold the mouse over the first platform in view
+	for _, p in ipairs(world.entities.platform) do
+		if world:inview(p) then
+			editor.mouse.x, editor.mouse.y = p.x + p.w / 2, p.y + p.h / 2
+			break
+		end
+	end
+end
+
+scene("editor", {
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "editing")
+		fps = true
+		editor.entsel = 12
+	end,
+	each = function(job)
+		editorscene(job)
+		if job.frame == 100 then
+			editor:showmusicmenu()
+			editor.texturesel = 3
+			editor:showtexmenu(platforms.textures)
+		end
+	end,
+})
+
+scene("editor_help", {
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "editing")
+		editor.showhelpmenu = true
+	end,
+	each = function()
+		if editor.showhelpmenu == false then editor.showhelpmenu = true end
 	end,
 })
