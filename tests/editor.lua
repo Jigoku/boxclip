@@ -101,3 +101,94 @@ T.job("delete, flip, rotate while dragging", {
 		T.check(ok, "mouse move after rotate crashed: %s", tostring(err))
 	end,
 })
+
+
+-- choose palette entry name for placing
+local function choose(name)
+	for i, ent in ipairs(editor.entities) do
+		if ent[1] == name then editor.entsel = i return end
+	end
+	T.fail("no palette entry %s", name)
+end
+
+-- click (press and release without moving) on entity e; returns how many
+-- entities list gained
+local function clickon(e, list)
+	T.check(hover(e), "could not select %s (selected %s)", tostring(e and e.group), tostring(editor.selectedlist))
+	local before = #world.entities[list]
+	local sx, sy = camera:toCameraCoords(editor.mouse.x, editor.mouse.y)
+	editor:mousepressed(sx, sy, 1)
+	editor:mousereleased(sx, sy, 1)
+	editor.dragging = false
+	return #world.entities[list] - before
+end
+
+-- a click places the chosen type, but not on an entity of that same type
+T.job("click on an entity", {
+	frames = 2,
+	setup = function()
+		editmap()
+		choose("coin")
+		T.check(clickon(firstinview("coin"), "coin") == 0, "click on a coin stacked another coin")
+		T.check(clickon(firstinview("platform"), "coin") == 1, "click on a platform did not place a coin")
+
+		-- an enemy and a crate in view, away from other entities
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, 60)
+		enemies:add(cx, cy, 100, 100, 0, "walker")
+		local enemy = world.entities.enemy[#world.entities.enemy]
+		crates:add(cx - 300, cy, "gem")
+		local crate = world.entities.crate[#world.entities.crate]
+
+		choose(enemy.type)
+		T.check(clickon(enemy, "enemy") == 0, "click on a %s stacked another", enemy.type)
+		local other = "blob"
+		choose(other)
+		T.check(clickon(enemy, "enemy") == 1, "click on a %s did not place a %s", enemy.type, other)
+
+		choose("crate")
+		T.check(clickon(crate, "crate") == 0, "click on a crate stacked another crate")
+		editor.entsel = 1
+	end,
+})
+
+
+-- entities under gravity drop once placed, even with the pointer on them;
+-- they are only held while dragged
+T.job("placed pickup drops", {
+	frames = 40,
+	setup = function(job)
+		editmap()
+		choose("gem")
+		-- an empty spot in view, high above the ground
+		local sx, sy = love.graphics.getWidth() / 2, 40
+		local wx, wy = editor:mouseworld(sx, sy)
+		editor:mousemoved(sx, sy, 0, 0)
+		editor.mouse.pressed.x, editor.mouse.pressed.y = editor:snap(wx), editor:snap(wy)
+		editor:mousereleased(sx, sy, 1)
+		job.gem = world.entities.pickup[#world.entities.pickup]
+		T.check(job.gem.type == "gem", "no gem placed")
+	end,
+	each = function(job)
+		-- keep the pointer on the gem, as if the mouse did not move
+		if job.frame <= 10 then
+			editor.mouse.x, editor.mouse.y = job.gem.x + 1, job.gem.y + 1
+		end
+		-- (from frame 2: the selection only catches it after its first frame)
+		if job.frame == 2 then job.y = job.gem.y end
+		if job.frame == 10 then
+			T.check(job.gem.y > job.y + 1, "gem under the pointer did not drop (y %.1f -> %.1f)", job.y, job.gem.y)
+		end
+		-- dragged: held in place
+		if job.frame == 20 then
+			editor.mouse.x, editor.mouse.y = job.gem.x + 1, job.gem.y + 1
+			editor:selection()
+			T.check(editor.entity_selected == job.gem, "could not select the gem")
+			editor.dragging = true
+			job.held = job.gem.y
+		end
+		if job.frame == 30 then
+			T.check(math.abs(job.gem.y - job.held) < 1, "dragged gem fell (y %.1f -> %.1f)", job.held, job.gem.y)
+			editor.dragging = false
+		end
+	end,
+})

@@ -77,7 +77,9 @@ end
 
 function physics:applyGravity(object, dt)
 	--simulate gravity
-	if editing and object.selected then
+	if editing and object.selected and editor.dragging then
+		-- held by the editor's pointer; drops from rest once let go
+		object.yvel = 0
 		object.newY = object.y
 	else
 		object.yvel = object.yvel - (world.gravity *dt)

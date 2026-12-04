@@ -74,6 +74,10 @@ for _, h in ipairs(hovertypes) do
 		frames = 120,
 		setup = function(job)
 			T.loadmap("newmap.lua", "editing")
+			-- no gravity: only animation is tested here (a hovered coin
+			-- falls; see "placed pickup drops" in tests/editor.lua).
+			-- the next map load sets gravity again
+			world.gravity = 0
 			-- only the entity under test, so nothing else can be selected
 			for _, list in pairs(world.entities) do
 				for i = #list, 1, -1 do table.remove(list, i) end

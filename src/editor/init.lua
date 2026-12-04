@@ -362,6 +362,7 @@ function editor:clearsel()
 
 	self.is_selected = false
 	self.entity_selected = {}
+	self.selectedlist = nil
 	self.dragging = false
 end
 
@@ -608,6 +609,11 @@ function editor:mousereleased(x,y,button)
 		if self.mouse.pressed.x == self.mouse.released.x
 		and self.mouse.pressed.y == self.mouse.released.y then
 
+			-- clicking an entity of the type being placed does not stack a copy
+			if self.is_selected and self:sametype(self.entity_selected, self.selectedlist, self.entities[self.entsel]) then
+				return true
+			end
+
 			local selection = self.entities[self.entsel][1]
 			if selection == "spawn" then
 				self:removeall("portal", "spawn")
@@ -675,6 +681,19 @@ function editor:mousereleased(x,y,button)
 			end
 		end
 	end
+end
+
+
+-- true if entity e, kept in world.entities[list], is of the type that
+-- palette entry ent ({name, list}) places
+function editor:sametype(e, list, ent)
+	if not e or not ent or list ~= ent[2] then return false end
+	if not e.type or e.type == ent[1] then return true end
+	-- a type the palette has no entry for in this list (eg; a crate's contents)
+	for _, other in ipairs(self.entities) do
+		if other[2] == list and other[1] == e.type then return false end
+	end
+	return true
 end
 
 
@@ -1086,6 +1105,7 @@ function editor:selection()
 					e.selected = true
 					self.is_selected = true
 					self.entity_selected = e
+					self.selectedlist = i
 				else
 					self.selbox = nil
 					self.selname = "null"
