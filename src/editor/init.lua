@@ -60,6 +60,7 @@ editor.floatspeedboost = 2.0    --floatspeed multiplier
 editor.maxcamerascale = 6		--maximum zoom
 editor.mincamerascale = 0.1		--minimum zoom
 editor.placing = false			--check if an entity is being placed
+editor.dragging = false			--move the selected entity while the mouse is held
 editor.entsizemin = 20			--minimum grid size per draggable entity
 
 --misc textures
@@ -323,7 +324,7 @@ function editor:update(dt)
 		end
 	end
 
-	if love.mouse.isDown(1) then self.placing = true else self.placing = false end
+	self.placing = love.mouse.isDown(1)
 end
 
 
@@ -345,16 +346,31 @@ end
 
 
 function editor:clearsel()
-	-- clear selection on active entities
-	for _, i in ipairs(self.entorder) do
-		for n,e in ipairs(world.entities[i]) do
-			e.selected = false
+	for _, group_name in ipairs(self.entorder) do
+		for _, entity in ipairs(world.entities[group_name]) do
+			entity.selected = false
 		end
 	end
 
 	self.is_selected = false
 	self.entity_selected = {}
+end
 
+function editor:syncentity(entity)
+	if entity and entity.shape then
+		collision:updateShape(entity)
+	end
+end
+
+function editor:moveSelected(dx, dy)
+	local entity = self.entity_selected
+	if not entity then return end
+
+	entity.x = entity.x + dx
+	entity.y = entity.y + dy
+	if entity.xorigin then entity.xorigin = entity.xorigin + dx end
+	if entity.yorigin then entity.yorigin = entity.yorigin + dy end
+	self:syncentity(entity)
 end
 
 function editor:keypressed(key)
@@ -421,75 +437,23 @@ function editor:keypressed(key)
 		if key == self.binds.themecycle then self:settheme() end
 
 
-		if (self.is_selected ==true ) then
+		if self.is_selected then
+			local step = self.gridunit
 			if love.keyboard.isDown(self.binds.moveup) then
-				--weird bug, needs to be "11" to actually save to proper position?
-				--maybe it's being rounded down? So that expected "10" becomes "9" ?
-
-				self.entity_selected.y = math.round(self.entity_selected.y - 11,-1) --up
-				self.mouse.y = self.mouse.y -10
-
-				if(self.entity_selected.yorigin~=nil) then self.entity_selected.yorigin = self.entity_selected.yorigin - 10 end
+				self:moveSelected(0, -step)
 			end
 			if love.keyboard.isDown(self.binds.movedown) then
-				self.entity_selected.y = math.round(self.entity_selected.y + 10,-1) --down
-				if(self.entity_selected.yorigin~=nil) then self.entity_selected.yorigin = self.entity_selected.yorigin + 10 end
-
-				self.mouse.y = self.mouse.y +10
+				self:moveSelected(0, step)
 			end
 			if love.keyboard.isDown(self.binds.moveleft) then
-				self.entity_selected.x = math.round(self.entity_selected.x - 10,-1) --left
-				self.entity_selected.xorigin = self.entity_selected.x
-				self.mouse.x = self.mouse.x -10
+				self:moveSelected(-step, 0)
 			end
 			if love.keyboard.isDown(self.binds.moveright) then
-				self.entity_selected.x = math.round(self.entity_selected.x + 10,-1)  --right
-				self.entity_selected.xorigin = self.entity_selected.x
-				self.mouse.x = self.mouse.x+10
+				self:moveSelected(step, 0)
 			end
 
 			return true
-
 		end
-
-		--[[
-
-		for _, i in ipairs(self.entorder) do
-			for _,e in ipairs(world.entities[i]) do
-				--fix this for moving platform (yorigin,xorigin etc)
-				if e.selected then
-					if love.keyboard.isDown(self.binds.moveup) then
-						--weird bug, needs to be "11" to actually save to proper position?
-						--maybe it's being rounded down? So that expected "10" becomes "9" ?
-
-						e.y = math.round(e.y - 11,-1) --up
-						self.mouse.y = self.mouse.y -10
-						if(e.yorigin~=nil) then e.yorigin = e.yorigin - 10 end
-					end
-					if love.keyboard.isDown(self.binds.movedown) then
-						e.y = math.round(e.y + 10,-1) --down
-						if(e.yorigin~=nil) then e.yorigin = e.yorigin + 10 end
-
-						self.mouse.y = self.mouse.y +10
-					end
-					if love.keyboard.isDown(self.binds.moveleft) then
-						e.x = math.round(e.x - 10,-1) --left
-						e.xorigin = e.x
-						self.mouse.x = self.mouse.x -10
-					end
-					if love.keyboard.isDown(self.binds.moveright) then
-						e.x = math.round(e.x + 10,-1)  --right
-						e.xorigin = e.x
-						self.mouse.x = self.mouse.x+10
-					end
-
-					return true
-
-				end
-			end
-		end
-		--]]
-
 	end
 end
 
@@ -501,17 +465,19 @@ function editor:checkkeys(dt)
 	if love.keyboard.isDown(self.binds.cameraboost) then
 		multiplier = self.floatspeedboost
 	end
-	if love.keyboard.isDown(self.binds.right)  then
-		player.x = player.x + self.floatspeed * multiplier /camera.scale *dt
-	end
-	if love.keyboard.isDown(self.binds.left)  then
-		player.x = player.x - self.floatspeed * multiplier /camera.scale *dt
-	end
-	if love.keyboard.isDown(self.binds.up) then
-		player.y = player.y - self.floatspeed * multiplier /camera.scale *dt
-	end
-	if love.keyboard.isDown(self.binds.down) then
-		player.y = player.y + self.floatspeed * multiplier /camera.scale *dt
+	local distance = self.floatspeed * multiplier / camera.scale * dt
+	local dx, dy = 0, 0
+	if love.keyboard.isDown(self.binds.right) then dx = distance end
+	if love.keyboard.isDown(self.binds.left) then dx = -distance end
+	if love.keyboard.isDown(self.binds.up) then dy = -distance end
+	if love.keyboard.isDown(self.binds.down) then dy = distance end
+
+	if dx ~= 0 or dy ~= 0 then
+		player.x = player.x + dx
+		player.y = player.y + dy
+		player.newX = player.x
+		player.newY = player.y
+		self:syncentity(player)
 	end
 
 	if love.keyboard.isDown(self.binds.decmovedist) then
@@ -605,6 +571,9 @@ function editor:mousepressed(x,y,button)
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.pressed.x = self:snap(world_x)
 	self.mouse.pressed.y = self:snap(world_y)
+	self.mouse.old_pos.x = self.mouse.pressed.x
+	self.mouse.old_pos.y = self.mouse.pressed.y
+	self.dragging = button == 1 and self.is_selected
 end
 
 
@@ -617,6 +586,7 @@ function editor:mousereleased(x,y,button)
 	self.mouse.released.y = self:snap(world_y)
 
 	self.drawsel = false
+	self.dragging = false
 
 	if button == 1 then
 		for _,entity in pairs(self.draggable) do
@@ -699,11 +669,16 @@ end
 
 
 function editor:sendtospawn()
-	-- find the spawn entity
 	for _, portal in ipairs(world.entities.portal) do
 		if portal.type == "spawn" then
 			player.x = portal.x
 			player.y = portal.y
+			player.newX = player.x
+			player.newY = player.y
+			self:syncentity(player)
+			camera.x = player.x + player.w / 2
+			camera.y = player.y + player.h / 2
+			break
 		end
 	end
 	camera.scale = 1
@@ -946,7 +921,7 @@ function editor:draw()
 		end
 
 		love.graphics.setFont(fonts.console)
-		love.graphics.setColor(1,1,1,2155)
+		love.graphics.setColor(1,1,1,1)
 		love.graphics.print("selection:",love.graphics.getWidth()-115, 65,0,1,1)
 
 		love.graphics.setColor(1,0.60,0.21,1)
@@ -1093,9 +1068,7 @@ function editor:drawentmenu()
 	)
 
 	local s = 20 -- vertical spacing
-	local empty = "*"
 	local padding = 2
-
 
 	local n = 1
 	for i=-5,15 do
@@ -1131,6 +1104,10 @@ end
 
 function editor:selection()
 	if not editing then return false end
+
+	-- Keep the active selection fixed while dragging. Re-running hit testing
+	-- against the moving entity creates a snapping feedback loop.
+	if self.dragging then return end
 
 	-- no need to find a selection if we are placing a new entity
 	if self.placing then return end
@@ -1238,11 +1215,11 @@ end
 
 
 function editor:removeall(group,type)
-	--removes all entity types of given entity
-	for _, enttype in pairs(world.entities) do
-		for i, e in ripairs(enttype) do
-			if e.group == group and e.type == type then
-				table.remove(enttype,i)
+	for _, entity_list in pairs(world.entities) do
+		for i, entity in ripairs(entity_list) do
+			if entity.group == group and entity.type == type then
+				if entity.shape then collision:removeShape(entity) end
+				table.remove(entity_list, i)
 			end
 		end
 	end
@@ -1256,6 +1233,7 @@ function editor:remove()
 		if should_break then break end
 		for n,e in ipairs(world.entities[i]) do
 			if e.selected then
+				if e.shape then collision:removeShape(e) end
 				table.remove(world.entities[i],n)
 				console:print( e.group .. " (" .. n .. ") removed" )
 				self.selbox = nil
@@ -1312,6 +1290,7 @@ function editor:rotate(dy)
 
 				e.w = h
 				e.h = w
+				self:syncentity(e)
 
 				console:print( e.group .. " (" .. n .. ") rotated, direction = "..e.dir)
 				e.selected = false
@@ -1341,19 +1320,23 @@ end
 
 
 function editor:paste()
-	local x = math.round(self.mouse.x,-1)
-	local y = math.round(self.mouse.y,-1)
+	if not self.clipboard then return end
 
-	--paste the cloned entity
 	local p = table.copy(self.clipboard)
-	if type(p) == "table" then
-		p.x = x
-		p.y = y
-		p.xorigin = x + (p.x-x)
-		p.yorigin = y + (p.y-y)
-		table.insert(world.entities[p.group],p)
-		console:print("paste "..p.group.."("..#world.entities[p.group]..")")
-	end
+	if type(p) ~= "table" then return end
+
+	p.x = self:snap(self.mouse.x)
+	p.y = self:snap(self.mouse.y)
+	p.selected = false
+	p.shape = nil
+	p.shape_w = nil
+	p.shape_h = nil
+	if p.xorigin then p.xorigin = p.x end
+	if p.yorigin then p.yorigin = p.y end
+
+	table.insert(world.entities[p.group], p)
+	if p.w and p.h then collision:newShape(p, p.group) end
+	console:print("paste "..p.group.."("..#world.entities[p.group]..")")
 end
 
 
@@ -1510,16 +1493,11 @@ end
 
 
 function editor:mouse_move_entity()
-
 	local x_move = self.mouse.x - self.mouse.old_pos.x
 	local y_move = self.mouse.y - self.mouse.old_pos.y
-
-	self.entity_selected.x = self.entity_selected.x + x_move
-	if(self.entity_selected.xorigin~=nil) then self.entity_selected.xorigin = self.entity_selected.xorigin + x_move  end
-
-	self.entity_selected.y = self.entity_selected.y + y_move
-	if(self.entity_selected.yorigin~=nil) then self.entity_selected.yorigin = self.entity_selected.yorigin + y_move end
-
+	self:moveSelected(x_move, y_move)
+	self.mouse.old_pos.x = self.mouse.x
+	self.mouse.old_pos.y = self.mouse.y
 end
 
 function editor:mousemoved(x,y,dx,dy)
@@ -1532,13 +1510,15 @@ function editor:mousemoved(x,y,dx,dy)
 	self.mouse.x = self:snap(world_x)
 	self.mouse.y = self:snap(world_y)
 
-	if love.mouse.isDown(1) then
-		self.drawsel = true
-		if self.is_selected then
-			self:mouse_move_entity()
-		end
-	else
+	if self.dragging and not love.mouse.isDown(1) then
+		self.dragging = false
+	end
+
+	if self.dragging and love.mouse.isDown(1) then
 		self.drawsel = false
+		self:mouse_move_entity()
+	else
+		self.drawsel = love.mouse.isDown(1)
 	end
 
 end
