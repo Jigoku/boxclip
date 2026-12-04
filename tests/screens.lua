@@ -233,7 +233,6 @@ scene("scoreboard", {
 		titlescreen()
 		T.loadmap("1_act1.lua", "game")
 		player.score, player.gems = 1250, 7
-		world.splash.opacity = 0
 		world:endoflevel()
 	end,
 })

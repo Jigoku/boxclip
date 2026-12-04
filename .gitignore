@@ -4,3 +4,4 @@
 dist/
 *.*~
 tests/out/
+PLAN.md

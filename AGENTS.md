@@ -49,13 +49,14 @@ Preserve this structure unless asked for a broader refactor.
 There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appends `tests/common.lua` and a test to a temporary copy of `src/`, runs it in LÖVE with its own save identity (`boxclip_test`), and prints only `[test]` lines; it exits non-zero on failure. It needs a display (use `xvfb-run` when headless). `SRC=<dir>` runs against another source tree, eg; to confirm a new test fails on the old code.
 
 - `regression`: every map in game and editor mode, palette enemies, map save and reload, broken maps.
+- `editor`: editor input, selection and placement.
 - `editor_bounds`: selection areas stay fixed while entities animate.
 - `paste`: editor copy and paste of every entity type.
 - `wall`: the player stays idle against walls at any frame rate.
 - `title`: title screen navigation by keyboard, mouse and wheel.
 - `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 
-Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes.
+Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes. Load maps with `T.loadmap`: it skips the act splash and the fade in, so the map itself shows while a test runs.
 
 1. Syntax-check every changed Lua file.
 2. Run `tests/run.sh all`, and add or extend a test when fixing a bug that one could catch.
@@ -67,3 +68,4 @@ Do not report gameplay or visual behaviour as working unless it was actually obs
 ## Commits
 
 - Do not commit `dist/`, swap or backup files, or LÖVE save data.
+- Before asking to commit, open each changed file's diff in VS Code for review: `code --diff <copy of the file at HEAD> <file>`.

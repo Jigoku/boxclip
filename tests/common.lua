@@ -96,12 +96,15 @@ function T.maps()
 end
 
 
--- load a map in "game" or "editing" mode, skipping the act splash
+-- load a map in "game" or "editing" mode, without the act splash or the
+-- fade in, so the map itself shows from the first frame
 function T.loadmap(name, mode)
 	world.map = name
 	world:init(mode)
 	editing = mode == "editing"
 	world.splash.active = false
+	world.splash.opacity = 0
+	transitions.active, transitions.state_fadein, transitions.fade = false, false, 0
 	return world.map == name and mode == _G.mode
 end
 

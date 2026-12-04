@@ -400,8 +400,8 @@ function editor:keypressed(key)
 
 	--free roaming
 	if editing then
-		if key == self.binds.entselup then self.entsel = self.entsel +1 end
-		if key == self.binds.entseldown then self.entsel = self.entsel -1 end
+		if key == self.binds.entselup then self.entsel = math.min(#self.entities, self.entsel + 1) end
+		if key == self.binds.entseldown then self.entsel = math.max(1, self.entsel - 1) end
 		if key == self.binds.pause then self.paused = not self.paused end
 		if key == self.binds.delete then self:remove() end
 		if key == self.binds.entcopy then self:copy() end
