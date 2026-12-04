@@ -59,7 +59,13 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes. Load maps with `T.loadmap`: it skips the act splash and the fade in, so the map itself shows while a test runs.
 
 1. Syntax-check every changed Lua file.
-2. Run `tests/run.sh all`, and add or extend a test when fixing a bug that one could catch.
+2. Run only the tests that exercise the changed code, judged by what it calls, and add or extend a test when fixing a bug that one could catch. Don't run tests for systems the change can't affect, eg; no `wall` (collisions) for an editor UI change. Run `tests/run.sh all` only for changes to shared code (`main.lua`, `tools.lua`, `tests/common.lua`) or when asked.
+   - `src/editor/`: `editor`, plus `editor_bounds` for selection or bounds, `paste` for copy and paste.
+   - `src/entities/`: `regression`, plus `editor_bounds` and `paste` if editor-facing properties change.
+   - `src/game/physics.lua`, `collision.lua`, `player.lua`: `wall`, `regression`.
+   - `src/mapio.lua`, `src/maps/`: `regression`.
+   - `src/menus/title.lua`: `title`, and `screens` with `SCENES=title`.
+   - `src/ui/`, `src/console.lua`, other drawing: `screens` with `SCENES=` set to the affected scenes.
 3. Run the game and check for errors.
 4. List what needs manual testing: game mode for gameplay; editor mode too for maps, entities, input or UI; map save and reload for map or entity changes.
 
