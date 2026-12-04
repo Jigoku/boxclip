@@ -305,3 +305,22 @@ T.job("adjust a swing", {
 		world.entities.probe = nil
 	end,
 })
+
+
+-- with nothing in view, no selection box or selection cursor is left over
+T.job("nothing in view", {
+	frames = 2,
+	setup = function()
+		editmap()
+		T.check(hover(firstinview("platform")), "could not select a platform")
+		T.check(editor.selbox and editor.mouse.cur == 2, "no selection box or cursor on a platform")
+
+		-- far from every entity
+		camera.x, camera.y = 1e6, 1e6
+		point(1e6, 1e6)
+		editor:selection()
+		T.check(not editor.selbox, "selection box left over with nothing in view")
+		T.check(editor.mouse.cur == 1, "selection cursor left over with nothing in view")
+		T.check(editor.selname == "null", "selection name left over: %s", tostring(editor.selname))
+	end,
+})

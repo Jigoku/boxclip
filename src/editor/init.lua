@@ -1091,36 +1091,24 @@ function editor:selection()
 	local px = self.mouse.rawx or self.mouse.x
 	local py = self.mouse.rawy or self.mouse.y
 
-	-- this let's us break nested loops below
-	-- and not have multiple entities selected, resulting in a crash
-	local break_entities = false
-	local break_entorder = false
+	-- nothing selected until an entity under the pointer is found
+	self.selbox = nil
+	self.selname = "null"
+	self.mouse.cur = 1
 
-	for _, i in ipairs(self.entorder) do
-		if break_entorder then break end
-		--reverse loop
-		for n,e in ripairs(world.entities[i]) do
-			if break_entities then break end
+	for _, list in ipairs(self.entorder) do
+		-- reverse: the entity drawn last (on top) wins
+		for _, e in ripairs(world.entities[list]) do
 			if world:inview(e) then
-				self.selname = (e.type or e.group)
-				self.id = n
-
 				local bx, by, bw, bh = self:bounds(e)
 				if collision:check(px,py,1,1,bx,by,bw,bh) then
-					self.selbox = { x = bx, y = by, w = bw, h = bh }
 					e.selected = true
 					self.is_selected = true
 					self.entity_selected = e
-					self.selectedlist = i
-				else
-					self.selbox = nil
-					self.selname = "null"
-				end
-
-
-				if e.selected then
-					-- selection cursor
-					self.mouse.cur = 2
+					self.selectedlist = list
+					self.selname = e.type or e.group
+					self.selbox = { x = bx, y = by, w = bw, h = bh }
+					self.mouse.cur = 2 -- selection cursor
 
 					-- update texture selection (platforms only for now)
 					-- temporary, until other entities use numeric texture id slot
@@ -1128,18 +1116,8 @@ function editor:selection()
 					if e.group == "platform" then
 						self.texturesel = e.texture
 					end
-
-					-- exit both loops
-					break_entities = true
-					break_entorder = true
-
 					return
-				else
-					-- default cursor
-					self.mouse.cur = 1
-
 				end
-
 			end
 		end
 	end
