@@ -142,7 +142,11 @@ function world:init(gamemode)
 	world:reset()
 	collision:reset()
 	world:setdefaults()
-	mapio:loadmap(world.map)
+	if not mapio:loadmap(world.map) then
+		--broken or missing map; return to the title instead of crashing
+		title:init()
+		return
+	end
 
 	-- find the spawn entity
 	-- set as player spawn position

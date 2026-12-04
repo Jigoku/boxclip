@@ -44,6 +44,13 @@ if not love.filesystem.getInfo(mapio.path .. "/screenshots/") then
 end
 
 
+--quote a string as a Lua literal, so quotes/newlines in text
+--cannot break (or inject code into) the saved map file
+local function q(s)
+	return string.format("%q", tostring(s))
+end
+
+
 function mapio:savemap(map)
 
 	local filename = "maps/"..map
@@ -51,17 +58,19 @@ function mapio:savemap(map)
 
 	if not fh:open("w") then
 		local errortitle = "Error"
-		local errormessage = "Unable to save the map '"..filename.."'\n"..
+		local errormessage = "Unable to save the map '"..filename.."'"
+		console:print(errormessage)
 		love.window.showMessageBox(errortitle, errormessage, "error")
+		return false
 	end
 
 	fh:write("world.gravity = ".. world.gravity .."\n")
 	fh:write("world.mapmusic = ".. world.mapmusic .."\n")
 	fh:write("world.mapambient = "..world.mapambient.."\n")
-	fh:write("world.maptitle = \"".. (world.maptitle  or "unnamed map") .."\"\n")
-	fh:write("world.nextmap = \"".. (world.nextmap or "title") .."\"\n")
+	fh:write("world.maptitle = ".. q(world.maptitle or "unnamed map") .."\n")
+	fh:write("world.nextmap = ".. q(world.nextmap or "title") .."\n")
 	fh:write("world.deadzone = ".. world.deadzone .."\n")
-	fh:write("world:settheme(\""..world.theme.."\")\n")
+	fh:write("world:settheme("..q(world.theme)..")\n")
 
 
 	--this is getting stupid, change how this is saved...
@@ -70,28 +79,28 @@ function mapio:savemap(map)
 		fh:write("platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..e.movespeed..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..")\n")
 	end
 	for _, e in ipairs(world.entities.pickup) do
-		fh:write("pickups:add("..math.round(e.x)..","..math.round(e.y)..",\""..e.type.."\")\n")
+		fh:write("pickups:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.coin) do
 		fh:write("coins:add("..math.round(e.x)..","..math.round(e.y)..")\n")
 	end
 	for _, e in ipairs(world.entities.crate) do
-		fh:write("crates:add("..math.round(e.x)..","..math.round(e.y)..",\""..e.type.."\")\n")
+		fh:write("crates:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.checkpoint) do
 		fh:write("checkpoints:add("..math.round(e.x)..","..math.round(e.y)..")\n")
 	end
 	for _, e in ipairs(world.entities.enemy) do
-		fh:write("enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..",\""..e.type.."\")\n")
+		fh:write("enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.prop) do
-		fh:write("props:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir..","..tostring(e.flip)..",\""..e.type.."\")\n")
+		fh:write("props:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir..","..tostring(e.flip)..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.spring) do
-		fh:write("springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ",\""..e.type.."\")\n")
+		fh:write("springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.portal) do
-		fh:write("portals:add("..math.round(e.x)..","..math.round(e.y)..",\""..e.type.."\")\n")
+		fh:write("portals:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.decal) do
 		fh:write("decals:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..",".. e.scrollspeed..","..e.texture..")\n")
@@ -100,13 +109,13 @@ function mapio:savemap(map)
 		fh:write("bumpers:add("..math.round(e.x)..","..math.round(e.y)..")\n")
 	end
 	for _, e in ipairs(world.entities.material) do
-		fh:write("materials:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..",\""..e.type.."\")\n")
+		fh:write("materials:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.trap) do
-		fh:write("traps:add("..math.round(e.x)..","..math.round(e.y)..",\""..e.type.."\")\n")
+		fh:write("traps:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.tip) do
-		fh:write("tips:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..",\""..e.text.."\")\n")
+		fh:write("tips:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..q(e.text)..")\n")
 	end
 
 	if fh:close() then
@@ -116,11 +125,20 @@ end
 
 
 function mapio:loadmap(mapname)
-	if love.filesystem.load("maps/".. mapname  )( ) then
-		console:print("failed to load map:  " .. mapname)
-	else
-		console:print("load map: " .. mapname)
+	local loaded, chunk, err = pcall(love.filesystem.load, "maps/".. mapname)
+	if not loaded then chunk, err = nil, chunk end
+
+	if chunk then
+		local ok, runerr = pcall(chunk)
+		if ok then
+			console:print("load map: " .. mapname)
+			return true
+		end
+		err = runerr
 	end
+
+	console:print("failed to load map: " .. mapname .. " (" .. tostring(err) .. ")")
+	return false
 end
 
 --[[ broken
