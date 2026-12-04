@@ -59,7 +59,7 @@ function mapio:savemap(map)
 	if not fh:open("w") then
 		local errortitle = "Error"
 		local errormessage = "Unable to save the map '"..filename.."'"
-		console:print(errormessage)
+		console:error("map", "unable to save %s", filename)
 		love.window.showMessageBox(errortitle, errormessage, "error")
 		return false
 	end
@@ -119,7 +119,7 @@ function mapio:savemap(map)
 	end
 
 	if fh:close() then
-		console:print("saved map: " ..self.path.."/"..filename)
+		console:info("map", "saved %s/%s", self.path, filename)
 	end
 end
 
@@ -131,13 +131,23 @@ function mapio:loadmap(mapname)
 	if chunk then
 		local ok, runerr = pcall(chunk)
 		if ok then
-			console:print("load map: " .. mapname)
+			--one line summary, eg; "loaded 1_act1.lua (coin=12 enemy=34 ...)"
+			local counts = {}
+			for group, list in pairs(world.entities) do
+				if #list > 0 then counts[#counts+1] = group .. "=" .. #list end
+			end
+			table.sort(counts)
+			local summary = ""
+			for i, c in ipairs(counts) do
+				summary = summary .. (i > 1 and " " or "") .. c
+			end
+			console:info("map", "loaded %s (%s)", mapname, summary)
 			return true
 		end
 		err = runerr
 	end
 
-	console:print("failed to load map: " .. mapname .. " (" .. tostring(err) .. ")")
+	console:error("map", "failed to load %s: %s", mapname, tostring(err))
 	return false
 end
 

@@ -76,9 +76,9 @@ function world:settheme(theme)
 
 	--load the theme file
 	if love.filesystem.load( "themes/".. theme ..".lua" )( ) then
-		console:print("failed to set theme:  " .. theme)
+		console:warn("world", "failed to set theme %s", theme)
 	else
-		console:print("set theme: " .. theme)
+		console:debug("world", "set theme %s", theme)
 	end
 
 end
@@ -167,7 +167,7 @@ function world:init(gamemode)
 
 	player:respawn()
 
-	console:print("initialized world")
+	console:debug("world", "initialized")
 end
 
 
@@ -676,7 +676,7 @@ function world:sendtoback(t,i)
 	table.remove(t,i)
 	table.insert(t,1,item)
 
-	console:print( t[i].group .. " (" .. i .. ") sent to back" )
+	console:debug("editor", "%s#%d sent to back", t[i].group, i)
 end
 
 
@@ -685,5 +685,5 @@ function world:sendtofront(t,i)
 	table.remove(t,i)
 	table.insert(t,#t,item)
 
-	console:print( t[i].group .. " (" .. i .. ") sent to front" )
+	console:debug("editor", "%s#%d sent to front", t[i].group, i)
 end

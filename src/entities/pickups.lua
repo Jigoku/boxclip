@@ -71,7 +71,6 @@ function pickups:add(x,y,type,dropped)
 				score = score,
 			})
 
-			print( "pickup added @  X:"..x.." Y: "..y)
 		end
 	end
 end
@@ -114,7 +113,7 @@ function pickups:update(dt)
 				if player.alive and collision:check(player.x,player.y,player.w,player.h,
 					pickup.x, pickup.y,pickup.w,pickup.h) then
 						popups:add(pickup.x+pickup.w/2,pickup.y+pickup.h/2,"+"..pickup.score)
-						console:print(pickup.group.."("..i..") collected")
+						console:debug("world", "%s#%d collected", pickup.group, i)
 						player:collect(pickup)
 						pickup.collected = true
 

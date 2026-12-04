@@ -73,7 +73,6 @@ function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleor
 	self:settexture(platform,texture)
 	collision:newShape(platform, platform.group)
 
-	print("platform added @  X:"..x.." Y: "..y .. "(w:" .. w .. " h:".. h.. ")")
 end
 
 

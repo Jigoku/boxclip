@@ -346,7 +346,7 @@ end
 
 function editor:warn(func)
 	if not func then
-		console:print("action cannot be performed on selected entity")
+		console:warn("editor", "action cannot be performed on selected entity")
 	end
 end
 
@@ -1242,7 +1242,7 @@ function editor:remove()
 			if e.selected then
 				if e.shape then collision:removeShape(e) end
 				table.remove(world.entities[i],n)
-				console:print( e.group .. " (" .. n .. ") removed" )
+				console:debug("editor", "%s#%d removed", e.group, n)
 				self.selbox = nil
 				should_break = true
 
@@ -1263,7 +1263,7 @@ function editor:flip()
 		for n,e in ipairs(world.entities[i]) do
 			if e.selected and e.editor_canflip then
 				e.flip = not e.flip
-				console:print( e.group .. " (" .. n .. ") flipped" )
+				console:debug("editor", "%s#%d flipped", e.group, n)
 				e.selected = false
 				should_break = true
 
@@ -1299,7 +1299,7 @@ function editor:rotate(dy)
 				e.h = w
 				self:syncentity(e)
 
-				console:print( e.group .. " (" .. n .. ") rotated, direction = "..e.dir)
+				console:debug("editor", "%s#%d rotated dir=%s", e.group, n, e.dir)
 				e.selected = false
 				should_break = true
 
@@ -1317,7 +1317,7 @@ function editor:copy()
 	for _,type in pairs(world.entities) do
 		for i, e in ipairs(type) do
 			if e.selected then
-				console:print("copied "..e.group.."("..i..")")
+				console:debug("editor", "copied %s#%d", e.group, i)
 				self.clipboard = e
 				return true
 			end
@@ -1343,7 +1343,7 @@ function editor:paste()
 
 	table.insert(world.entities[p.group], p)
 	if p.w and p.h then collision:newShape(p, p.group) end
-	console:print("paste "..p.group.."("..#world.entities[p.group]..")")
+	console:debug("editor", "pasted %s#%d", p.group, #world.entities[p.group])
 end
 
 

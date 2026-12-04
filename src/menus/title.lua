@@ -123,7 +123,7 @@ function title:init()
 	love.mouse.setVisible(true)
 
 	transitions:fadein()
-	console:print("initialized title")
+	console:debug("game", "initialized title")
 end
 
 
@@ -641,32 +641,32 @@ function title:checkcheatcodes(key)
 	self.keystr = self.keystr .. key
 
 	if string.match(self.keystr, "catlife") then
-		console:print("cheat: catlife enabled")
+		console:info("game", "cheat enabled: catlife")
 		cheats.catlife = true
 		self.keystr = ""
 		sound:play(sound.effects["start"])
 	end
 	if string.match(self.keystr, "jetpack") then
-		console:print("cheat: jetpack enabled")
+		console:info("game", "cheat enabled: jetpack")
 		cheats.jetpack = true
 		self.keystr = ""
 		sound:play(sound.effects["start"])
 	end
 	if string.match(self.keystr, "magnet") then
-		console:print("cheat: magnet enabled")
+		console:info("game", "cheat enabled: magnet")
 		cheats.magnet = true
 		self.keystr = ""
 		sound:play(sound.effects["start"])
 	end
 	if string.match(self.keystr, "shield") then
-		console:print("cheat: shield enabled")
+		console:info("game", "cheat enabled: shield")
 		cheats.shield = true
 		self.keystr = ""
 		sound:play(sound.effects["start"])
 	end
 
 	if string.match(self.keystr, "millionare") then
-		console:print("cheat: millionare enabled")
+		console:info("game", "cheat enabled: millionare")
 		cheats.millionare = true
 		self.keystr = ""
 		sound:play(sound.effects["start"])

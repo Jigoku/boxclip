@@ -176,7 +176,7 @@ function physics:deadzone(dt)
 				e.y = world.deadzone - e.h +1 *dt
 
 				if not e.out_of_bounds then
-					console:print(e.group .. "("..n..") out of bounds (x:"..math.round(e.x).." y:"..math.round(e.y)..")")
+					console:debug("physics", "%s#%d out of bounds x=%d y=%d", e.group, n, math.round(e.x), math.round(e.y))
 					e.out_of_bounds = true
 				end
 			end
@@ -197,7 +197,7 @@ function physics:crates(object,dt)
 			object.carried = false
 
 			if (object.jumping or object.sliding) and mode == "game" then
-				console:print("crate(" .. i..") destroyed, item ="..crate.type)
+				console:debug("world", "crate#%d destroyed item=%s", i, crate.type)
 				popups:add(crate.x+crate.w/2,crate.y+crate.h/2,"+"..crate.score)
 				crate.destroyed = true
 				collision:removeShape(crate)

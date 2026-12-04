@@ -22,22 +22,11 @@ function love.load(args)
 
 	debug = false
 
-	require("joystick")
-	require("tools")
+	--console first, so log flags apply to everything loaded after it
 	require("console")
-	require("mapio")
-	require("sound")
-	require("binds")
-	require("input")
-	require("fonts")
-	require("textures")
-
-	require("menus")
-	require("game")
-	require("editor")
-	require("entities")
 
 	--set argument flags
+	--"early" flags run before the other modules are loaded
 	local options = {
 		{
 			pattern = "^[-]-c$",
@@ -53,24 +42,69 @@ function love.load(args)
 			pattern = "^[-]-m$",
 			description = "mute audio",
 			exec = function() sound:toggle() end
+		},
+		{
+			pattern = "^%-q$",
+			description = "quiet: only log errors to stdout",
+			early = true,
+			exec = function() console:setlevel("error") end
+		},
+		{
+			pattern = "^%-(v+)$",
+			description = "verbose: -v info, -vv debug, -vvv trace",
+			early = true,
+			exec = function(v)
+				console:setlevel(console.levelnames[math.min(#console.levelnames, console.levels.warn + #v)])
+			end
+		},
+		{
+			pattern = "^%-%-log=(%a+)$",
+			description = "set stdout log level (error, warn, info, debug, trace)",
+			early = true,
+			exec = function(level)
+				if not console:setlevel(level) then
+					console:error("game", "unknown log level: %s", level)
+				end
+			end
 		}
 	}
 
 	--parse / execute arguments
-	for _,arg in ipairs(args) do
-		for n, o in ipairs(options) do
-			if string.match(arg, o.pattern) then
-				o.exec()
+	local function runoptions(early)
+		for _,arg in ipairs(args) do
+			for n, o in ipairs(options) do
+				local capture = string.match(arg, o.pattern)
+				if capture and (o.early or false) == early then
+					o.exec(capture)
+				end
 			end
 		end
 	end
+
+	runoptions(true)
+	console:init()
+
+	require("joystick")
+	require("tools")
+	require("mapio")
+	require("sound")
+	require("binds")
+	require("input")
+	require("fonts")
+	require("textures")
+
+	require("menus")
+	require("game")
+	require("editor")
+	require("entities")
+
+	runoptions(false)
 
 	--initialise everything
 	love.window.setIcon(game.icon)
 	love.mouse.setVisible(false)
 	--love.mouse.setGrabbed(true)
 
-	console:init()
 	sound:init()
 	title:init()
 end
@@ -153,7 +187,7 @@ end
 
 
 function love.resize(w,h)
-	console:print("resized window ("..w.."x"..h..")")
+	console:debug("game", "resized window (%dx%d)", w, h)
 
 	if mode == "game" or mode == "editing" then
 		world:resetcamera()

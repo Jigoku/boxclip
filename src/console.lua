@@ -15,10 +15,28 @@
 
 console = {}
 
+-- log levels; lower is more severe
+console.levels = { error = 1, warn = 2, info = 3, debug = 4, trace = 5 }
+console.levelnames = { "error", "warn", "info", "debug", "trace" }
+console.levelcolours = {
+	error = {1,0.35,0.35},
+	warn  = {1,0.85,0.3},
+	info  = {1,1,1},
+	debug = {0.6,0.8,1},
+	trace = {0.6,0.6,0.6},
+}
+
+-- messages up to this level are written to stdout (see -q/-v/--log, /log)
+console.level = "warn"
+
+-- lines shown in the overlay; kept from before console:init()
+console.buffer = {}
+console.scrollback = 11
+console.start = love.timer.getTime()
+
 
 function console:init()
 	love.keyboard.setTextInput(false)
-	self.buffer = {}
 	self.h = 200
 	self.w = love.graphics.getWidth()/1.5
 	self.canvas = love.graphics.newCanvas(self.w, self.h)
@@ -27,16 +45,13 @@ function console:init()
 	self.minopacity = 0.8
 	self.fadespeed = 4
 	self.active = false
-	self.scrollback = 11
 	self.command = ""
 
 	self.key_delay_timer = 0 -- used for backspace key only at the moment
 	self.key_delay = 0.05
 
-	self:print (name .. " " .. version .. build .. "-" .. love.system.getOS() .. " by " .. author)
-	self:print ("-------------------------------------------------")
-	self:print (love.system.getOS() .. " | " .. _VERSION .. " | " .. string.format("Love2D %d.%d.%d - %s",love.getVersion()))
-	self:print ("-------------------------------------------------")
+	self:info("game", "%s %s%s by %s", name, version, build, author)
+	self:info("game", "%s | %s | LOVE %d.%d.%d (%s)", love.system.getOS(), _VERSION, love.getVersion())
 
 end
 
@@ -144,8 +159,14 @@ function console:keypressed(key)
 			elseif self.command == "/showfps" then fps = not fps
 			elseif self.command == "/debug" then debug = not debug
 			elseif self.command == "/savemap" then mapio:savemap(world.map)
+			elseif string.match(self.command, "^/log") then
+				local level = string.match(self.command, "^/log%s+(%a+)$")
+				if level and not self:setlevel(level) then
+					self:warn("console", "unknown log level: %s", level)
+				end
+				self:info("console", "log level: %s", self.level)
 			else
-				self:print ("unknown command")
+				self:warn("console", "unknown command: %s", self.command)
 
 			end
 		else
@@ -187,14 +208,67 @@ function console:update(dt)
 end
 
 
-function console:print(event)
-	local elapsed =  world:formattime(os.difftime(os.time()-game.runtime))
-	local line = { {1,0.5,0}, elapsed, {0.5,1,0.5}, " | ", {1,1,0.5}, event }
+-- set the stdout log level by name; returns false if unknown
+function console:setlevel(level)
+	if not self.levels[level] then return false end
+	self.level = level
+	return true
+end
 
-	if #self.buffer >= self.scrollback then
-		table.remove(self.buffer, 1)
+
+-- true if a message at this level would be written to stdout
+function console:enabled(level)
+	return self.levels[level] <= self.levels[self.level]
+end
+
+
+-- log a message
+--   level : error, warn, info, debug or trace
+--   tag   : short subsystem name, eg; "map", "player", "editor"
+--   fmt   : message, or string.format pattern when more arguments follow
+-- the message is only formatted if stdout or the overlay will show it
+function console:log(level, tag, fmt, ...)
+	local n = self.levels[level]
+
+	-- the overlay shows info and above, debug too while /debug is on
+	local overlay = n <= self.levels.info or (debug == true and n <= self.levels.debug)
+	local stdout = n <= self.levels[self.level]
+	if not (overlay or stdout) then return end
+
+	local msg
+	if select("#", ...) > 0 then
+		msg = string.format(fmt, ...)
+	else
+		msg = tostring(fmt)
 	end
 
-	table.insert(self.buffer, line)
-	print (event)
+	local t = love.timer.getTime() - self.start
+
+	if stdout then
+		print(string.format("[%9.3f] %-5s %-7s %s", t, string.upper(level), tag or "", msg))
+	end
+
+	if overlay then
+		if #self.buffer >= self.scrollback then
+			table.remove(self.buffer, 1)
+		end
+		table.insert(self.buffer, {
+			{1,0.5,0}, string.format("%02d:%04.1f", math.floor(t / 60), t % 60),
+			{0.5,1,0.5}, " | ",
+			self.levelcolours[level], (tag and tag .. ": " or "") .. msg
+		})
+	end
+end
+
+
+function console:error(tag, fmt, ...) self:log("error", tag, fmt, ...) end
+function console:warn(tag, fmt, ...)  self:log("warn",  tag, fmt, ...) end
+function console:info(tag, fmt, ...)  self:log("info",  tag, fmt, ...) end
+function console:debug(tag, fmt, ...) self:log("debug", tag, fmt, ...) end
+function console:trace(tag, fmt, ...) self:log("trace", tag, fmt, ...) end
+
+
+-- kept for compatibility, eg; results of code run from the console
+function console:print(event)
+	self:log("info", nil, event)
 end

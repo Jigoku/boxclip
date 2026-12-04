@@ -51,7 +51,7 @@ function icicle:checkCollision(enemy, dt)
 				enemy.x,enemy.newY,enemy.w,enemy.h) then
 					e.alive = false
 					sound:play(sound.effects["kill"])
-					console:print(e.type .. " killed by " .. enemy.type)
+					console:debug("enemy", "%s killed by %s", e.type, enemy.type)
 				end
 			end
 		end

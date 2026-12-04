@@ -28,7 +28,7 @@ function gameover:init()
 
 	transitions:fadein()
 
-	console:print("initialized gameover")
+	console:debug("game", "initialized gameover")
 end
 
 

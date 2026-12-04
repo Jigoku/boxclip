@@ -62,7 +62,6 @@ function props:add(x,y,dir,flip,type)
 				editor_canrotate = true,
 				editor_canflip = true
 			})
-			print(type .. " added @  X:"..x.." Y: "..y)
 			return
 		end
 	end

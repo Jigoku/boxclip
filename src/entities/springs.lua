@@ -63,7 +63,6 @@ function springs:add(x,y,dir,type)
 
 				editor_canrotate = true,
 			})
-			print("spring added @  X:"..x.." Y: "..y)
 			return
 		end
 	end

@@ -93,7 +93,7 @@ function love.keypressed(key)
 	if key == binds.screenshot then
 		local file = "screenshots/" .. os.date("%Y-%m-%d_%H%M%S") .. ".png"
 		love.graphics.captureScreenshot(file)
-		console:print("screenshot: " .. mapio.path .. "/" .. file .. " saved")
+		console:info("input", "screenshot saved %s/%s", mapio.path, file)
 	end
 
 	--toggle fullscreen
@@ -113,7 +113,7 @@ function love.keypressed(key)
 
 
 		if not success then
-			console:print("Failed to toggle fullscreen mode!")
+			console:error("input", "failed to toggle fullscreen")
 		end
 
 	 end

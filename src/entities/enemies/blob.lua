@@ -72,7 +72,7 @@ function blob:checkCollision(enemy, dt)
 				player.score = player.score + enemy.score
 				enemy.alive = false
 				sound:play(sound.effects["kill"])
-				console:print(enemy.type .." killed")
+				console:debug("enemy", "%s killed", enemy.type)
 				joystick:vibrate(0.5,0.5,0.5)
 				return true
 				

@@ -29,7 +29,7 @@ end
 
 function joystick:vibrate(left,right,dur)
 	if not joystick.active then return end
-	print("joystick:vibrate(".. left,right,dur ..")")
+	console:trace("input", "vibrate left=%s right=%s dur=%s", left, right, dur)
 	return joystick.active:setVibration(left,right,dur)
 end
 

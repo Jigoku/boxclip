@@ -30,7 +30,6 @@ function checkpoints:add(x,y)
 		group = "checkpoint",
 		activated = false,
 	})
-	print( "checkpoint added @  X:"..x.." Y: "..y)
 end
 
 
@@ -42,7 +41,7 @@ function checkpoints:update(dt)
 				checkpoint.x, checkpoint.y,checkpoint.w,checkpoint.h) then
 				if not checkpoint.activated then
 					popups:add(checkpoint.x+checkpoint.w/2,checkpoint.y+checkpoint.h/2,"CHECKPOINT")
-					console:print("checkpoint activated")
+					console:debug("world", "checkpoint activated")
 					world:savestate()
 					sound:play(sound.effects["checkpoint"])
 					checkpoint.activated = true

@@ -77,7 +77,7 @@ function player:init()
 	self.invincible_timer = 15
 
 	self.particles = require("game/particles")
-	console:print("initialized player")
+	console:debug("player", "initialized")
 end
 
 
@@ -313,13 +313,13 @@ function player:update(dt)
 			sound:playbgm(world.mapmusic)
 			self.invincible = false
 			self.particles.invincible:stop()
-			console:print("invincibility ended")
+			console:debug("player", "invincibility ended")
 		end
 	end
 
 	-- end game if no lives left
 	if self.lives < 0 then
-		console:print("game over")
+		console:info("player", "game over")
 		--add game over transition screen
 		--should fade in, press button to exit to title
 		gameover:init()
@@ -393,7 +393,7 @@ function player:respawn()
 
 	self:cheats()
 
-	console:print("respawn player")
+	console:debug("player", "respawned")
 end
 
 
@@ -419,7 +419,7 @@ function player:die(this)
 		camera:fade(2, {0,0,0,1})
 		joystick:vibrate(2,2,1)
 
-		console:print("player killed by " .. this)
+		console:info("player", "killed by %s", this)
 		sound:play(sound.effects["die"])
 		self.alive = false
 		--player.dir = "idle" (change "dir" to state, left,right,idle,dead,jumping, etc)
@@ -466,7 +466,7 @@ function player:invincibility()
 	end
 
 	self.invincible_timer = 15
-	console:print("invincibility started")
+	console:debug("player", "invincibility started")
 end
 
 

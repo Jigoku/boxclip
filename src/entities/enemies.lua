@@ -38,7 +38,7 @@ end
 function enemies:add(x,y,movespeed,movedist,dir,name)
 	local def = self.types[name]
 	if not def then
-		console:print("unknown enemy type: " .. tostring(name))
+		console:warn("enemy", "unknown type %q", tostring(name))
 		return false
 	end
 	def:worldInsert(x,y,movespeed,movedist,dir,name)

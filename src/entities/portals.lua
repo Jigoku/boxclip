@@ -51,7 +51,6 @@ function portals:add(x,y,type)
 		})
 	end
 
-	print(type .. " added @  X:"..x.." Y: "..y)
 end
 
 
@@ -69,7 +68,7 @@ function portals:update(dt)
 						popups:add(portal.x+portal.w/2,portal.y+portal.h/2,"LEVEL COMPLETE")
 						sound:play(sound.effects["goal"])
 						sound:playbgm(7)
-						console:print("goal reached")
+						console:info("world", "goal reached")
 						world:endoflevel()
 					end
 				end

@@ -5,11 +5,13 @@ Boxclip is a GPLv3 2D platformer engine with an interactive map editor, written 
 ## Commands
 
 ```sh
-./run.sh                                   # run (same as: cd src && love .)
+./run.sh                                   # run (same as: cd src && love .); flags pass through
 luajit -bl path/to/file.lua > /dev/null    # syntax check (LÖVE uses LuaJIT)
 git submodule update --init --recursive    # fetch HC and STALKER-X
 make && make portable                      # build the .love archive
 ```
+
+Run flags: `-c` console, `-f` fullscreen, `-m` mute. Stdout logging defaults to warnings and errors; `-q` errors only, `-v` info, `-vv` debug, `-vvv` trace, or `--log=<level>`; `/log <level>` in the console. Use the default or `-q` to check for errors, `-v`/`-vv` only when investigating. Log with `console:error/warn/info/debug/trace(tag, fmt, ...)`, not `print`.
 
 `make all` also builds Windows packages (needs network, `wget`, `unzip`). The Linux targets are empty placeholders. Only build packages when asked for a release.
 

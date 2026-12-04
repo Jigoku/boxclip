@@ -46,7 +46,6 @@ function coins:add(x,y)
 		framedelay = 0.07,
 	})
 
-	print( "coin added @  X:"..x.." Y: "..y)
 
 end
 
@@ -118,7 +117,7 @@ function coins:update(dt)
 					player.score = player.score + coin.score
 					coin.collected = true
 					popups:add(coin.x+coin.w/2,coin.y+coin.h/2,"+"..coin.score)
-					console:print(coin.group.."("..i..") collected")
+					console:debug("world", "%s#%d collected", coin.group, i)
 
 				end
 			end
