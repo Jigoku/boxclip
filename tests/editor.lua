@@ -46,10 +46,16 @@ T.job("entity type keys", {
 })
 
 
+-- put the editor's pointer at world x, y (snapped, and unsnapped for hit tests)
+local function point(x, y)
+	editor.mouse.x, editor.mouse.y = x, y
+	editor.mouse.rawx, editor.mouse.rawy = x, y
+end
+
 -- select e by putting the editor's pointer on it
 local function hover(e)
 	local bx, by, bw, bh = editor:bounds(e)
-	editor.mouse.x, editor.mouse.y = bx + bw / 2, by + bh / 2
+	point(bx + bw / 2, by + bh / 2)
 	editor:selection()
 	return editor.entity_selected == e
 end
@@ -171,7 +177,7 @@ T.job("placed pickup drops", {
 	each = function(job)
 		-- keep the pointer on the gem, as if the mouse did not move
 		if job.frame <= 10 then
-			editor.mouse.x, editor.mouse.y = job.gem.x + 1, job.gem.y + 1
+			point(job.gem.x + 1, job.gem.y + 1)
 		end
 		-- (from frame 2: the selection only catches it after its first frame)
 		if job.frame == 2 then job.y = job.gem.y end
@@ -180,7 +186,7 @@ T.job("placed pickup drops", {
 		end
 		-- dragged: held in place
 		if job.frame == 20 then
-			editor.mouse.x, editor.mouse.y = job.gem.x + 1, job.gem.y + 1
+			point(job.gem.x + 1, job.gem.y + 1)
 			editor:selection()
 			T.check(editor.entity_selected == job.gem, "could not select the gem")
 			editor.dragging = true
@@ -190,5 +196,24 @@ T.job("placed pickup drops", {
 			T.check(math.abs(job.gem.y - job.held) < 1, "dragged gem fell (y %.1f -> %.1f)", job.held, job.gem.y)
 			editor.dragging = false
 		end
+	end,
+})
+
+
+-- selection tests the pointer itself, not its snapped position: on a
+-- coarse grid a small entity is still selectable
+T.job("select on a coarse grid", {
+	frames = 2,
+	setup = function()
+		editmap()
+		editor.gridscale = editor.gridscalemax
+		local coin = firstinview("coin")
+		local bx, by, bw, bh = editor:bounds(coin)
+		local sx, sy = camera:toCameraCoords(bx + bw / 2, by + bh / 2)
+		editor:mousemoved(sx, sy, 0, 0)
+		editor:selection()
+		T.check(editor.entity_selected == coin, "pointer on a %dx%d coin, grid %d: not selected (snapped to %d,%d)",
+			bw, bh, editor:snapsize(), editor.mouse.x, editor.mouse.y)
+		editor.gridscale = 1
 	end,
 })

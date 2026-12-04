@@ -96,6 +96,7 @@ for _, h in ipairs(hovertypes) do
 			-- view, and the camera follows the player) and the mouse still over it
 			camera.x, camera.y = job.mx, job.my
 			editor.mouse.x, editor.mouse.y = job.mx, job.my
+			editor.mouse.rawx, editor.mouse.rawy = job.mx, job.my
 			local sb = editor.selbox
 			if job.frame < 5 then return end
 			if editor.entity_selected ~= job.e or not sb then

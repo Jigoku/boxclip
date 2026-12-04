@@ -51,6 +51,7 @@ T.job("place one of each entity", {
 					editor:clearsel()
 					list[#list].selected = true
 					editor.mouse.x, editor.mouse.y = 0, -800
+					editor.mouse.rawx, editor.mouse.rawy = 0, -800
 					editor:copy()
 					editor:paste()
 					T.check(#list == before + 1, "paste did not add a %s (%d -> %d)", group, before, #list)

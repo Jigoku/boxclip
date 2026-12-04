@@ -1085,6 +1085,10 @@ function editor:selection()
 
 	self:clearsel()
 
+	-- the pointer itself, not its snapped position
+	local px = self.mouse.rawx or self.mouse.x
+	local py = self.mouse.rawy or self.mouse.y
+
 	-- this let's us break nested loops below
 	-- and not have multiple entities selected, resulting in a crash
 	local break_entities = false
@@ -1100,7 +1104,7 @@ function editor:selection()
 				self.id = n
 
 				local bx, by, bw, bh = self:bounds(e)
-				if collision:check(self.mouse.x,self.mouse.y,1,1,bx,by,bw,bh) then
+				if collision:check(px,py,1,1,bx,by,bw,bh) then
 					self.selbox = { x = bx, y = by, w = bw, h = bh }
 					e.selected = true
 					self.is_selected = true
@@ -1438,6 +1442,9 @@ function editor:mousemoved(x,y,dx,dy)
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.x = self:snap(world_x)
 	self.mouse.y = self:snap(world_y)
+	-- unsnapped, for hit testing: on a coarse grid the snapped point can
+	-- miss a small entity under the pointer
+	self.mouse.rawx, self.mouse.rawy = world_x, world_y
 
 	if self.dragging and not love.mouse.isDown(1) then
 		self.dragging = false

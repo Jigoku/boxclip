@@ -181,6 +181,7 @@ local function editorscene(job)
 	for _, p in ipairs(world.entities.platform) do
 		if world:inview(p) then
 			editor.mouse.x, editor.mouse.y = p.x + p.w / 2, p.y + p.h / 2
+			editor.mouse.rawx, editor.mouse.rawy = editor.mouse.x, editor.mouse.y
 			break
 		end
 	end
