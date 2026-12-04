@@ -645,6 +645,12 @@ function world:resetcamera()
 	--camera:setFollowLerp(0.2)
 end
 
+function world:resize(w, h)
+	for i, img in ripairs(world.parallax.layers) do
+		world.parallax.quads[i]:setViewport(0, 0, w, img:getHeight())
+	end
+end
+
 
 function world.savestate()
 	world.score = player.score

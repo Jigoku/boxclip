@@ -39,6 +39,13 @@ function gameover:keypressed(key)
 end
 
 
+function gameover:resize(w, h)
+	if self.bg then
+		self.bgquad = love.graphics.newQuad(0, 0, w, h, self.bg:getDimensions())
+	end
+end
+
+
 function gameover:draw()
 	---background
 	love.graphics.setBackgroundColor(0,0,0,1)

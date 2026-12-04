@@ -78,19 +78,12 @@ end
 
 function love.update(dt)
 
-	--collectgarbage()
+	-- Limit large stalls so physics, transitions, and editor movement cannot
+	-- jump forward after a resize, minimize, or debugger pause.
+	dt = math.min(dt, 0.1)
 
-	game.ticks = game.ticks +1
-	game.utick_start = love.timer.getTime()*1000
-
-	--[ frame rate cap
-		-- fix for lag (ex; caused by dragging window)
-		--   stops collision failures when dt drops below min_dt
-		dt = math.min(dt, game.min_dt)
-
-		-- caps fps for drawing
-		game.next_time = game.next_time + game.min_dt
-	--]
+	game.ticks = game.ticks + 1
+	game.utick_start = love.timer.getTime() * 1000
 
 	transitions:run(dt)
 	input:checkkeys(dt)
@@ -156,22 +149,37 @@ function love.draw()
 
 	game.dtick_time = love.timer.getTime( )*1000 - game.dtick_start
 
-	-- caps fps
-	local cur_time = love.timer.getTime()
-	if game.next_time <= cur_time then
-		game.next_time = cur_time
-		return
-	end
-	love.timer.sleep(game.next_time - cur_time)
 end
 
 
 function love.resize(w,h)
 	console:print("resized window ("..w.."x"..h..")")
 
-	if mode == "game" or mode =="editing" then
-		--reset camera
+	if mode == "game" or mode == "editing" then
 		world:resetcamera()
+	end
+
+	if editor and editor.resize then editor:resize(w, h) end
+	if console and console.resize then console:resize(w, h) end
+	if title and title.resize then title:resize(w, h) end
+	if gameover and gameover.resize then gameover:resize(w, h) end
+	if world and world.resize then world:resize(w, h) end
+end
+
+
+function love.focus(focused)
+	if not focused then
+		if (mode == "game" or mode == "editing") and not paused then
+			game.focus_paused = true
+			paused = true
+		end
+		if sound and sound.bgm then sound.bgm:pause() end
+		if sound and sound.ambient then sound.ambient:pause() end
+	elseif game.focus_paused then
+		game.focus_paused = false
+		paused = false
+		if sound and sound.bgm then sound.bgm:play() end
+		if sound and sound.ambient then sound.ambient:play() end
 	end
 end
 

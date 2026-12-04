@@ -289,6 +289,13 @@ function editor:settexture(dy)
 end
 
 
+function editor:resize(w, h)
+	self.mmapw = w / 3
+	self.mmaph = h / 3
+	self.mmapcanvas = love.graphics.newCanvas(self.mmapw, self.mmaph)
+end
+
+
 function editor:update(dt)
 	--update world before anything else
 	if self.paused then

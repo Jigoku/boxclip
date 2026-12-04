@@ -1,8 +1,8 @@
 game = {}
 game.w, game.h, game.flags = love.window.getMode()
-game.max_fps = game.flags.refreshrate
-game.min_dt = 1/game.max_fps
-game.next_time = love.timer.getTime()
+game.max_fps = tonumber(game.flags.refreshrate) or 60
+if game.max_fps <= 0 then game.max_fps = 60 end
+game.min_dt = 1 / game.max_fps
 game.icon = love.image.newImageData("data/images/icon.png")
 game.runtime = os.time()
 game.ticks = 0

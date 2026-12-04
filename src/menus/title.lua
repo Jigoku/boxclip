@@ -442,6 +442,13 @@ function title:drawHints(panel)
 end
 
 
+function title:resize(w, h)
+	if self.bg then
+		self.bgquad = love.graphics.newQuad(0, 0, w, h, self.bg:getDimensions())
+	end
+end
+
+
 function title:draw()
 
 	if self.splash then

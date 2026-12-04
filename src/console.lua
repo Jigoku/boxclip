@@ -41,6 +41,12 @@ function console:init()
 end
 
 
+function console:resize(w, h)
+	self.w = w / 1.5
+	self.canvas = love.graphics.newCanvas(self.w, self.h)
+end
+
+
 function console:toggle(v)
 
 	self.command = ""
