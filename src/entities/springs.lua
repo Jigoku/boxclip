@@ -20,7 +20,8 @@ springs.list = {}
 for _,spring in ipairs(love.filesystem.getDirectoryItems(springs.path)) do
 	local name = spring:match("^(.+)%..+$")
 	table.insert(springs.list, name)
-	table.insert(editor.entities, {name, "spring"})
+	--files without an extension (eg; LICENSE) and folders are not entities
+	if name then table.insert(editor.entities, {name, "spring"}) end
 end
 
 springs.textures = textures:load(springs.path)

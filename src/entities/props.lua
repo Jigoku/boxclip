@@ -24,7 +24,8 @@ for _,prop in ipairs(love.filesystem.getDirectoryItems(props.path)) do
 	--store list of prop names
 	table.insert(props.list, name)
 	--insert into editor menu
-	table.insert(editor.entities, {name, "prop"})
+	--files without an extension (eg; LICENSE) and folders are not entities
+	if name then table.insert(editor.entities, {name, "prop"}) end
 end
 
 --load the textures

@@ -26,7 +26,8 @@ for _,pickup in ipairs(love.filesystem.getDirectoryItems(pickups.path)) do
 	--store list of prop names
 	table.insert(pickups.list, name)
 	--insert into editor menu
-	table.insert(editor.entities, {name, "pickup"})
+	--files without an extension (eg; LICENSE) and folders are not entities
+	if name then table.insert(editor.entities, {name, "pickup"}) end
 end
 
 --load the textures
