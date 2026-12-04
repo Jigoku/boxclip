@@ -1,6 +1,6 @@
 name = "Boxclip"
 author = "ricky thomson"
-version = "0.2.1"
+version = "0.3.0"
 build = "-alpha"
 default_width = 1024
 default_height = 768
