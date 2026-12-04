@@ -44,3 +44,60 @@ T.job("entity type keys", {
 		editor.entsel = 1
 	end,
 })
+
+
+-- select e by putting the editor's pointer on it
+local function hover(e)
+	local bx, by, bw, bh = editor:bounds(e)
+	editor.mouse.x, editor.mouse.y = bx + bw / 2, by + bh / 2
+	editor:selection()
+	return editor.entity_selected == e
+end
+
+-- first entity in view, of a group or matching a test
+local function firstinview(match)
+	for group, list in pairs(world.entities) do
+		for _, e in ipairs(list) do
+			local ok = type(match) == "string" and group == match
+				or type(match) == "function" and match(e)
+			if ok and world:inview(e) then return e end
+		end
+	end
+end
+
+-- press on e, run action while the button is held, then move the mouse
+local function dragthen(e, action)
+	T.check(hover(e), "could not select %s", tostring(e and e.group))
+	local sx, sy = camera:toCameraCoords(editor.mouse.x, editor.mouse.y)
+	editor:mousepressed(sx, sy, 1)
+	T.check(editor.dragging, "pressing on %s did not start a drag", e.group)
+	action()
+	local isdown = love.mouse.isDown
+	love.mouse.isDown = function() return true end
+	local ok, err = pcall(function() editor:mousemoved(sx + 30, sy + 30, 30, 30) end)
+	love.mouse.isDown = isdown
+	editor.dragging = false
+	return ok, err
+end
+
+-- removing or changing the selection mid drag ends the drag
+T.job("delete, flip, rotate while dragging", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local ok, err = dragthen(firstinview("platform"), function()
+			editor:keypressed(editor.binds.delete)
+		end)
+		T.check(ok, "mouse move after delete crashed: %s", tostring(err))
+
+		ok, err = dragthen(firstinview(function(e) return e.editor_canflip end), function()
+			editor:keypressed(editor.binds.flip)
+		end)
+		T.check(ok, "mouse move after flip crashed: %s", tostring(err))
+
+		ok, err = dragthen(firstinview(function(e) return e.editor_canrotate end), function()
+			editor:rotate(1)
+		end)
+		T.check(ok, "mouse move after rotate crashed: %s", tostring(err))
+	end,
+})

@@ -362,6 +362,7 @@ function editor:clearsel()
 
 	self.is_selected = false
 	self.entity_selected = {}
+	self.dragging = false
 end
 
 function editor:syncentity(entity)
@@ -372,7 +373,8 @@ end
 
 function editor:moveSelected(dx, dy)
 	local entity = self.entity_selected
-	if not entity then return end
+	-- entity_selected is {} once the selection is removed or cleared
+	if not entity or not entity.x then return end
 
 	entity.x = entity.x + dx
 	entity.y = entity.y + dy
@@ -1145,6 +1147,7 @@ function editor:remove()
 
 				self.is_selected = false
 				self.entity_selected = {}
+				self.dragging = false
 
 				break
 			end
@@ -1166,6 +1169,7 @@ function editor:flip()
 
 				self.is_selected = false
 				self.entity_selected = {}
+				self.dragging = false
 				break
 			end
 		end
@@ -1202,6 +1206,7 @@ function editor:rotate(dy)
 
 				self.is_selected = false
 				self.entity_selected = {}
+				self.dragging = false
 				break
 
 			end
