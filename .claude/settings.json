@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path'); case \"$f\" in *.lua) luajit -bl \"$f\" >/dev/null || exit 2;; esac"
+          }
+        ]
+      }
+    ]
+  }
+}
