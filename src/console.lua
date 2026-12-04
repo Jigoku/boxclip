@@ -18,18 +18,13 @@ console = {}
 -- log levels; lower is more severe
 console.levels = { error = 1, warn = 2, info = 3, debug = 4, trace = 5 }
 console.levelnames = { "error", "warn", "info", "debug", "trace" }
-console.levelcolours = {
-	error = {1,0.35,0.35},
-	warn  = {1,0.85,0.3},
-	info  = {1,1,1},
-	debug = {0.6,0.8,1},
-	trace = {0.6,0.6,0.6},
-}
+-- line colours by level are in ui.theme.colors.log
 
 -- messages up to this level are written to stdout (see -q/-v/--log, /log)
 console.level = "warn"
 
--- lines shown in the overlay; kept from before console:init()
+-- lines shown in the overlay, as {t, level, tag, msg};
+-- kept from before console:init()
 console.buffer = {}
 console.scrollback = 11
 console.start = love.timer.getTime()
@@ -37,9 +32,6 @@ console.start = love.timer.getTime()
 
 function console:init()
 	love.keyboard.setTextInput(false)
-	self.h = 200
-	self.w = love.graphics.getWidth()/1.5
-	self.canvas = love.graphics.newCanvas(self.w, self.h)
 	self.opacity = 0
 	self.maxopacity = 0
 	self.minopacity = 0.8
@@ -57,8 +49,7 @@ end
 
 
 function console:resize(w, h)
-	self.w = w / 1.5
-	self.canvas = love.graphics.newCanvas(self.w, self.h)
+	-- the console is laid out from the window size when drawn
 end
 
 
@@ -78,32 +69,60 @@ function console:toggle(v)
 end
 
 
+-- drop down panel at the top of the screen: recent log lines and a prompt
 function console:draw()
-	if self.active and self.opacity > 0 then
-		-- draw the console contents
-		love.graphics.setCanvas(self.canvas)
-		love.graphics.setFont(fonts.console)
-		love.graphics.setColor(0,0,0.1,1)
-		love.graphics.rectangle("fill", 0, 0, self.w, self.h,10,10)
-		love.graphics.setColor(0.3,0.3,0.5,1)
-		local lw = love.graphics.getLineWidth()
-		love.graphics.setLineWidth(4)
-		love.graphics.rectangle("line", 0, 0, self.w, self.h,10,10)
-		love.graphics.setLineWidth(lw)
+	if not (self.active and self.opacity > 0) then return end
 
-		love.graphics.setColor(1,1,1,1)
+	local c, f = ui.theme.colors, ui.theme.fonts
+	local fade = math.min(1, self.opacity / self.minopacity)
+	local margin, pad = 12, 14
+	local lh = f.mono:getHeight() + 4
+	local prompt_h = f.mono:getHeight() + 12
 
-		for i, line in ripairs(self.buffer) do
-			if i > self.scrollback then break end
-			love.graphics.print(self.buffer[i],5,i*15-10)
+	local x = margin
+	local w = love.graphics.getWidth() - margin * 2
+	local header_h = 20 + f.heading:getHeight()
+	local h = header_h + self.scrollback * lh + prompt_h + 22
+	-- slides down as it fades in
+	local y = margin - math.floor((1 - fade) * 24)
+
+	ui.alpha = fade
+	ui.panel(x, y, w, h, { solid = true })
+	local top = ui.heading(x, y, w, "Console", "log " .. self.level .. "  |  " .. binds.console .. " close", nil, f.mono)
+
+	-- log lines, oldest first, clipped to the panel
+	love.graphics.setFont(f.mono)
+	local stamp_w = f.mono:getWidth("00:00.0  ")
+	love.graphics.setScissor(x + pad, top, w - pad * 2, self.scrollback * lh)
+	for i, line in ipairs(self.buffer) do
+		local ly = top + (i - 1) * lh
+		ui.color(c.textfaint)
+		love.graphics.print(string.format("%02d:%04.1f", math.floor(line.t / 60), line.t % 60), x + pad, ly)
+		local lx = x + pad + stamp_w
+		if line.tag then
+			ui.color(c.textdim)
+			love.graphics.print(line.tag, lx, ly)
+			lx = lx + f.mono:getWidth(line.tag .. "  ")
 		end
-
-		love.graphics.print("exec> ".. self.command, 5, console.h-20)
-		love.graphics.setCanvas()
-
-		love.graphics.setColor(1,1,1,self.opacity)
-		love.graphics.draw(self.canvas, 0,0)
+		ui.color(c.log[line.level] or c.text)
+		love.graphics.print(line.msg, lx, ly)
 	end
+	love.graphics.setScissor()
+
+	-- prompt
+	local py = y + h - prompt_h - 12
+	ui.color(c.row)
+	love.graphics.rectangle("fill", x + pad - 6, py, w - (pad - 6) * 2, prompt_h, ui.theme.radius.row, ui.theme.radius.row)
+	ui.color(c.value)
+	love.graphics.print(">", x + pad + 4, py + 6)
+	ui.color(c.text)
+	love.graphics.print(self.command, x + pad + 22, py + 6)
+	if love.timer.getTime() % 1 < 0.5 then
+		ui.color(c.cursor)
+		love.graphics.rectangle("fill", x + pad + 23 + f.mono:getWidth(self.command), py + 5, 2, f.mono:getHeight() + 2)
+	end
+
+	ui.alpha = 1
 end
 
 
@@ -252,11 +271,7 @@ function console:log(level, tag, fmt, ...)
 		if #self.buffer >= self.scrollback then
 			table.remove(self.buffer, 1)
 		end
-		table.insert(self.buffer, {
-			{1,0.5,0}, string.format("%02d:%04.1f", math.floor(t / 60), t % 60),
-			{0.5,1,0.5}, " | ",
-			self.levelcolours[level], (tag and tag .. ": " or "") .. msg
-		})
+		table.insert(self.buffer, { t = t, level = level, tag = tag, msg = msg })
 	end
 end
 

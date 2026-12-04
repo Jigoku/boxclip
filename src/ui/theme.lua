@@ -56,6 +56,15 @@ ui.theme = {
 		good       = {0.58, 1, 0.58, 1},
 		warn       = {1, 0.85, 0.3, 1},
 		error      = {1, 0.35, 0.35, 1},
+
+		-- console lines, by log level
+		log = {
+			error = {1, 0.35, 0.35, 1},
+			warn  = {1, 0.85, 0.3, 1},
+			info  = {1, 1, 1, 0.9},
+			debug = {0.6, 0.8, 1, 0.9},
+			trace = {1, 1, 1, 0.45},
+		},
 	},
 
 	radius = {

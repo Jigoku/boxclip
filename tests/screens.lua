@@ -41,6 +41,13 @@ local function scene(name, opts)
 			if opts.each then opts.each(job) end
 			if job.frame == frames then
 				love.graphics.captureScreenshot(function(img)
+					-- crop = {x, y, w, h}: keep only that area (smaller to review)
+					local r = opts.crop
+					if r then
+						local part = love.image.newImageData(r[3], r[4])
+						part:paste(img, 0, 0, r[1], r[2], r[3], r[4])
+						img = part
+					end
 					img:encode("png", "out/" .. name .. ".png")
 				end)
 			end
@@ -51,6 +58,7 @@ end
 
 -- title screen, without the splash; pointer away from the menu unless set
 local function titlescreen()
+	if console.active then console:toggle() end
 	title.splash = false
 	title.pulse = 0
 	title:init()
@@ -120,5 +128,26 @@ scene("title_maps_scrolled", {
 		titlescreen()
 		title:open(title:listmaps(0))
 		title:move(-1)
+	end,
+})
+
+
+-- console open over the title, with a line at every overlay level
+scene("console", {
+	crop = {0, 0, 1024, 320},
+	setup = function()
+		titlescreen()
+		console.buffer = {}
+		debug = true
+		console:info("game", "Boxclip %s%s", version, build)
+		console:info("map", "loaded 1_act1.lua (coin=13 enemy=34 platform=49 prop=34)")
+		console:debug("player", "respawned")
+		console:debug("editor", "copied coin#3")
+		console:warn("enemy", "unknown type \"nosuch\"")
+		console:error("map", "failed to load broken.lua: maps/broken.lua:2: '=' expected near 'is'")
+		console:print("42")
+		debug = false
+		console:toggle()
+		console.command = "print(world.gravity)"
 	end,
 })

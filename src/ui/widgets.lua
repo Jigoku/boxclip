@@ -33,6 +33,7 @@ end
 		compact = true  smaller radius and shadow, for overlays and toasts
 		accent = false  no accent bar
 		shadow = false  no drop shadow
+		solid = true    opaque fill, for panels over a busy scene
 		alpha           extra alpha factor
 --]]
 function ui.panel(x, y, w, h, opts)
@@ -48,7 +49,11 @@ function ui.panel(x, y, w, h, opts)
 		love.graphics.rectangle("fill", x + sx, y + sy, w, h, r, r)
 	end
 
-	ui.color(c.panel, a)
+	if opts.solid then
+		love.graphics.setColor(c.panel[1], c.panel[2], c.panel[3], (a or 1) * ui.alpha)
+	else
+		ui.color(c.panel, a)
+	end
 	love.graphics.rectangle("fill", x, y, w, h, r, r)
 
 	if opts.accent ~= false then
@@ -83,9 +88,10 @@ end
 --[[
 	compact header for a small panel: a title on the left, an optional
 	hint on the right (eg; the key that closes it), and a rule below.
+	hintfont: eg; the mono font, for key names the body font lacks (`)
 	returns the y where the panel's content starts
 --]]
-function ui.heading(x, y, w, title, hint, alpha)
+function ui.heading(x, y, w, title, hint, alpha, hintfont)
 	local c, f = ui.theme.colors, ui.theme.fonts
 	local pad = 12
 
@@ -94,7 +100,7 @@ function ui.heading(x, y, w, title, hint, alpha)
 	love.graphics.print(title, x + pad, y + 10)
 
 	if hint then
-		love.graphics.setFont(f.small)
+		love.graphics.setFont(hintfont or f.small)
 		ui.color(c.textfaint, alpha)
 		love.graphics.printf(hint, x, y + 13, w - pad, "right")
 	end

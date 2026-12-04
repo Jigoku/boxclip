@@ -118,6 +118,11 @@ function T.enemysummary()
 end
 
 
+-- the game pauses when its window loses focus (love.focus); a test must
+-- not depend on which window has focus, so ignore it
+function love.focus() end
+
+
 -- simulated keyboard: keys held here read as down to the game
 local held = {}
 local isdown = love.keyboard.isDown
@@ -167,6 +172,7 @@ function love.update(dt)
 	if not T.started then
 		T.started = true
 		love.audio.setVolume(0) -- after sound:init, which sets the volume
+		love.math.setRandomSeed(1) -- the same "random" values on every run
 		nextjob()
 	elseif job and job.done then
 		nextjob()
