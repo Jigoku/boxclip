@@ -37,7 +37,7 @@ function walker:worldInsert(x,y,movespeed,movedist,dir,name)
 		h = self.size,
 		framecycle = 0,
 		frame = 1,
-		framedelay = 0.001,
+		framedelay = 0.005,
 		group = "enemy",
 		type = name,
 		xvel = 0,
