@@ -74,4 +74,4 @@ Do not report gameplay or visual behaviour as working unless it was actually obs
 ## Commits
 
 - Do not commit `dist/`, swap or backup files, or LÖVE save data.
-- Before asking to commit, open each changed file's diff in VS Code for review: `code --diff <copy of the file at HEAD> <file>`.
+- Before asking to commit, open each changed file's diff in VS Code for review: `code --diff <copy of the file at HEAD> <file>`. Skip files under `tests/`.
