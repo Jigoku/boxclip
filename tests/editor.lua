@@ -241,3 +241,26 @@ T.job("rotate", {
 		turn(-3, 2, w, h, "1 - 3")
 	end,
 })
+
+
+-- a vertical mover's travel distance never goes below its floor: 0 for
+-- crushers (they may travel less than their height), the height for others
+T.job("vertical travel distance", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local crusher = { selected = true, movey = true, type = "crusher", movedist = 10, h = 40 }
+		local platform = { selected = true, movey = true, movedist = 60, h = 40 }
+		editor:clearsel() -- only the test entities are selected
+		world.entities.probe = { crusher }
+		for _ = 1, 30 do editor:setattribute(-1, 1/60) end
+		T.check(crusher.movedist == 0, "crusher travel %s after 30 steps down from 10 (want 0)", crusher.movedist)
+		editor:setattribute(1, 1/60)
+		T.check(crusher.movedist > 0, "crusher travel did not grow again: %s", crusher.movedist)
+
+		world.entities.probe = { platform }
+		for _ = 1, 30 do editor:setattribute(-1, 1/60) end
+		T.check(platform.movedist == 40, "platform travel %s, below its height 40", platform.movedist)
+		world.entities.probe = nil
+	end,
+})

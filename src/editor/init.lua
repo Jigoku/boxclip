@@ -518,16 +518,9 @@ function editor:setattribute(dir,dt)
 					if e.movedist < e.w then e.movedist = e.w end
 
 				elseif e.movey then
-
-					e.movedist = math.round(e.movedist + dir*2,1)
-
-					if e.movedist < e.h then
-						if(e.type=="crusher") then
-							e.movedist = e.movedist + dir * 2
-						else
-							e.movedist = e.h
-						end
-					end
+					-- crushers may travel less than their height, others may not
+					local min = e.type == "crusher" and 0 or e.h
+					e.movedist = math.max(min, math.round(e.movedist + dir*2,1))
 
 				elseif e.scrollspeed then
 					e.scrollspeed = math.round(e.scrollspeed + dir*2,1)
