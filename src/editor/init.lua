@@ -517,7 +517,10 @@ function editor:setattribute(dir,dt)
 			if e.selected then
 
 				if e.swing then
-					e.angleorigin = math.max(0,math.min(math.pi,e.angle - dir*2 *dt))
+					-- from the resting angle: after play testing, angle is
+					-- wherever the swing stopped
+					local base = e.angleorigin or e.angle
+					e.angleorigin = math.max(0,math.min(math.pi,base - dir*2 *dt))
 					e.angle = e.angleorigin
 
 				elseif e.movex then

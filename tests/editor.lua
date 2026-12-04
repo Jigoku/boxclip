@@ -287,3 +287,21 @@ T.job("adjust speed and frame rate", {
 		world.entities.probe = nil
 	end,
 })
+
+
+-- [ / ] on a swing adjust its resting angle, not where the swing stopped
+-- during play testing
+T.job("adjust a swing", {
+	frames = 2,
+	setup = function()
+		editmap()
+		editor:clearsel()
+		local e = { selected = true, swing = true, angleorigin = 1.0, angle = 2.5 }
+		world.entities.probe = { e }
+		editor:setattribute(1, 1 / 60)
+		local want = 1.0 - 2 / 60
+		T.check(math.abs(e.angleorigin - want) < 1e-6 and e.angle == e.angleorigin,
+			"resting angle 1.0, stopped at 2.5: adjusted to %.3f (want %.3f)", e.angleorigin, want)
+		world.entities.probe = nil
+	end,
+})
