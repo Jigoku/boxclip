@@ -114,7 +114,6 @@ function title:init()
 	self.activemenu = self.mainmenu
 	self.menu:setitems(self.mainmenu, 1)
 	self.menu.hover = 0
-	love.mouse.setVisible(true)
 
 	transitions:fadein()
 	console:debug("game", "initialized title")
@@ -358,6 +357,13 @@ function title:draw()
 	love.graphics.setFont(ui.theme.fonts.small)
 	ui.color(ui.theme.colors.textfaint)
 	love.graphics.printf("v" .. version .. build .. "  ·  " .. author, 16, h - 28, w - 32, "left")
+
+	-- the game's own pointer, as in the editor (the system one is hidden)
+	if self.pointer.x >= 0 and love.window.hasMouseFocus() then
+		local m = editor.mouse
+		love.graphics.setColor(1, 1, 1, 1)
+		love.graphics.draw(m.cursors[1], self.pointer.x - m.hotspotx, self.pointer.y - m.hotspoty)
+	end
 
 	love.graphics.setFont(fonts.default)
 end
