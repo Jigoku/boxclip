@@ -33,6 +33,13 @@ local function start()
 	transitions.active, transitions.state_fadein, transitions.fade = false, false, 0
 end
 
+-- screen position of the centre of row i of the menu
+local function rowpos(i)
+	title:layout()
+	local x, y, w, h = title.menu:rowbounds(i)
+	return x + w / 2, y + h / 2
+end
+
 local function press(key)
 	title:keypressed(key)
 	title.key_delay_timer = 0
@@ -158,5 +165,51 @@ T.job("sound volume", {
 		love.audio.setVolume = setvolume
 		love.audio.setVolume(0)
 		love.filesystem.remove(sound.settings)
+	end,
+})
+
+-- a pointer resting on a row must not undo keyboard moves; moving the
+-- mouse gives it control again. The drawn cursor hides while keys are used
+T.job("pointer rests, keys win", {
+	frames = 40,
+	setup = function()
+		start()
+		title:mousemoved(rowpos(1))
+		T.check(title.pointer.active, "mouse move did not activate the pointer")
+	end,
+	each = function(job)
+		if job.frame == 5 then
+			T.check(selected() == "Play Map", "pointer on row 1: %s", tostring(selected()))
+			press("down")
+			T.check(not title.pointer.active, "a key did not deactivate the pointer")
+		elseif job.frame == 20 then
+			T.check(selected() == "Edit Map", "resting pointer took the selection back: %s", tostring(selected()))
+			title:mousemoved(rowpos(3))
+		elseif job.frame == 25 then
+			T.check(selected() == "Game Options", "moved pointer did not select row 3: %s", tostring(selected()))
+		end
+	end,
+})
+
+-- a held key repeats at title.key_delay, not every frame
+T.job("held key repeat", {
+	frames = 2,
+	setup = function()
+		start()
+		title:open(title:listmaps(0))
+		local isdown, move = love.keyboard.isDown, title.move
+		local moves = 0
+		title.move = function(self, dir) moves = moves + 1; return move(self, dir) end
+		love.keyboard.isDown = function(...)
+			for _, k in ipairs({...}) do if k == "down" then return true end end
+			return false
+		end
+
+		title:keypressed("down")
+		for _ = 1, 60 do title:update(1 / 60) end -- held for a second
+
+		love.keyboard.isDown, title.move = isdown, move
+		-- 1 press, then repeats at 0.38s and every 0.15s after: 6
+		T.check(moves >= 4 and moves <= 7, "held for 1s: %d moves", moves)
 	end,
 })

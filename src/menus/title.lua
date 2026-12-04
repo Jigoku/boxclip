@@ -36,7 +36,9 @@ title.overlay = {}
 title.overlay.opacity = 0
 title.overlay.fadespeed = 0.78
 
-title.pointer = { x = -1, y = -1 }
+-- the mouse pointer; it only selects rows (and is drawn) once the mouse
+-- moves, and gives control back to the keyboard / gamepad when they are used
+title.pointer = { x = -1, y = -1, active = false }
 title.menu = ui.list.new() -- selection, scrolling and cursor of the active menu
 title.panel = nil
 title.history = {}
@@ -121,6 +123,7 @@ function title:init()
 	self.activemenu = self.mainmenu
 	self.menu:setitems(self.mainmenu, 1)
 	self.menu.hover = 0
+	self.pointer.active = false
 
 	transitions:fadein()
 	console:debug("game", "initialized title")
@@ -257,6 +260,7 @@ end
 
 function title:keypressed(key)
 	self:checkcheatcodes(key)
+	self.pointer.active = false
 
 	if self.splash then
 		if key == "space" or key == "return" or key == "escape" then
@@ -290,6 +294,7 @@ end
 
 
 function title:gamepadpressed(button)
+	self.pointer.active = false
 	if self.splash then
 		self.splash = false
 		self.splashOpacity = 0
@@ -320,6 +325,7 @@ end
 
 function title:mousepressed(x, y, button)
 	self.pointer.x, self.pointer.y = x, y
+	self.pointer.active = true
 	if self.splash then
 		self.splash = false
 		self.splashOpacity = 0
@@ -352,6 +358,9 @@ end
 
 
 function title:mousemoved(x, y)
+	if x ~= self.pointer.x or y ~= self.pointer.y then
+		self.pointer.active = true
+	end
 	self.pointer.x, self.pointer.y = x, y
 end
 
@@ -402,7 +411,7 @@ function title:draw()
 	love.graphics.printf("v" .. version .. build .. "  ·  " .. author, 16, h - 28, w - 32, "left")
 
 	-- the game's own pointer, as in the editor (the system one is hidden)
-	if self.pointer.x >= 0 and love.window.hasMouseFocus() then
+	if self.pointer.active and love.window.hasMouseFocus() then
 		local m = editor.mouse
 		love.graphics.setColor(1, 1, 1, 1)
 		love.graphics.draw(m.cursors[1], self.pointer.x - m.hotspotx, self.pointer.y - m.hotspoty)
@@ -484,7 +493,7 @@ function title:update(dt)
 
 	-- the pointer selects the row under it
 	self.menu.hover = 0
-	if self.pointer.x >= 0 and not self.dragging and not transitions.active and not console.active then
+	if self.pointer.active and not self.dragging and not transitions.active and not console.active then
 		local i = self.menu:hit(self.pointer.x, self.pointer.y)
 		if i then
 			if self.menu.selected ~= i then
@@ -505,14 +514,20 @@ function title:update(dt)
 		end
 		if love.keyboard.isDown("down") or love.keyboard.isDown("s") or joystick:isDown("dpdown") or axis_y > 0.55 then
 			self:move(1)
+			self.key_delay_timer = self.key_delay
+			self.pointer.active = false
 		elseif love.keyboard.isDown("up") or love.keyboard.isDown("w") or joystick:isDown("dpup") or axis_y < -0.55 then
 			self:move(-1)
+			self.key_delay_timer = self.key_delay
+			self.pointer.active = false
 		elseif love.keyboard.isDown("left") or love.keyboard.isDown("a") or joystick:isDown("dpleft") or axis_x < -0.55 then
 			self:adjust(-1)
 			self.key_delay_timer = self.key_delay
+			self.pointer.active = false
 		elseif love.keyboard.isDown("right") or love.keyboard.isDown("d") or joystick:isDown("dpright") or axis_x > 0.55 then
 			self:adjust(1)
 			self.key_delay_timer = self.key_delay
+			self.pointer.active = false
 		end
 	end
 end

@@ -83,6 +83,7 @@ end
 local function pointer(x, y)
 	return function()
 		title.pointer.x, title.pointer.y = x, y
+		title.pointer.active = true
 	end
 end
 
