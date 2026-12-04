@@ -1,79 +1,98 @@
-**Boxclip** is a 2D platformer engine, with an emphasis on interactive map editing. Built using the [LÖVE2D](https://love2d.org/) framework.
+# Boxclip
 
-Maps can be created with the custom built-in map editor. Simply drop and place entities into the world to create a level.
+A 2D platformer engine with a built-in map editor, made with [LÖVE](https://love2d.org/). Build a level by placing platforms, enemies and pickups straight into the world, then play it.
 
-[![1](screenshots/1.jpg)](screenshots/1.jpg)
+> **Alpha software:** there is no stable release yet, and anything may change.
 
-### Get the development branch
-Boxclip uses two libraries as git submodules, [HC](https://github.com/vrld/HC) (collisions) and [STALKER-X](https://github.com/SSYGEN/STALKER-X) (camera). Clone with `--recursive` so they are fetched too:
+[![Boxclip](screenshots/1.jpg)](screenshots/1.jpg)
 
+## Quick start
+
+1. **Install [LÖVE](https://love2d.org/) 11** (11.1 or newer).
+
+2. **Clone the repository with its submodules.** The engine uses [HC](https://github.com/vrld/HC) for collisions and [STALKER-X](https://github.com/SSYGEN/STALKER-X) for the camera. These are git submodules, so `--recursive` is needed:
+
+   ```sh
+   git clone --recursive https://github.com/Jigoku/boxclip.git
+   cd boxclip
+   ```
+
+3. **Run it:**
+
+   ```sh
+   ./run.sh      # Linux / macOS
+   run.bat       # Windows (expects LÖVE in C:\Program Files\LOVE)
+   ```
+
+   Add `-f` for fullscreen, `-m` to mute, or `-c` to open the console.
+
+Only want to play? Get a [release build](https://github.com/Jigoku/boxclip/releases) instead.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Move | `A` / `D` | D-pad |
+| Look up / down (standing still) | `W` / `S` | D-pad |
+| Jump | `Space` | `A` |
+| Drop through a platform | `S` + `Space` | Down + `A` |
+| Slide | `Left Shift` | `X` |
+| Pause | `P` | |
+| Back to title | `Esc` | |
+| Console | `` ` `` | |
+| Mute | `F8` | |
+| Fullscreen | `F5` | |
+| Screenshot | `F12` | |
+
+**Editor:** choose *Edit Map* on the title screen. Press `H` for the full list of editor keys, and `F1` to switch between editing and playing.
+
+See the [Wiki](https://github.com/Jigoku/boxclip/wiki) for more help with the game and editor.
+
+[![The editor](screenshots/2.jpg)](screenshots/2.jpg)
+
+## Features
+
+- Game and editor modes
+- Fully customisable worlds, with no limit on map size
+- Moving platforms, springs and bumpers
+- Enemies and traps
+- Power-ups and breakable crates
+- Simple box (AABB) collisions, with gravity and velocity
+- Smooth camera ([STALKER-X](https://github.com/SSYGEN/STALKER-X))
+
+### The editor in action
+
+Click the image to watch on YouTube:
+
+[![Using the editor](https://user-images.githubusercontent.com/1535179/37005890-ac2257a2-20cd-11e8-9cbe-47d57f738b1f.png)](https://www.youtube.com/watch?v=WS5fl4KJfOY)
+
+## Troubleshooting
+
+**`module 'game/STALKER-X/Camera' not found`**: the submodules are missing, usually because the repository was cloned without `--recursive`. Fetch them with:
+
+```sh
+git submodule update --init --recursive
 ```
-$ git clone --recursive https://github.com/Jigoku/boxclip.git
-$ cd boxclip
+
+**GitHub's "Download ZIP" doesn't run:** the archive leaves out the submodules. Clone the repository as shown above, or get a [release build](https://github.com/Jigoku/boxclip/releases).
+
+**Updating:** pull the submodules along with everything else:
+
+```sh
+git pull --recurse-submodules
+git submodule update --init --recursive
 ```
 
-If you already cloned without `--recursive`, or the game fails with `module 'game/STALKER-X/Camera' not found`, fetch the submodules:
+## Building
 
-```
-$ git submodule update --init --recursive
-```
-
-To update later, pull the submodules along with everything else:
-
-```
-$ git pull --recurse-submodules
-$ git submodule update --init --recursive
+```sh
+make               # dist/boxclip-<version>.love: runs anywhere LÖVE is installed
+make win32 win64   # standalone Windows builds (downloads LÖVE, needs wget)
+make clean         # remove dist/
 ```
 
-NOTE: the "Download ZIP" archive from GitHub does not include the submodules, so the game will not run from it. Clone the repository as above, or get a [release build](https://github.com/Jigoku/boxclip/releases).
+## License
 
-#### Run the game/engine
-Install [LÖVE](https://love2d.org/) 11 (11.1 or newer), then from the repository root:
+Boxclip is free software under the [GNU GPL v3](LICENSE).
 
-```
-$ ./run.sh          # Linux / macOS (same as: cd src && love .)
-> run.bat           # Windows, with LÖVE installed in C:\Program Files\LOVE
-```
-
-Options: `-f` fullscreen, `-m` mute, `-c` open the console.
-
-To build a `.love` file, which runs anywhere LÖVE is installed:
-
-```
-$ make                 # dist/boxclip-<version>.love
-$ make win32 win64     # standalone Windows builds (downloads LÖVE, needs wget)
-```
-
-[![2](screenshots/2.jpg)](screenshots/2.jpg)
-
-### Features
-* game mode
-* editor mode
-* fully customizable world
-* [STALKER-X](https://github.com/SSYGEN/STALKER-X) (camera module)
-* simple AABB collisions
-* gravity / velocity
-* moving platforms
-* player powerups
-* destroyable crate pickups
-* springs / bumpers
-* traps / enemies
-* unlimited map size restrictions
-* map states
-
-Visit the [Wiki](https://github.com/Jigoku/boxclip/wiki) for help with game controls and editor tips.
-
-
-### Downloads
-You can get the latest release builds from [here](https://github.com/Jigoku/boxclip/releases).
-
-### Using the editor
-(click the image to play) 
-[![youtube](https://user-images.githubusercontent.com/1535179/37005890-ac2257a2-20cd-11e8-9cbe-47d57f738b1f.png)](https://www.youtube.com/watch?v=WS5fl4KJfOY)
-
-### Note
-Please note this is alpha software, there is no stable release yet. Currently the plans are to have a box collision based world with a map editor, and simple path-based enemies. This may change at any time! 
-
-[![3](screenshots/3.jpg)](screenshots/3.jpg)
-
-
+[![A level](screenshots/3.jpg)](screenshots/3.jpg)
