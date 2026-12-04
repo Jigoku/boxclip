@@ -10,6 +10,7 @@
 # Only "[test]" lines are shown; set VERBOSE=1 to see all game output.
 # Exits non-zero if any test fails. TIMEOUT (seconds, default 300) per test.
 # SRC=<dir> tests a different source tree, eg; an older checkout.
+# Files a test writes under "out/" are copied to tests/out/<name>/ (or $OUT/<name>/).
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 tests="$root/tests"
@@ -47,6 +48,12 @@ for name in "$@"; do
 	if [ -n "$VERBOSE" ]; then cat "$tmp/out.log"; else grep -a '^\[test\]\|^Error' "$tmp/out.log"; fi
 	[ $code -eq 124 ] && echo "[test] FAIL timed out after ${TIMEOUT:-300}s"
 	[ $code -ne 0 ] && status=1
+
+	if [ -d "$savedir/out" ] && [ -n "$(ls -A "$savedir/out")" ]; then
+		dest="${OUT:-$root/tests/out}/$name"
+		rm -rf "$dest" && mkdir -p "$dest" && cp -r "$savedir/out/." "$dest/"
+		echo "[test] output in $dest"
+	fi
 
 	rm -rf "$tmp" "$savedir"
 done

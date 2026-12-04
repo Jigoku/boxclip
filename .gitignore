@@ -3,3 +3,4 @@
 *.old
 dist/
 *.*~
+tests/out/

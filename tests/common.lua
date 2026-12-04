@@ -28,6 +28,9 @@
 		})
 
 	report with T.log / T.fail / T.check; only "[test]" lines are shown by run.sh
+
+	a job's last frame is drawn before the next job's setup runs, so a
+	screenshot taken in "each" on the last frame shows that job's scene
 --]]
 
 -- the game replaces both of these globals (main.lua sets debug = false,
@@ -37,6 +40,10 @@ local concat = table.concat
 
 -- run frames as fast as possible instead of at the display refresh rate
 love.window.setVSync(0)
+
+-- files a test writes under "out/" in the save directory are copied
+-- to tests/out/ by run.sh (or $OUT)
+love.filesystem.createDirectory("out")
 
 T = { jobs = {}, fails = 0, known = 0, frame = 0 }
 T.join = concat
@@ -157,12 +164,14 @@ end
 
 
 function love.update(dt)
-	if not job then
-		if T.started then return end
+	if not T.started then
 		T.started = true
+		love.audio.setVolume(0) -- after sound:init, which sets the volume
 		nextjob()
-		if not job then return end
+	elseif job and job.done then
+		nextjob()
 	end
+	if not job then return end
 
 	local step = job.dt and job.dt() or 1/60
 	job.frame = job.frame + 1
@@ -174,10 +183,11 @@ function love.update(dt)
 		return nextjob()
 	end
 
+	-- finish on the next update, so this frame is still drawn
 	if (job.frames and job.frame >= job.frames)
 	or (job.seconds and job.t >= job.seconds)
 	or not (job.frames or job.seconds) then
-		nextjob()
+		job.done = true
 	end
 end
 

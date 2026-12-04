@@ -1,0 +1,124 @@
+--[[
+ * Copyright (C) 2015 - 2026 Ricky K. Thomson
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * u should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ --]]
+
+--[[
+	screens: screenshots of UI scenes, written to tests/out/screens/
+	for review, or for comparing two source trees pixel by pixel:
+
+		SRC=<old src> OUT=/tmp/a tests/run.sh screens
+		OUT=/tmp/b tests/run.sh screens
+		cmp /tmp/a/screens/<scene>.png /tmp/b/screens/<scene>.png
+
+	scenes only use public entry points (title:init, title:open, ...) so
+	they run against older code too. Frame times are fixed, so a scene
+	renders the same on every run. The real mouse is ignored.
+--]]
+
+love.filesystem.createDirectory("out")
+
+-- only scenes whose name contains $SCENES, if set
+local filter = os.getenv("SCENES")
+
+local function scene(name, opts)
+	if filter and not name:find(filter, 1, true) then return end
+	local frames = opts.frames or 120
+	T.job("screen " .. name, {
+		frames = frames,
+		setup = opts.setup,
+		each = function(job)
+			if opts.each then opts.each(job) end
+			if job.frame == frames then
+				love.graphics.captureScreenshot(function(img)
+					img:encode("png", "out/" .. name .. ".png")
+				end)
+			end
+		end,
+	})
+end
+
+
+-- title screen, without the splash; pointer away from the menu unless set
+local function titlescreen()
+	title.splash = false
+	title.pulse = 0
+	title:init()
+	title.pointer.x, title.pointer.y = -1, -1
+	if title.menu then title.menu.pulse = 0 end
+end
+
+-- screen position of the centre of row i of the title menu
+-- (the same layout rules the title screen uses)
+local function titlerow(i)
+	local w, h = love.graphics.getDimensions()
+	local panel_w = math.min(560, math.max(360, w * 0.46))
+	local panel_h = math.min(h - 96, math.max(420, h * 0.72))
+	local px = math.floor((w - panel_w) / 2)
+	local py = math.floor((h - panel_h) / 2)
+	return px + panel_w / 2, py + 118 + (i - 1) * 60 + 26
+end
+
+-- hold the pointer still (mousemoved would otherwise move it)
+local function pointer(x, y)
+	return function()
+		title.pointer.x, title.pointer.y = x, y
+	end
+end
+
+
+scene("title_main", { setup = function() titlescreen() end })
+
+scene("title_main_item3", {
+	setup = function()
+		titlescreen()
+		title:move(1)
+		title:move(1)
+	end,
+})
+
+scene("title_cursor_moving", {
+	frames = 63,
+	setup = function() titlescreen() end,
+	each = function(job)
+		if job.frame == 60 then title:move(1) end
+	end,
+})
+
+scene("title_hover", {
+	setup = function() titlescreen() end,
+	each = function() pointer(titlerow(2))() end,
+})
+
+scene("title_options", {
+	setup = function()
+		titlescreen()
+		title:open(title.optionsmenu)
+	end,
+})
+
+scene("title_disabled", {
+	setup = function()
+		titlescreen()
+		title:open(title.optionsmenu)
+		title:open(title.inputmenu)
+	end,
+})
+
+scene("title_maps_scrolled", {
+	setup = function()
+		titlescreen()
+		title:open(title:listmaps(0))
+		title:move(-1)
+	end,
+})

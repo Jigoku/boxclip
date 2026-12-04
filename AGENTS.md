@@ -23,6 +23,7 @@ Preserve this structure unless asked for a broader refactor.
 - `src/main.lua` loads subsystems through side-effecting `require` calls that create global tables. Load order matters.
 - The global `mode` is `title`, `game`, `editing` or `gameover`; `src/input.lua` routes input by mode.
 - `src/game/world.lua` owns world, map, player, theme and camera state.
+- `src/ui/` holds the shared UI look (`ui.theme`), stateless widgets (`ui.panel`, `ui.header`, `ui.heading`, `ui.chips`, `ui.keyvalue`, `ui.toast`, `ui.tooltip`) and `ui.list` (selection, scrolling, animated cursor). Build any UI from these, with colours and fonts from `ui.theme`, so it matches the title screen.
 - `src/game/collision.lua` wraps HC. Overlap tests are deliberately plain AABB to avoid allocating in hot paths.
 - Every `.lua` file in `src/entities/` and `src/entities/enemies/` is loaded automatically.
 - Shadowed globals: `src/main.lua` sets `debug = false` (the Lua debug library is unavailable) and `src/tools.lua` replaces `table.concat` with a list merge.
@@ -51,6 +52,8 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `editor_bounds`: selection areas stay fixed while entities animate.
 - `paste`: editor copy and paste of every entity type.
 - `wall`: the player stays idle against walls at any frame rate.
+- `title`: title screen navigation by keyboard, mouse and wheel.
+- `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 
 Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes.
 

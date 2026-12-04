@@ -1,0 +1,207 @@
+--[[
+ * Copyright (C) 2015 - 2026 Ricky K. Thomson
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * u should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ --]]
+
+--[[
+	a selectable, scrolling list with an animated cursor
+
+		local list = ui.list.new()
+		list:setitems(items)              -- { {"label", hint = "...", disabled = true}, ... }
+		list:geometry(x, y, w, h, row, gap) -- every frame, or when the layout changes
+		list:update(dt)                   -- eases scroll and cursor
+		list:draw()                       -- or list:draw(function(item, x, y, w, h, active, hovered) ... end)
+
+	input stays with the owner: list:move(dir), list:hit(px, py),
+	list:scrollby(rows); list.selected is the selected index
+--]]
+
+ui.list = {}
+ui.list.__index = ui.list
+
+
+function ui.list.new()
+	return setmetatable({
+		items = {},
+		selected = 1,
+		hover = 0,
+		scroll = 0,
+		scroll_target = 0,
+		cursor_y = 0,
+		cursor_h = 0,
+		pulse = 0,
+		x = 0, y = 0, w = 0, h = 0, row = 1, gap = 0, step = 1,
+	}, ui.list)
+end
+
+
+-- show a new set of items; selected defaults to the first enabled one
+function ui.list:setitems(items, selected, scroll)
+	self.items = items
+	self.selected = selected or self:firstenabled()
+	self.scroll = scroll or 0
+	self.scroll_target = scroll or 0
+end
+
+
+function ui.list:geometry(x, y, w, h, row, gap)
+	self.x, self.y, self.w, self.h = x, y, w, h
+	self.row, self.gap = row, gap
+	self.step = row + gap
+end
+
+
+function ui.list:firstenabled()
+	for i, item in ipairs(self.items) do
+		if not item.disabled then return i end
+	end
+	return 1
+end
+
+
+function ui.list:rowbounds(index)
+	local y = self.y + (index - 1) * self.step - self.scroll
+	return self.x, y, self.w, self.row
+end
+
+
+function ui.list:maxscroll()
+	return math.max(0, #self.items * self.step - self.gap - self.h)
+end
+
+
+function ui.list:clampscroll()
+	self.scroll_target = math.max(0, math.min(self.scroll_target, self:maxscroll()))
+end
+
+
+-- scroll so the selected row is inside the list
+function ui.list:ensurevisible()
+	local _, y, _, h = self:rowbounds(self.selected)
+	if y < self.y then
+		self.scroll_target = self.scroll_target - (self.y - y)
+	elseif y + h > self.y + self.h then
+		self.scroll_target = self.scroll_target + (y + h - (self.y + self.h))
+	end
+	self:clampscroll()
+end
+
+
+-- scroll by a number of rows (eg; the mouse wheel)
+function ui.list:scrollby(rows)
+	self.scroll_target = self.scroll_target + rows * self.step
+	self:clampscroll()
+end
+
+
+-- select the next enabled row in dir (1 or -1), wrapping; true if moved
+function ui.list:move(dir)
+	local count = #self.items
+	if count == 0 then return false end
+
+	local index = self.selected
+	for _ = 1, count do
+		index = index + dir
+		if index < 1 then index = count end
+		if index > count then index = 1 end
+		if not self.items[index].disabled then
+			self.selected = index
+			self:ensurevisible()
+			return true
+		end
+	end
+	return false
+end
+
+
+function ui.list:over(index, px, py)
+	local x, y, w, h = self:rowbounds(index)
+	if py < self.y or py > self.y + self.h then return false end
+	return px >= x and px <= x + w and py >= y and py <= y + h
+end
+
+
+-- index of the enabled row under px, py, or nil
+function ui.list:hit(px, py)
+	for i, item in ipairs(self.items) do
+		if not item.disabled and self:over(i, px, py) then return i end
+	end
+end
+
+
+function ui.list:update(dt)
+	self.pulse = self.pulse + dt * 5
+	self:clampscroll()
+	self.scroll = self.scroll + (self.scroll_target - self.scroll) * math.min(1, dt * 14)
+
+	local _, target_y, _, target_h = self:rowbounds(self.selected)
+	if self.cursor_h < 1 then
+		self.cursor_y, self.cursor_h = target_y, target_h
+	else
+		local ease = math.min(1, dt * 16)
+		self.cursor_y = self.cursor_y + (target_y - self.cursor_y) * ease
+		self.cursor_h = target_h
+	end
+end
+
+
+-- the glowing selection cursor; rows and fonts may be smaller than the title's
+function ui.list:drawcursor(alpha)
+	if self.cursor_h <= 1 then return end
+	local c, r = ui.theme.colors, ui.theme.radius
+	local glow = 0.55 + math.sin(self.pulse) * 0.12
+	local mark = math.max(4, math.min(10, self.cursor_h / 5))
+
+	ui.color(c.cursorglow, glow * (alpha or 1))
+	love.graphics.rectangle("fill", self.x - 6, self.cursor_y - 4, self.w + 12, self.cursor_h + 8, r.glow, r.glow)
+	ui.color(c.cursor, glow * (alpha or 1))
+	love.graphics.rectangle("fill", self.x, self.cursor_y, self.w, self.cursor_h, r.row, r.row)
+	ui.color(c.cursormark, alpha)
+	love.graphics.rectangle("fill", self.x + 8, self.cursor_y + mark, 3, self.cursor_h - mark * 2, 2, 2)
+end
+
+
+-- default row: background, label, and a hint line under it
+function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
+	local c, f = ui.theme.colors, ui.theme.fonts
+	if not active then
+		ui.color(hovered and c.rowhover or c.row, alpha)
+		love.graphics.rectangle("fill", x, y, w, h, ui.theme.radius.row, ui.theme.radius.row)
+	end
+
+	love.graphics.setFont(f.item)
+	ui.color(active and c.textactive or c.text, (item.disabled and 0.38 or 1) * (alpha or 1))
+	love.graphics.print(item[1] or "", x + 22, y + 6)
+
+	if item.hint and not item.disabled then
+		love.graphics.setFont(f.body)
+		ui.color(active and c.hintactive or c.textfaint, alpha)
+		love.graphics.print(item.hint, x + 22, y + 30)
+	end
+end
+
+
+-- cursor, then the visible rows clipped to the list
+function ui.list:draw(drawitem, alpha)
+	drawitem = drawitem or ui.list.drawitem
+	self:drawcursor(alpha)
+
+	love.graphics.setScissor(self.x, self.y, self.w, self.h)
+	for i, item in ipairs(self.items) do
+		local x, y, w, h = self:rowbounds(i)
+		if y + h > self.y and y < self.y + self.h then
+			drawitem(item, x, y, w, h, i == self.selected, i == self.hover, alpha)
+		end
+	end
+	love.graphics.setScissor()
+end

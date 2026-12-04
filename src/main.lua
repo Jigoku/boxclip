@@ -91,6 +91,7 @@ function love.load(args)
 	require("binds")
 	require("input")
 	require("fonts")
+	require("ui")
 	require("textures")
 
 	require("menus")

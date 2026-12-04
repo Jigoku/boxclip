@@ -36,13 +36,8 @@ title.overlay = {}
 title.overlay.opacity = 0
 title.overlay.fadespeed = 0.78
 
-title.menuitem = 1
-title.pointer = { x = -1, y = -1, hover = 0 }
-title.scroll = 0
-title.scroll_target = 0
-title.cursor_y = 0
-title.cursor_h = 0
-title.pulse = 0
+title.pointer = { x = -1, y = -1 }
+title.menu = ui.list.new() -- selection, scrolling and cursor of the active menu
 title.panel = nil
 title.history = {}
 
@@ -92,6 +87,7 @@ title.soundmenu = {
 }
 
 title.activemenu = title.mainmenu -- set the default menu to show
+title.menu:setitems(title.activemenu)
 
 
 
@@ -114,12 +110,10 @@ function title:init()
 		millionare = false,
 	}
 
-	self.menuitem = 1
-	self.scroll = 0
-	self.scroll_target = 0
 	self.history = {}
 	self.activemenu = self.mainmenu
-	self.pointer.hover = 0
+	self.menu:setitems(self.mainmenu, 1)
+	self.menu.hover = 0
 	love.mouse.setVisible(true)
 
 	transitions:fadein()
@@ -130,13 +124,11 @@ end
 function title:open(menu)
 	table.insert(self.history, {
 		menu = self.activemenu,
-		item = self.menuitem,
-		scroll = self.scroll_target,
+		item = self.menu.selected,
+		scroll = self.menu.scroll_target,
 	})
 	self.activemenu = menu
-	self.menuitem = self:firstEnabled(menu)
-	self.scroll = 0
-	self.scroll_target = 0
+	self.menu:setitems(menu)
 end
 
 
@@ -144,46 +136,27 @@ function title:back()
 	local previous = table.remove(self.history)
 	if previous then
 		self.activemenu = previous.menu
-		self.menuitem = previous.item
-		self.scroll_target = previous.scroll or 0
+		self.menu.items = previous.menu
+		self.menu.selected = previous.item
+		self.menu.scroll_target = previous.scroll or 0
 		return
 	end
 	self.activemenu = self.mainmenu
-	self.menuitem = self:firstEnabled(self.mainmenu)
-	self.scroll_target = 0
-end
-
-
-function title:firstEnabled(menu)
-	menu = menu or self.activemenu
-	for i, item in ipairs(menu) do
-		if not item.disabled then return i end
-	end
-	return 1
+	self.menu.items = self.mainmenu
+	self.menu.selected = self.menu:firstenabled()
+	self.menu.scroll_target = 0
 end
 
 
 function title:move(dir)
-	local count = #self.activemenu
-	if count == 0 then return end
-
-	local index = self.menuitem
-	for _ = 1, count do
-		index = index + dir
-		if index < 1 then index = count end
-		if index > count then index = 1 end
-		if not self.activemenu[index].disabled then
-			self.menuitem = index
-			self:ensureVisible()
-			sound:play(sound.effects["blip"])
-			return
-		end
+	if self.menu:move(dir) then
+		sound:play(sound.effects["blip"])
 	end
 end
 
 
 function title:confirm()
-	local item = self.activemenu[self.menuitem]
+	local item = self.activemenu[self.menu.selected]
 	if not item or not item.select or item.disabled then return end
 	item.select()
 	sound:play(sound.effects["blip"])
@@ -195,7 +168,7 @@ function title:cancel()
 	local menu = self.activemenu
 	for i = #menu, 1, -1 do
 		if menu[i].back then
-			self.menuitem = i
+			self.menu.selected = i
 			self:confirm()
 			return
 		end
@@ -221,55 +194,10 @@ function title:layout()
 
 	local header = 118
 	local footer = 58
-	local row_h = 52
-	local gap = 8
-	local list = {
-		x = panel.x + 28,
-		y = panel.y + header,
-		w = panel.w - 56,
-		h = panel.h - header - footer,
-		row = row_h,
-		gap = gap,
-		step = row_h + gap,
-	}
+	self.menu:geometry(panel.x + 28, panel.y + header, panel.w - 56, panel.h - header - footer, 52, 8)
 
 	self.panel = panel
-	self.list = list
-	return panel, list
-end
-
-
-function title:rowBounds(index)
-	local list = self.list
-	if not list then
-		self:layout()
-		list = self.list
-	end
-	local y = list.y + (index - 1) * list.step - self.scroll
-	return list.x, y, list.w, list.row
-end
-
-
-function title:ensureVisible()
-	if not self.list then self:layout() end
-	local _, y, _, h = self:rowBounds(self.menuitem)
-	local list = self.list
-	if y < list.y then
-		self.scroll_target = self.scroll_target - (list.y - y)
-	elseif y + h > list.y + list.h then
-		self.scroll_target = self.scroll_target + (y + h - (list.y + list.h))
-	end
-	local max_scroll = math.max(0, #self.activemenu * list.step - list.gap - list.h)
-	self.scroll_target = math.max(0, math.min(self.scroll_target, max_scroll))
-end
-
-
-function title:pointerOver(index)
-	local x, y, w, h = self:rowBounds(index)
-	local px, py = self.pointer.x, self.pointer.y
-	local list = self.list
-	if py < list.y or py > list.y + list.h then return false end
-	return px >= x and px <= x + w and py >= y and py <= y + h
+	return panel
 end
 
 
@@ -373,12 +301,10 @@ function title:mousepressed(x, y, button)
 	end
 	if button ~= 1 or transitions.active or console.active then return end
 
-	for i = 1, #self.activemenu do
-		if self:pointerOver(i) and not self.activemenu[i].disabled then
-			self.menuitem = i
-			self:confirm()
-			return
-		end
+	local i = self.menu:hit(x, y)
+	if i then
+		self.menu.selected = i
+		self:confirm()
 	end
 end
 
@@ -389,56 +315,8 @@ end
 
 
 function title:wheelmoved(_, y)
-	if self.splash or not self.list then return end
-	self.scroll_target = self.scroll_target - y * self.list.step
-	local max_scroll = math.max(0, #self.activemenu * self.list.step - self.list.gap - self.list.h)
-	self.scroll_target = math.max(0, math.min(self.scroll_target, max_scroll))
-end
-
-
-function title:drawPanel(panel)
-	love.graphics.setColor(0.04, 0.05, 0.07, 0.55)
-	love.graphics.rectangle("fill", panel.x + 10, panel.y + 16, panel.w, panel.h, 18, 18)
-
-	love.graphics.setColor(0.09, 0.11, 0.15, 0.94)
-	love.graphics.rectangle("fill", panel.x, panel.y, panel.w, panel.h, 18, 18)
-
-	love.graphics.setColor(0.95, 0.72, 0.28, 1)
-	love.graphics.rectangle("fill", panel.x + 18, panel.y, panel.w - 36, 4, 2, 2)
-
-	love.graphics.setColor(1, 1, 1, 0.08)
-	love.graphics.setLineWidth(1)
-	love.graphics.rectangle("line", panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1, 18, 18)
-end
-
-
-function title:drawHints(panel)
-	local font = fonts.default
-	love.graphics.setFont(font)
-	local pad = 8
-	local gap = 6
-	local chips = {}
-	local total = 0
-	for _, hint in ipairs(self.hints) do
-		local width = font:getWidth(hint.keys .. "  " .. hint.action) + 16
-		chips[#chips + 1] = { hint = hint, width = width }
-		total = total + width
-	end
-	total = total + gap * (#chips - 1)
-	local max_w = panel.w - 40
-	local scale = total > max_w and (max_w / total) or 1
-	local x = panel.x + 22
-	local y = panel.y + panel.h - 42
-	for _, chip in ipairs(chips) do
-		local width = math.floor(chip.width * scale)
-		love.graphics.setColor(1, 1, 1, 0.06)
-		love.graphics.rectangle("fill", x, y, width, 24, 8, 8)
-		love.graphics.setColor(0.95, 0.78, 0.42, 0.95)
-		love.graphics.print(chip.hint.keys, x + pad, y + 5)
-		love.graphics.setColor(1, 1, 1, 0.55)
-		love.graphics.print(chip.hint.action, x + pad + font:getWidth(chip.hint.keys .. "  "), y + 5)
-		x = x + width + gap
-	end
+	if self.splash or not self.panel then return end
+	self.menu:scrollby(-y)
 end
 
 
@@ -463,71 +341,22 @@ function title:draw()
 	end
 
 	local w, h = love.graphics.getDimensions()
-	local panel, list = self:layout()
+	local panel = self:layout()
 
 	love.graphics.setBackgroundColor(0.03, 0.04, 0.06, 1)
 	love.graphics.setColor(0.75, 0.82, 0.9, 0.28)
 	self.bgquad:setViewport(-self.bgscroll, -self.bgscroll * 0.65, w, h)
 	love.graphics.draw(self.bg, self.bgquad, 0, 0)
 
-	love.graphics.setColor(0.02, 0.04, 0.08, 0.45)
-	love.graphics.rectangle("fill", 0, 0, w, h)
+	ui.backdrop()
 
-	self:drawPanel(panel)
+	ui.panel(panel.x, panel.y, panel.w, panel.h)
+	ui.header(panel.x, panel.y, string.upper(name), self.activemenu.label or name, self.activemenu.subtitle or "")
+	self.menu:draw()
+	ui.chips(self.hints, panel.x + 22, panel.y + panel.h - 42, panel.w - 40)
 
-	love.graphics.setFont(fonts.menu)
-	love.graphics.setColor(0.95, 0.74, 0.32, 0.9)
-	love.graphics.print(string.upper(name), panel.x + 28, panel.y + 22)
-
-	love.graphics.setFont(fonts.huge)
-	love.graphics.setColor(1, 1, 1, 0.96)
-	love.graphics.print(self.activemenu.label or name, panel.x + 28, panel.y + 42)
-
-	love.graphics.setFont(fonts.menu)
-	love.graphics.setColor(1, 1, 1, 0.48)
-	love.graphics.print(self.activemenu.subtitle or "", panel.x + 30, panel.y + 88)
-
-	if self.cursor_h > 1 then
-		local glow = 0.55 + math.sin(self.pulse) * 0.12
-		love.graphics.setColor(0.95, 0.68, 0.24, 0.18 * glow)
-		love.graphics.rectangle("fill", list.x - 6, self.cursor_y - 4, list.w + 12, self.cursor_h + 8, 12, 12)
-		love.graphics.setColor(0.98, 0.78, 0.36, glow)
-		love.graphics.rectangle("fill", list.x, self.cursor_y, list.w, self.cursor_h, 10, 10)
-		love.graphics.setColor(1, 0.92, 0.7, 0.9)
-		love.graphics.rectangle("fill", list.x + 8, self.cursor_y + 10, 3, self.cursor_h - 20, 2, 2)
-	end
-
-	love.graphics.setScissor(list.x, list.y, list.w, list.h)
-	for i, item in ipairs(self.activemenu) do
-		local x, y, width, height = self:rowBounds(i)
-		local visible = y + height > list.y and y < list.y + list.h
-		if visible then
-			local active = i == self.menuitem
-			local hovered = i == self.pointer.hover
-			if not active then
-				love.graphics.setColor(1, 1, 1, hovered and 0.08 or 0.035)
-				love.graphics.rectangle("fill", x, y, width, height, 10, 10)
-			end
-
-			local label = item[1] or ""
-			local alpha = item.disabled and 0.38 or 1
-			love.graphics.setFont(fonts.titlemenu)
-			love.graphics.setColor(active and 0.12 or 1, active and 0.08 or 1, active and 0.05 or 1, alpha)
-			love.graphics.print(label, x + 22, y + 6)
-
-			if item.hint and not item.disabled then
-				love.graphics.setFont(fonts.default)
-				love.graphics.setColor(active and 0.25 or 1, active and 0.18 or 1, active and 0.1 or 1, active and 0.75 or 0.4)
-				love.graphics.print(item.hint, x + 22, y + 30)
-			end
-		end
-	end
-	love.graphics.setScissor()
-
-	self:drawHints(panel)
-
-	love.graphics.setFont(fonts.default)
-	love.graphics.setColor(1, 1, 1, 0.4)
+	love.graphics.setFont(ui.theme.fonts.small)
+	ui.color(ui.theme.colors.textfaint)
 	love.graphics.printf("v" .. version .. build .. "  ·  " .. author, 16, h - 28, w - 32, "left")
 
 	love.graphics.setFont(fonts.default)
@@ -590,33 +419,19 @@ function title:update(dt)
 		self.bgscroll = self.bgscroll - self.bg:getWidth()
 	end
 
-	self.pulse = self.pulse + dt * 5
 	self:layout()
+	self.menu:update(dt)
 
-	local max_scroll = math.max(0, #self.activemenu * self.list.step - self.list.gap - self.list.h)
-	self.scroll_target = math.max(0, math.min(self.scroll_target, max_scroll))
-	self.scroll = self.scroll + (self.scroll_target - self.scroll) * math.min(1, dt * 14)
-
-	local _, target_y, _, target_h = self:rowBounds(self.menuitem)
-	if self.cursor_h < 1 then
-		self.cursor_y, self.cursor_h = target_y, target_h
-	else
-		local ease = math.min(1, dt * 16)
-		self.cursor_y = self.cursor_y + (target_y - self.cursor_y) * ease
-		self.cursor_h = target_h
-	end
-
-	self.pointer.hover = 0
+	-- the pointer selects the row under it
+	self.menu.hover = 0
 	if self.pointer.x >= 0 and not transitions.active and not console.active then
-		for i, item in ipairs(self.activemenu) do
-			if not item.disabled and self:pointerOver(i) then
-				if self.pointer.hover ~= i and self.menuitem ~= i then
-					self.menuitem = i
-					sound:play(sound.effects["blip"])
-				end
-				self.pointer.hover = i
-				break
+		local i = self.menu:hit(self.pointer.x, self.pointer.y)
+		if i then
+			if self.menu.selected ~= i then
+				self.menu.selected = i
+				sound:play(sound.effects["blip"])
 			end
+			self.menu.hover = i
 		end
 	end
 
