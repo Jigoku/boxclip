@@ -60,13 +60,13 @@ T.job("open and back", {
 		press("return")
 		T.check(title.activemenu == title.optionsmenu, "enter on Game Options did not open options")
 		T.check(selected() == "Keyboard/Input", "options opens on %s", tostring(selected()))
-		press("down")
+		press("down"); press("down")
 		press("return")
-		T.check(title.activemenu == title.soundmenu, "enter on Sound did not open sound")
+		T.check(title.activemenu == title.graphicsmenu, "enter on Graphics did not open graphics")
 		T.check(selected() == "Back", "disabled rows are skipped: %s", tostring(selected()))
 		press("escape")
 		T.check(title.activemenu == title.optionsmenu, "escape did not go back to options")
-		T.check(selected() == "Sound", "back restores the row: %s", tostring(selected()))
+		T.check(selected() == "Graphics", "back restores the row: %s", tostring(selected()))
 		press("escape")
 		T.check(title.activemenu == title.mainmenu, "escape did not go back to the main menu")
 		T.check(selected() == "Game Options", "back restores the main menu row: %s", tostring(selected()))
@@ -109,5 +109,54 @@ T.job("pointer hover and click", {
 			title:mousepressed(x, y, 1)
 			T.check(title.activemenu == title.optionsmenu, "click on Game Options did not open options")
 		end
+	end,
+})
+
+-- Options > Sound: the volume slider by keys and pointer, saved and loaded;
+-- the mute key. The real volume stays 0 so tests are silent
+T.job("sound volume", {
+	frames = 30,
+	setup = function(job)
+		local setvolume = love.audio.setVolume
+		local volume
+		love.audio.setVolume = function(v) volume = v end
+
+		start()
+		sound.enabled = true
+		sound:setvolume(80)
+		title:open(title.optionsmenu)
+		title:open(title.soundmenu)
+		T.check(selected() == "Volume", "sound opens on %s", tostring(selected()))
+
+		press("right")
+		T.check(sound.volume == 85 and volume == 0.85, "right: volume %s, set %s", sound.volume, tostring(volume))
+		press("left"); press("left")
+		T.check(sound.volume == 75, "left: volume %s", sound.volume)
+		for _ = 1, 30 do press("right") end
+		T.check(sound.volume == 100, "volume stops at 100: %s", sound.volume)
+
+		local text = love.filesystem.read(sound.settings)
+		T.check(text and text:find("volume=100"), "not saved: %s", tostring(text))
+		sound.volume = 0
+		sound:load()
+		T.check(sound.volume == 100, "not loaded: %s", sound.volume)
+
+		-- a click at the left end of the track sets 0
+		title:layout()
+		local x, y, w, h = title.menu:rowbounds(title.menu.selected)
+		local tx, ty = ui.list.slidertrack(x, y, w, h)
+		title:mousepressed(tx - 5, ty, 1)
+		T.check(title.dragging and sound.volume == 0, "click: volume %s", sound.volume)
+
+		love.keypressed(binds.mute)
+		T.check(volume == 0 and not sound.enabled, "mute key: set %s", tostring(volume))
+		love.keypressed(binds.mute)
+		sound:setvolume(80)
+		T.check(volume == 0.8, "unmuted: set %s", tostring(volume))
+
+		title.dragging = nil
+		love.audio.setVolume = setvolume
+		love.audio.setVolume(0)
+		love.filesystem.remove(sound.settings)
 	end,
 })

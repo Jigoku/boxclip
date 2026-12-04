@@ -15,15 +15,41 @@
 
 sound = {}
 
--- add menu / keybind to toggle this
-sound.enabled = true
-sound.volume = 80
+sound.enabled = true -- false mutes everything (-m, or the mute key)
+sound.volume = 80    -- master volume, 0 - 100; set in Options > Sound
+sound.settings = "sound.txt" -- in the save directory
 
 function sound:init()
-	if sound.enabled then
-		love.audio.setVolume( sound.volume/100 )
-	else
-		love.audio.setVolume( 0 )
+	self:load()
+	self:apply()
+end
+
+
+-- set the master volume from sound.volume and sound.enabled
+function sound:apply()
+	love.audio.setVolume(self.enabled and self.volume / 100 or 0)
+end
+
+
+function sound:setvolume(volume)
+	self.volume = math.max(0, math.min(100, math.floor(volume + 0.5)))
+	self:apply()
+end
+
+
+function sound:load()
+	local text = love.filesystem.read(self.settings)
+	local volume = text and tonumber(text:match("volume=(%d+)"))
+	if volume then
+		self.volume = math.max(0, math.min(100, volume))
+	end
+end
+
+
+function sound:save()
+	local ok, err = love.filesystem.write(self.settings, "volume=" .. self.volume .. "\n")
+	if not ok then
+		console:error("sound", "failed to save %s: %s", self.settings, tostring(err))
 	end
 end
 
@@ -82,12 +108,8 @@ sound.ambience = {
 
 
 function sound:toggle()
-	sound.enabled = not sound.enabled
-	if sound.enabled then
-		love.audio.setVolume( sound.volume/100 )
-	else
-		love.audio.setVolume( 0 )
-	end
+	self.enabled = not self.enabled
+	self:apply()
 end
 
 

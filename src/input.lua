@@ -120,7 +120,7 @@ function love.keypressed(key)
 
 	--toggle sound
 	if key == binds.mute then
-		sound.enabled = not sound.enabled
+		sound:toggle()
 	end
 
 	--[[ open local data folder with user set application

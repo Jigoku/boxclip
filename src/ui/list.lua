@@ -171,6 +171,37 @@ function ui.list:drawcursor(alpha)
 end
 
 
+-- the slider track of a row: x, centre y, width
+function ui.list.slidertrack(x, y, w, h)
+	local sw = math.floor(math.min(180, w * 0.35))
+	return x + w - 22 - 54 - sw, y + h / 2, sw
+end
+
+
+-- change a slider row by a number of steps; true if the value changed
+function ui.list.adjust(item, steps)
+	local s = item.slider
+	if not s or item.disabled then return false end
+	local old = s.get()
+	local new = math.max(s.min, math.min(s.max, old + steps * (s.step or 1)))
+	if new == old then return false end
+	s.set(new)
+	return true
+end
+
+
+-- the value of the slider of row index at pointer x, or nil if not a slider
+function ui.list:slidervalue(index, px)
+	local item = self.items[index]
+	if not item or not item.slider or item.disabled then return end
+	local s = item.slider
+	local tx, _, tw = ui.list.slidertrack(self:rowbounds(index))
+	local t = math.max(0, math.min(1, (px - tx) / tw))
+	local step = s.step or 1
+	return s.min + math.floor((s.max - s.min) * t / step + 0.5) * step
+end
+
+
 -- default row: background, label, and a hint line under it
 function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 	local c, f = ui.theme.colors, ui.theme.fonts
@@ -187,6 +218,17 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 		love.graphics.setFont(f.body)
 		ui.color(active and c.hintactive or c.textfaint, alpha)
 		love.graphics.print(item.hint, x + 22, y + 30)
+	end
+
+	if item.slider then
+		local s = item.slider
+		local value = s.get()
+		local tx, ty, tw = ui.list.slidertrack(x, y, w, h)
+		ui.slider(tx, ty, tw, (value - s.min) / (s.max - s.min), active, alpha)
+		love.graphics.setFont(f.body)
+		ui.color(active and c.textactive or c.value, alpha)
+		local label = s.format and s.format(value) or tostring(value)
+		love.graphics.printf(label, x, ty - f.body:getHeight() / 2, w - 22, "right")
 	end
 end
 

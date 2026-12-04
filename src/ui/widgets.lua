@@ -188,6 +188,22 @@ function ui.keyvalue(rows, x, y, w, font, alpha)
 end
 
 
+--[[
+	a horizontal slider: a track filled up to value (0 - 1) and a knob.
+	on = true when drawn on the selection cursor (darker colours)
+--]]
+function ui.slider(x, y, w, value, on, alpha)
+	local c = ui.theme.colors
+	local h = 6
+	value = math.max(0, math.min(1, value))
+	ui.color(on and c.hintactive or c.chip, on and 0.35 * (alpha or 1) or alpha)
+	love.graphics.rectangle("fill", x, y - h / 2, w, h, h / 2, h / 2)
+	ui.color(on and c.textactive or c.value, alpha)
+	love.graphics.rectangle("fill", x, y - h / 2, w * value, h, h / 2, h / 2)
+	love.graphics.circle("fill", x + w * value, y, 8)
+end
+
+
 -- size of a compact panel that fits keyvalue rows
 function ui.keyvaluesize(rows, minw, font)
 	font = font or ui.theme.fonts.mono

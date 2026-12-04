@@ -81,8 +81,15 @@ title.graphicsmenu = {
 
 title.soundmenu = {
 	label = "Sound",
-	subtitle = "Not wired up yet",
-	{ "Unimplemented", hint = "Coming later", disabled = true, select=function() return end },
+	subtitle = "Audio settings",
+	{ "Volume", hint = "Left / right, or drag", slider = {
+		min = 0, max = 100, step = 5,
+		get = function() return sound.volume end,
+		set = function(v) sound:setvolume(v) end,
+		format = function(v) return v .. "%" end,
+	} },
+	-- LOVE 11 always plays through the system's default device
+	{ "Output: system default", hint = "Choosing a device needs LOVE 12", disabled = true },
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
 }
 
@@ -150,6 +157,15 @@ end
 function title:move(dir)
 	if self.menu:move(dir) then
 		sound:play(sound.effects["blip"])
+	end
+end
+
+
+-- change the selected slider row by a number of steps
+function title:adjust(steps)
+	if ui.list.adjust(self.activemenu[self.menu.selected], steps) then
+		sound:play(sound.effects["blip"])
+		sound:save()
 	end
 end
 
@@ -259,6 +275,12 @@ function title:keypressed(key)
 	elseif key == "up" or key == "w" then
 		self:move(-1)
 		self.key_delay_timer = self.key_repeat_delay
+	elseif key == "left" or key == "a" then
+		self:adjust(-1)
+		self.key_delay_timer = self.key_repeat_delay
+	elseif key == "right" or key == "d" then
+		self:adjust(1)
+		self.key_delay_timer = self.key_repeat_delay
 	elseif key == "return" or key == "kpenter" or key == "space" then
 		self:confirm()
 	elseif key == "escape" or key == "backspace" then
@@ -282,6 +304,12 @@ function title:gamepadpressed(button)
 	elseif button == "dpup" then
 		self:move(-1)
 		self.key_delay_timer = self.key_repeat_delay
+	elseif button == "dpleft" then
+		self:adjust(-1)
+		self.key_delay_timer = self.key_repeat_delay
+	elseif button == "dpright" then
+		self:adjust(1)
+		self.key_delay_timer = self.key_repeat_delay
 	elseif button == "a" or button == "start" then
 		self:confirm()
 	elseif button == "b" then
@@ -301,9 +329,24 @@ function title:mousepressed(x, y, button)
 	if button ~= 1 or transitions.active or console.active then return end
 
 	local i = self.menu:hit(x, y)
-	if i then
+	if i and self.menu:slidervalue(i, x) then
+		-- a slider row: follow the pointer until the button is released
+		self.menu.selected = i
+		self.dragging = i
+		self:drag()
+	elseif i then
 		self.menu.selected = i
 		self:confirm()
+	end
+end
+
+
+-- set the dragged slider from the pointer
+function title:drag()
+	local value = self.menu:slidervalue(self.dragging, self.pointer.x)
+	local item = self.activemenu[self.dragging]
+	if value and value ~= item.slider.get() then
+		item.slider.set(value)
 	end
 end
 
@@ -428,9 +471,20 @@ function title:update(dt)
 	self:layout()
 	self.menu:update(dt)
 
+	-- a slider follows the pointer while the button is held
+	if self.dragging then
+		if love.mouse.isDown(1) and self.activemenu[self.dragging] then
+			self:drag()
+		else
+			self.dragging = nil
+			sound:play(sound.effects["blip"])
+			sound:save()
+		end
+	end
+
 	-- the pointer selects the row under it
 	self.menu.hover = 0
-	if self.pointer.x >= 0 and not transitions.active and not console.active then
+	if self.pointer.x >= 0 and not self.dragging and not transitions.active and not console.active then
 		local i = self.menu:hit(self.pointer.x, self.pointer.y)
 		if i then
 			if self.menu.selected ~= i then
@@ -444,14 +498,21 @@ function title:update(dt)
 	-- held keys and sticks repeat; taps are handled in keypressed / gamepadpressed
 	self.key_delay_timer = math.max(0, self.key_delay_timer - dt)
 	if self.key_delay_timer <= 0 and not transitions.active and not console.active then
-		local axis_y = 0
+		local axis_x, axis_y = 0, 0
 		if joystick.active then
+			axis_x = joystick.active:getGamepadAxis("leftx") or 0
 			axis_y = joystick.active:getGamepadAxis("lefty") or 0
 		end
 		if love.keyboard.isDown("down") or love.keyboard.isDown("s") or joystick:isDown("dpdown") or axis_y > 0.55 then
 			self:move(1)
 		elseif love.keyboard.isDown("up") or love.keyboard.isDown("w") or joystick:isDown("dpup") or axis_y < -0.55 then
 			self:move(-1)
+		elseif love.keyboard.isDown("left") or love.keyboard.isDown("a") or joystick:isDown("dpleft") or axis_x < -0.55 then
+			self:adjust(-1)
+			self.key_delay_timer = self.key_delay
+		elseif love.keyboard.isDown("right") or love.keyboard.isDown("d") or joystick:isDown("dpright") or axis_x > 0.55 then
+			self:adjust(1)
+			self.key_delay_timer = self.key_delay
 		end
 	end
 end

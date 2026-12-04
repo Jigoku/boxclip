@@ -125,6 +125,15 @@ scene("title_disabled", {
 	end,
 })
 
+-- volume slider (selected, on the cursor) and the output row
+scene("title_sound", {
+	setup = function()
+		titlescreen()
+		title:open(title.optionsmenu)
+		title:open(title.soundmenu)
+	end,
+})
+
 scene("title_maps_scrolled", {
 	setup = function()
 		titlescreen()
