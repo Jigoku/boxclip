@@ -1,0 +1,191 @@
+--[[
+ * Copyright (C) 2015 - 2026 Ricky K. Thomson
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * u should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ --]]
+
+--[[
+	test harness, appended to a temporary copy of main.lua by tests/run.sh
+
+	a test queues jobs with T.job(); each job runs inside the real game
+	loop (love.update / love.draw), one job after another:
+
+		T.job("label", {
+			setup  = function(job) ... end,        -- once, before the first frame
+			frames = 90,                           -- or: seconds = 3 (simulated time)
+			dt     = function() return 1/60 end,   -- frame time (default 1/60)
+			each   = function(job) ... end,        -- after every frame
+			finish = function(job) ... end,        -- once, after the last frame
+		})
+
+	report with T.log / T.fail / T.check; only "[test]" lines are shown by run.sh
+--]]
+
+-- the game replaces both of these globals (main.lua sets debug = false,
+-- tools.lua replaces table.concat), so keep the originals
+local traceback = debug.traceback
+local concat = table.concat
+
+-- run frames as fast as possible instead of at the display refresh rate
+love.window.setVSync(0)
+
+T = { jobs = {}, fails = 0, known = 0, frame = 0 }
+T.join = concat
+
+
+function T.log(fmt, ...)
+	local msg = select("#", ...) > 0 and string.format(fmt, ...) or tostring(fmt)
+	print("[test] " .. msg)
+end
+
+
+function T.fail(fmt, ...)
+	T.fails = T.fails + 1
+	T.log("FAIL " .. fmt, ...)
+end
+
+
+function T.check(cond, fmt, ...)
+	if not cond then T.fail(fmt, ...) end
+	return cond
+end
+
+
+-- a failure that is already known and not fixed yet; reported, not counted
+function T.knownfail(fmt, ...)
+	T.known = T.known + 1
+	T.log("KNOWN " .. fmt, ...)
+end
+
+
+-- call f, turning an error into a failure; returns true if it ran
+function T.try(label, f, ...)
+	local ok, err = xpcall(f, traceback, ...)
+	if not ok then T.fail("%s: %s", label, err) end
+	return ok
+end
+
+
+function T.job(label, opts)
+	opts.label = label
+	table.insert(T.jobs, opts)
+end
+
+
+-- built-in map names, sorted
+function T.maps()
+	local maps = love.filesystem.getDirectoryItems("maps")
+	table.sort(maps)
+	return maps
+end
+
+
+-- load a map in "game" or "editing" mode, skipping the act splash
+function T.loadmap(name, mode)
+	world.map = name
+	world:init(mode)
+	editing = mode == "editing"
+	world.splash.active = false
+	return world.map == name and mode == _G.mode
+end
+
+
+-- "name=count ..." of enemies by type, for comparing worlds
+function T.enemysummary()
+	local counts, s = {}, {}
+	for _, e in ipairs(world.entities.enemy) do
+		counts[e.type] = (counts[e.type] or 0) + 1
+	end
+	for k, v in pairs(counts) do s[#s+1] = k .. "=" .. v end
+	table.sort(s)
+	return concat(s, " ")
+end
+
+
+-- simulated keyboard: keys held here read as down to the game
+local held = {}
+local isdown = love.keyboard.isDown
+love.keyboard.isDown = function(...)
+	for _, k in ipairs({...}) do
+		if held[k] then return true end
+	end
+	return isdown(...)
+end
+function T.hold(key) held[key] = true end
+function T.releaseall() held = {} end
+
+
+-- an error outside a job (eg; in love.load) fails the run instead of
+-- leaving LOVE's error screen open until run.sh times out
+function love.errorhandler(msg)
+	print("[test] FAIL error: " .. tostring(msg))
+	print(traceback())
+	return function() return 1 end
+end
+
+
+-- drive the queued jobs from the real game loop
+local game_update, game_draw = love.update, love.draw
+local job
+
+local function nextjob()
+	if job and job.finish then T.try(job.label .. " finish", job.finish, job) end
+	T.releaseall()
+
+	job = table.remove(T.jobs, 1)
+	if not job then
+		T.log("DONE %s fails=%d known=%d", T.fails == 0 and "PASS" or "FAIL", T.fails, T.known)
+		love.event.quit(T.fails == 0 and 0 or 1)
+		return
+	end
+
+	job.frame, job.t = 0, 0
+	if job.setup and not T.try(job.label .. " setup", job.setup, job) then
+		job.finish = nil
+		return nextjob()
+	end
+end
+
+
+function love.update(dt)
+	if not job then
+		if T.started then return end
+		T.started = true
+		nextjob()
+		if not job then return end
+	end
+
+	local step = job.dt and job.dt() or 1/60
+	job.frame = job.frame + 1
+	job.t = job.t + step
+
+	if not T.try(job.label .. " update", game_update, step)
+	or (job.each and not T.try(job.label .. " each", job.each, job)) then
+		job.finish = nil
+		return nextjob()
+	end
+
+	if (job.frames and job.frame >= job.frames)
+	or (job.seconds and job.t >= job.seconds)
+	or not (job.frames or job.seconds) then
+		nextjob()
+	end
+end
+
+
+function love.draw()
+	if job and not T.try(job.label .. " draw", game_draw) then
+		job.finish = nil
+		nextjob()
+	end
+end
+

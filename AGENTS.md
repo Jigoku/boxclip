@@ -7,6 +7,7 @@ Boxclip is a GPLv3 2D platformer engine with an interactive map editor, written 
 ```sh
 ./run.sh                                   # run (same as: cd src && love .); flags pass through
 luajit -bl path/to/file.lua > /dev/null    # syntax check (LÖVE uses LuaJIT)
+tests/run.sh all                           # run the in-game tests (or: tests/run.sh <name>...)
 git submodule update --init --recursive    # fetch HC and STALKER-X
 make && make portable                      # build the .love archive
 ```
@@ -24,6 +25,7 @@ Preserve this structure unless asked for a broader refactor.
 - `src/game/world.lua` owns world, map, player, theme and camera state.
 - `src/game/collision.lua` wraps HC. Overlap tests are deliberately plain AABB to avoid allocating in hot paths.
 - Every `.lua` file in `src/entities/` and `src/entities/enemies/` is loaded automatically.
+- Shadowed globals: `src/main.lua` sets `debug = false` (the Lua debug library is unavailable) and `src/tools.lua` replaces `table.concat` with a list merge.
 - `src/game/HC/` and `src/game/STALKER-X/` are submodules. Do not edit, replace or bypass them without asking.
 
 ## Maps
@@ -43,11 +45,19 @@ Preserve this structure unless asked for a broader refactor.
 
 ## Verification
 
-There are no automated tests, CI or lint config.
+There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appends `tests/common.lua` and a test to a temporary copy of `src/`, runs it in LÖVE with its own save identity (`boxclip_test`), and prints only `[test]` lines; it exits non-zero on failure. It needs a display (use `xvfb-run` when headless). `SRC=<dir>` runs against another source tree, eg; to confirm a new test fails on the old code.
+
+- `regression`: every map in game and editor mode, palette enemies, map save and reload, broken maps.
+- `editor_bounds`: selection areas stay fixed while entities animate.
+- `paste`: editor copy and paste of every entity type.
+- `wall`: the player stays idle against walls at any frame rate.
+
+Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes.
 
 1. Syntax-check every changed Lua file.
-2. Run the game and check for errors.
-3. List what needs manual testing: game mode for gameplay; editor mode too for maps, entities, input or UI; map save and reload for map or entity changes.
+2. Run `tests/run.sh all`, and add or extend a test when fixing a bug that one could catch.
+3. Run the game and check for errors.
+4. List what needs manual testing: game mode for gameplay; editor mode too for maps, entities, input or UI; map save and reload for map or entity changes.
 
 Do not report gameplay or visual behaviour as working unless it was actually observed.
 
