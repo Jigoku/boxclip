@@ -52,8 +52,9 @@ editor.showmmap = true			--show minimap
 editor.showentmenu = true		--show entmenu
 editor.showhelpmenu = false		--show helpmenu
 editor.drawsel = false			--draw selection area
-editor.gridscale = 1			--show guidelines/grid type
-editor.gridscalemax = 2
+editor.gridscale = 1			--grid mode; 0 disables the overlay
+editor.gridscalemax = 5
+editor.gridunit = 10			--world units between snap points
 editor.floatspeed = 1000		--editing floatspeed
 editor.floatspeedboost = 2.0    --floatspeed multiplier
 editor.maxcamerascale = 6		--maximum zoom
@@ -384,9 +385,8 @@ function editor:keypressed(key)
 		if key == self.binds.backgroundtoggle then world.parallax.enabled = not world.parallax.enabled end
 		if key == self.binds.entmenutoggle then self.showentmenu = not self.showentmenu end
 		if key == self.binds.flip then self:flip() end
-		if key == self.binds.guidetoggle then 
-			self.gridscale = self.gridscale + 1 
-			if self.gridscale > self.gridscalemax then self.gridscale = 0 end
+		if key == self.binds.guidetoggle then
+			self.gridscale = (self.gridscale + 1) % (self.gridscalemax + 1)
 		end
 		if key == self.binds.respawn then self:sendtospawn() end
 		if key == self.binds.showinfo then self.showinfo = not self.showinfo end
@@ -585,27 +585,36 @@ function editor:wheelmoved(dx, dy)
 end
 
 
+function editor:snapsize()
+	return self.gridscale * self.gridunit
+end
+
+function editor:snap(value)
+	local size = self:snapsize()
+	if size <= 0 then return value end
+	return math.floor(value / size + 0.5) * size
+end
+
+function editor:mouseworld(x, y)
+	return camera:toWorldCoords(x, y)
+end
+
 function editor:mousepressed(x,y,button)
 	if not editing then return end
 
-	self.mouse.pressed.x = math.round(camera.x-(love.graphics.getWidth()/2/camera.scale)+x/camera.scale,-self.gridscale)
-	self.mouse.pressed.y = math.round(camera.y-(love.graphics.getHeight()/2/camera.scale)+y/camera.scale,-self.gridscale)
-	--self.mouse.pressed.x, self.mouse.pressed.y = camera:toWorldCoords(x,y)
-	--local x = math.round(self.mouse.pressed.x,-1)
-	--local y = math.round(self.mouse.pressed.y,-1)
+	local world_x, world_y = self:mouseworld(x, y)
+	self.mouse.pressed.x = self:snap(world_x)
+	self.mouse.pressed.y = self:snap(world_y)
 end
 
 
 function editor:mousereleased(x,y,button)
-	--check if we have selected draggable entity, then place if neccesary
+	--check if we have selected a draggable entity, then place if necessary
 	if not editing then return end
 
-	self.mouse.released.x = math.round(camera.x-(love.graphics.getWidth()/2/camera.scale)+x/camera.scale,-self.gridscale)
-	self.mouse.released.y = math.round(camera.y-(love.graphics.getHeight()/2/camera.scale)+y/camera.scale,-self.gridscale)
-
-	--self.mouse.released.x, self.mouse.released.y = camera:toWorldCoords(x,y)
-	--self.mouse.released.x = math.round(self.mouse.released.x,-1)
-	--self.mouse.released.y = math.round(self.mouse.released.y,-1)
+	local world_x, world_y = self:mouseworld(x, y)
+	self.mouse.released.x = self:snap(world_x)
+	self.mouse.released.y = self:snap(world_y)
 
 	self.drawsel = false
 
@@ -715,10 +724,10 @@ function editor:placedraggable(x1,y1,x2,y2)
 		if x2-x1 < self.entsizemin  then x2 = x1 + self.entsizemin end
 		if y2-y1 < self.entsizemin  then y2 = y1 + self.entsizemin end
 
-		local x = math.round(x1,-self.gridscale)
-		local y = math.round(y1,-self.gridscale)
-		local w = (x2-x1)
-		local h = (y2-y1)
+		local x = self:snap(x1)
+		local y = self:snap(y1)
+		local w = x2 - x1
+		local h = y2 - y1
 
 		--place the platform
 		-- TODO should be moved to entities/init.lua as function
@@ -735,42 +744,33 @@ end
 
 
 function editor:drawgrid()
-	--draw crosshairs/grid
+	-- Draw in world coordinates while the camera is attached.  Grid spacing is
+	-- stored in world units, so camera.scale controls only its screen size.
+	local left = camera.x - love.graphics.getWidth() / (2 * camera.scale)
+	local right = camera.x + love.graphics.getWidth() / (2 * camera.scale)
+	local top = camera.y - love.graphics.getHeight() / (2 * camera.scale)
+	local bottom = camera.y + love.graphics.getHeight() / (2 * camera.scale)
+	local size = self:snapsize()
 
-	if self.gridscale > 0 then
-		love.graphics.setColor(1,1,1,0.09)
-		-- horizontal grid lines
-		for x=camera.x-love.graphics.getWidth()/2/camera.scale,
-			camera.x+love.graphics.getWidth()/2/camera.scale,10*self.gridscale do
-			love.graphics.line(
-				math.round(x,-self.gridscale), camera.y-love.graphics.getHeight()/2/camera.scale,
-				math.round(x,-self.gridscale), camera.y+love.graphics.getHeight()/2/camera.scale
-			)
+	if size > 0 then
+		love.graphics.setColor(1, 1, 1, 0.09)
+		local first_x = math.floor(left / size) * size
+		for x = first_x, right, size do
+			love.graphics.line(x, top, x, bottom)
 		end
-		-- vertical grid lines
-		for y=camera.y-love.graphics.getHeight()/2/camera.scale,
-			camera.y+love.graphics.getHeight()/2/camera.scale,10*self.gridscale do
-			love.graphics.line(
-				camera.x-love.graphics.getWidth()/2/camera.scale, math.round(y,-self.gridscale),
-				camera.x+love.graphics.getWidth()/2/camera.scale, math.round(y,-self.gridscale)
-			)
+		local first_y = math.floor(top / size) * size
+		for y = first_y, bottom, size do
+			love.graphics.line(left, y, right, y)
 		end
 	end
 
-	--crosshair lines
-	love.graphics.setColor(0.78,0.78,1,0.3)
-	love.graphics.line(	--vertical
-		math.round(self.mouse.x,-self.gridscale),
-		math.round(self.mouse.y+love.graphics.getHeight()/camera.scale,-self.gridscale),
-		math.round(self.mouse.x,-self.gridscale),
-		math.round(self.mouse.y-love.graphics.getHeight()/camera.scale,-self.gridscale)
-	)
-	love.graphics.line(	--horizontal
-		math.round(self.mouse.x-love.graphics.getWidth()/camera.scale,-self.gridscale),
-		math.round(self.mouse.y,-self.gridscale),
-		math.round(self.mouse.x+love.graphics.getWidth()/camera.scale-self.gridscale),
-		math.round(self.mouse.y,-self.gridscale)
-	)
+	-- The cursor crosshair uses the exact same snapped world position as mouse
+	-- placement, so it remains aligned at every camera zoom level.
+	love.graphics.setColor(0.78, 0.78, 1, 0.3)
+	local cursor_x = self:snap(self.mouse.x)
+	local cursor_y = self:snap(self.mouse.y)
+	love.graphics.line(cursor_x, top, cursor_x, bottom)
+	love.graphics.line(left, cursor_y, right, cursor_y)
 end
 
 
@@ -1528,8 +1528,9 @@ function editor:mousemoved(x,y,dx,dy)
 	self.mouse.old_pos.x = self.mouse.x
 	self.mouse.old_pos.y = self.mouse.y
 
-	self.mouse.x = math.round(camera.x-(love.graphics.getWidth()/2/camera.scale)+x/camera.scale,-self.gridscale)
-	self.mouse.y = math.round(camera.y-(love.graphics.getHeight()/2/camera.scale)+y/camera.scale,-self.gridscale)
+	local world_x, world_y = self:mouseworld(x, y)
+	self.mouse.x = self:snap(world_x)
+	self.mouse.y = self:snap(world_y)
 
 	if love.mouse.isDown(1) then
 		self.drawsel = true
