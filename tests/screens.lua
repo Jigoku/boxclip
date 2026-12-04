@@ -59,6 +59,7 @@ end
 -- title screen, without the splash; pointer away from the menu unless set
 local function titlescreen()
 	if console.active then console:toggle() end
+	fps = nil
 	title.splash = false
 	title.pulse = 0
 	title:init()
@@ -149,5 +150,15 @@ scene("console", {
 		debug = false
 		console:toggle()
 		console.command = "print(world.gravity)"
+	end,
+})
+
+-- fps debug box over the game
+scene("fps", {
+	crop = {724, 0, 300, 180},
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "game")
+		fps = true
 	end,
 })
