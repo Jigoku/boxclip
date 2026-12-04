@@ -724,28 +724,28 @@ function editor:placedraggable(x1,y1,x2,y2)
 	-- can be dragged/resized when placing
 	local ent = self.entities[self.entsel][1]
 
-	--we must drag down and right
-	if not (x2 < x1 or y2 < y1) then
-		--min sizes (we don't want impossible to select/remove platforms)
-		if x2-x1 < self.entsizemin  then x2 = x1 + self.entsizemin end
-		if y2-y1 < self.entsizemin  then y2 = y1 + self.entsizemin end
+	local x, y, w, h = self:dragarea(x1, y1, x2, y2)
 
-		local x = self:snap(x1)
-		local y = self:snap(y1)
-		local w = x2 - x1
-		local h = y2 - y1
+	--place the platform
+	-- TODO should be moved to entities/init.lua as function
+	if ent == "platform" then platforms:add(x,y,w,h,true,false,false,0,0,false,0,self.texturesel) end
+	if ent == "platform_b" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel) end
+	if ent == "platform_x" then platforms:add(x,y,w,h,false,true,false,100,200,false,0,self.texturesel) end
+	if ent == "platform_y" then platforms:add(x,y,w,h,false,false,true,100,200,false,0,self.texturesel) end
 
-		--place the platform
-		-- TODO should be moved to entities/init.lua as function
-		if ent == "platform" then platforms:add(x,y,w,h,true,false,false,0,0,false,0,self.texturesel) end
-		if ent == "platform_b" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel) end
-		if ent == "platform_x" then platforms:add(x,y,w,h,false,true,false,100,200,false,0,self.texturesel) end
-		if ent == "platform_y" then platforms:add(x,y,w,h,false,false,true,100,200,false,0,self.texturesel) end
+	if ent == "decal" then decals:add(x,y,w,h,100,1) end
 
-		if ent == "decal" then decals:add(x,y,w,h,100,1) end
+	if ent == "death" then materials:add(x,y,w,h,"death") end
+end
 
-		if ent == "death" then materials:add(x,y,w,h,"death") end
-	end
+
+-- the area dragged out between two corners, in any direction, as x, y, w, h;
+-- at least entsizemin each way, so the entity can still be selected
+function editor:dragarea(x1, y1, x2, y2)
+	local x, y = math.min(x1, x2), math.min(y1, y2)
+	local w = math.max(self.entsizemin, math.abs(x2 - x1))
+	local h = math.max(self.entsizemin, math.abs(y2 - y1))
+	return x, y, w, h
 end
 
 
@@ -932,11 +932,8 @@ function editor:drawselbox()
 		for _,entity in ipairs(self.draggable) do
 			if self.entities[self.entsel][1] == entity then
 				love.graphics.setColor(0,1,1,1)
-				love.graphics.rectangle(
-					"line",
-					self.mouse.pressed.x,self.mouse.pressed.y,
-					self.mouse.x-self.mouse.pressed.x, self.mouse.y-self.mouse.pressed.y
-				)
+				love.graphics.rectangle("line",
+					self:dragarea(self.mouse.pressed.x, self.mouse.pressed.y, self.mouse.x, self.mouse.y))
 			end
 		end
 

@@ -324,3 +324,40 @@ T.job("nothing in view", {
 		T.check(editor.selname == "null", "selection name left over: %s", tostring(editor.selname))
 	end,
 })
+
+
+-- drag from world x1, y1 to x2, y2 with the chosen type; returns the
+-- entity placed in list, if any
+local function dragplace(list, x1, y1, x2, y2)
+	editor:clearsel()
+	local before = #world.entities[list]
+	editor.mouse.pressed.x, editor.mouse.pressed.y = x1, y1
+	local sx, sy = camera:toCameraCoords(x2, y2)
+	editor:mousereleased(sx, sy, 1)
+	if #world.entities[list] > before then return world.entities[list][#world.entities[list]] end
+end
+
+-- a dragged out area is placed whichever way it is dragged; a click
+-- places the minimum size
+T.job("drag to place", {
+	frames = 2,
+	setup = function()
+		editmap()
+		choose("platform")
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
+		cx, cy = editor:snap(cx), editor:snap(cy)
+		local min = editor.entsizemin
+
+		local function check(what, e, x, y, w, h)
+			T.check(e, "%s: nothing placed", what)
+			if not e then return end
+			T.check(e.x == x and e.y == y and e.w == w and e.h == h,
+				"%s: placed %d,%d %dx%d (want %d,%d %dx%d)", what, e.x, e.y, e.w, e.h, x, y, w, h)
+		end
+		check("down right", dragplace("platform", cx, cy, cx + 200, cy + 100), cx, cy, 200, 100)
+		check("up left", dragplace("platform", cx, cy, cx - 200, cy - 100), cx - 200, cy - 100, 200, 100)
+		check("up right", dragplace("platform", cx, cy, cx + 200, cy - 100), cx, cy - 100, 200, 100)
+		check("click", dragplace("platform", cx, cy, cx, cy), cx, cy, min, min)
+		editor.entsel = 1
+	end,
+})
