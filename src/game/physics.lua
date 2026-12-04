@@ -15,6 +15,13 @@
 
 physics = {}
 
+-- gap left between an object and a surface it is stopped against sideways.
+-- must be smaller than one frame of acceleration from rest (speed * dt^2),
+-- or pushing into a wall fails to touch it on some frames, xvel is left
+-- non-zero and the player flickers between the idle and run animations.
+-- (it was 1 *dt, which varies with the frame time)
+physics.gap = 0.0001
+
 function physics:applyVelocity(object, dt)
 	--allow extra movement whilst jumping
 	local multiplier = 1.3
@@ -236,7 +243,7 @@ function physics:crates(object,dt)
 					end
 
 				elseif collision:right(object,crate) then
-					object.newX = crate.x+crate.w +1 *dt
+					object.newX = crate.x+crate.w +self.gap
 					object.xvelboost = 0
 
 					if object.jumping then
@@ -246,7 +253,7 @@ function physics:crates(object,dt)
 					end
 
 				elseif collision:left(object,crate) then
-					object.newX = crate.x-object.w -1 *dt
+					object.newX = crate.x-object.w -self.gap
 					object.xvelboost = 0
 
 					if object.jumping then
@@ -316,7 +323,7 @@ function physics:platforms(object, dt)
 				and not collision:left(object,platform) then
 					object.xvel = 0
 					object.xvelboost = 0
-					object.newX = platform.x+platform.w +1 *dt
+					object.newX = platform.x+platform.w +self.gap
 
 				-- left side
 				elseif collision:left(object,platform)
@@ -324,7 +331,7 @@ function physics:platforms(object, dt)
 				and not collision:right(object,platform) then
 					object.xvel = 0
 					object.xvelboost = 0
-					object.newX = platform.x-object.w -1 *dt
+					object.newX = platform.x-object.w -self.gap
 
 				-- bottom side
 				elseif collision:bottom(object,platform)
@@ -462,11 +469,11 @@ function physics:traps(object, dt)
 				if trap.type == "brick" then
 					if not trap.falling then
 						if collision:right(object,trap) and not collision:top(object,trap) then
-							object.newX = trap.x+trap.w +1 *dt
+							object.newX = trap.x+trap.w +self.gap
 							object.xvel = 0
 
 						elseif collision:left(object,trap) and not collision:top(object,trap) then
-							object.newX = trap.x-object.w -1 *dt
+							object.newX = trap.x-object.w -self.gap
 							object.xvel = 0
 
 						elseif collision:bottom(object,trap) then
