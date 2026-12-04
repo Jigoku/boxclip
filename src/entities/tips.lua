@@ -44,6 +44,13 @@ function tips:add(x,y,text)
 end
 
 
+-- editor selection: the placed position, not the bobbing one
+editor.boundsowners.tip = tips
+function tips:selectbounds(tip)
+	return tip.xorigin, tip.yorigin, tip.w, tip.h
+end
+
+
 function tips:update(dt)
 	if paused then return end
 	for _, tip in ipairs(world.entities.tip) do

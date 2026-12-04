@@ -47,6 +47,13 @@ function bee:worldInsert(x,y,movespeed,movedist,dir,name)
 end
 
 
+-- editor selection: the whole path, including the bob, which moves y
+-- between yorigin+10 and yorigin+30 (see checkCollision)
+function bee:selectbounds(enemy)
+	return enemy.xorigin, enemy.yorigin+10, enemy.movedist+enemy.w, enemy.h+20
+end
+
+
 function bee:checkCollision(enemy, dt)
 	
 	enemy.y = enemy.yorigin - (10*math.sin(enemy.ticks*enemy.yspeed*math.pi)) + 20

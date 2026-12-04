@@ -47,6 +47,12 @@ function spike_timer:worldInsert(x,y,movespeed,movedist,dir,name)
 end
 
 
+-- editor selection: the extended position; y moves as the spike retracts
+function spike_timer:selectbounds(enemy)
+	return enemy.xorigin, enemy.yorigin, enemy.w, enemy.h
+end
+
+
 function spike_timer:checkCollision(enemy, dt)
 	
 	enemy.timer_cycle = math.max(0, enemy.timer_cycle - dt)

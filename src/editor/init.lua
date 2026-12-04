@@ -108,6 +108,10 @@ editor.musicmenuduration = 4
 --these are defined at top of entities/*.lua
 editor.entities = {}
 
+-- optional selection bounds per entity group, eg; editor.boundsowners.tip = tips
+-- an owner may define :selectbounds(e) returning x, y, w, h (see editor:bounds)
+editor.boundsowners = {}
+
 
 -- allow themes to be added by simply placing a theme.lua file
 function editor:getthemes()
@@ -1109,6 +1113,39 @@ function editor:drawentmenu()
 end
 
 
+-- selectable area of an entity, as x, y, w, h
+-- must not change while an entity animates in place, or the selection
+-- box moves and hit testing changes under the cursor; types whose
+-- position or size animates define :selectbounds(e) to return a fixed area
+function editor:bounds(e)
+	local owner
+	if e.group == "enemy" then
+		owner = enemies.types[e.type]
+	else
+		owner = self.boundsowners[e.group]
+	end
+	if owner and owner.selectbounds then
+		return owner:selectbounds(e)
+	end
+
+	if e.movex then
+		--moving entity: the whole horizontal path
+		return e.xorigin, e.y, e.movedist+e.w, e.h
+	elseif e.movey then
+		--moving entity: the whole vertical path
+		return e.xorigin, e.yorigin, e.w, e.h+e.movedist
+	elseif e.swing then
+		--swinging entity: the pivot
+		local origin = chainlink.textures["origin"]
+		return e.xorigin-origin:getWidth()/2, e.yorigin-origin:getHeight()/2,
+			origin:getWidth(), origin:getHeight()
+	end
+
+	--static entity
+	return e.x, e.y, e.w, e.h
+end
+
+
 function editor:selection()
 	if not editing then return false end
 
@@ -1135,55 +1172,9 @@ function editor:selection()
 				self.selname = (e.type or e.group)
 				self.id = n
 
-				if e.movex then
-					--collision area for moving entity
-					if collision:check(self.mouse.x,self.mouse.y,1,1,e.xorigin, e.y, e.movedist+e.w, e.h) then
-						self.selbox = {
-							x = e.xorigin,
-							y = e.y,
-							w = e.movedist+e.w,
-							h = e.h
-						}
-						e.selected = true
-						self.is_selected = true
-						self.entity_selected = e
-					end
-				elseif e.movey then
-					--collision area for moving entity
-					if collision:check(self.mouse.x,self.mouse.y,1,1,e.xorigin, e.yorigin, e.w, e.h+e.movedist) then
-						self.selbox = {
-							x = e.xorigin ,
-							y = e.yorigin ,
-							w = e.w ,
-							h = e.h + e.movedist
-						}
-						e.selected = true
-						self.is_selected = true
-						self.entity_selected = e
-					end
-				elseif e.swing then
-					--collision area for swinging entity
-					if collision:check(self.mouse.x,self.mouse.y,1,1,
-						e.xorigin-chainlink.textures["origin"]:getWidth()/2, e.yorigin-chainlink.textures["origin"]:getHeight()/2,
-						chainlink.textures["origin"]:getWidth(),chainlink.textures["origin"]:getHeight()) then
-						self.selbox = {
-							x = e.xorigin-chainlink.textures["origin"]:getWidth()/2,
-							y = e.yorigin-chainlink.textures["origin"]:getHeight()/2,
-							w = chainlink.textures["origin"]:getWidth(),
-							h = chainlink.textures["origin"]:getHeight()
-						}
-						e.selected = true
-						self.is_selected = true
-						self.entity_selected = e
-					end
-				elseif collision:check(self.mouse.x,self.mouse.y,1,1,e.x,e.y,e.w,e.h) then
-					--collision area for static entities
-					self.selbox = {
-						x = e.x,
-						y = e.y,
-						w = e.w,
-						h = e.h
-					}
+				local bx, by, bw, bh = self:bounds(e)
+				if collision:check(self.mouse.x,self.mouse.y,1,1,bx,by,bw,bh) then
+					self.selbox = { x = bx, y = by, w = bw, h = bh }
 					e.selected = true
 					self.is_selected = true
 					self.entity_selected = e

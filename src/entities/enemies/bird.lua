@@ -47,6 +47,13 @@ function bird:worldInsert(x,y,movespeed,movedist,dir,name)
 end
 
 
+-- editor selection: the whole path, including the bob, which moves y
+-- between yorigin+10 and yorigin+30 (see checkCollision)
+function bird:selectbounds(enemy)
+	return enemy.xorigin, enemy.yorigin+10, enemy.movedist+enemy.w, enemy.h+20
+end
+
+
 function bird:checkCollision(enemy, dt)
 	enemy.y = enemy.yorigin - (10*math.sin(enemy.ticks*enemy.yspeed*math.pi)) + 20
 	enemy.ticks = enemy.ticks +1

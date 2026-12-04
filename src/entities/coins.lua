@@ -24,6 +24,17 @@ coins.textures = {
 
 table.insert(editor.entities, {"coin", "coin"})
 
+-- fixed bounds: the largest animation frame. Frames differ in width
+-- (the rotate animation), so the bounds must not follow the frame,
+-- or collisions and the editor selection change as the coin animates.
+coins.w, coins.h = 0, 0
+for _, frames in pairs(coins.textures) do
+	for _, texture in ipairs(frames) do
+		coins.w = math.max(coins.w, texture:getWidth())
+		coins.h = math.max(coins.h, texture:getHeight())
+	end
+end
+
 
 
 function coins:add(x,y)
@@ -31,8 +42,8 @@ function coins:add(x,y)
 	table.insert(world.entities.coin, {
 		x = x or 0,
 		y = y or 0,
-		w = self.textures["rotate"][1]:getWidth(),
-		h = self.textures["rotate"][1]:getHeight(),
+		w = self.w,
+		h = self.h,
 		group = "coins",
 		collected = false,
 		attract = false,
@@ -68,10 +79,6 @@ function coins:update(dt)
 				end
 
 				coin.texture = self.textures[coin.state][math.min(coin.frame, #self.textures[coin.state])]
-
-				--update bounds
-				coin.w = coin.texture:getWidth()
-				coin.h = coin.texture:getHeight()
 			end
 		end
 
@@ -101,7 +108,7 @@ function coins:update(dt)
 				if player.hasmagnet then
 					if collision:check(player.x-coins.magnet_power,player.y-coins.magnet_power,
 						player.w+(coins.magnet_power*2),player.h+(coins.magnet_power*2),
-						coin.x-coin.w/2, coin.y,coin.w,coin.h) then
+						coin.x, coin.y,coin.w,coin.h) then
 
 						if not coin.attract then
 							coin.attract = true
@@ -110,7 +117,7 @@ function coins:update(dt)
 				end
 
 				if player.alive and collision:check(player.x,player.y,player.w,player.h,
-					coin.x-coin.w/2, coin.y,coin.w,coin.h) then
+					coin.x, coin.y,coin.w,coin.h) then
 
 					--collect coin
 					sound:play(sound.effects["gem"])
@@ -133,16 +140,22 @@ function coins:draw()
 		if not coins.collected and world:inview(coins) then
 			count = count + 1
 
-			local texture = self.textures[coins.state][coins.frame]
+			local frames = self.textures[coins.state]
+			local texture = frames[math.min(coins.frame, #frames)]
 
+			--centre the frame within the fixed bounds
 			love.graphics.setColor(1,1,1,1)
-			love.graphics.draw(texture, coins.x-coins.w/2, coins.y, 0, 1, 1)
+			love.graphics.draw(texture,
+				coins.x + (coins.w - texture:getWidth()) / 2,
+				coins.y + (coins.h - texture:getHeight()) / 2,
+				0, 1, 1
+			)
 
 			if editing or debug then
 				love.graphics.setColor(0.39,1,0.39,0.39)
 				love.graphics.rectangle(
 					"line",
-					coins.x-coins.w/2,
+					coins.x,
 					coins.y,
 					coins.w,
 					coins.h
