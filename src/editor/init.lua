@@ -1305,11 +1305,14 @@ end
 
 
 function editor:copy()
-	for _,type in pairs(world.entities) do
-		for i, e in ipairs(type) do
+	for key, list in pairs(world.entities) do
+		for i, e in ipairs(list) do
 			if e.selected then
-				console:debug("editor", "copied %s#%d", e.group, i)
+				console:debug("editor", "copied %s#%d", key, i)
 				self.clipboard = e
+				-- the list the entity lives in; not always its group name
+				-- (eg; coins are kept in "coin" but have group "coins")
+				self.clipboardlist = key
 				return true
 			end
 		end
@@ -1332,9 +1335,10 @@ function editor:paste()
 	if p.xorigin then p.xorigin = p.x end
 	if p.yorigin then p.yorigin = p.y end
 
-	table.insert(world.entities[p.group], p)
+	local list = world.entities[self.clipboardlist]
+	table.insert(list, p)
 	if p.w and p.h then collision:newShape(p, p.group) end
-	console:debug("editor", "pasted %s#%d", p.group, #world.entities[p.group])
+	console:debug("editor", "pasted %s#%d", self.clipboardlist, #list)
 end
 
 
