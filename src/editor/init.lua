@@ -62,6 +62,7 @@ editor.mincamerascale = 0.1		--minimum zoom
 editor.placing = false			--check if an entity is being placed
 editor.dragging = false			--move the selected entity while the mouse is held
 editor.entsizemin = 20			--minimum grid size per draggable entity
+editor.attrrate = 120			--travel distance / scroll speed change per second ([ / ])
 
 --misc textures
 editor.errortex = love.graphics.newImage("data/images/editor/error.png")
@@ -500,8 +501,14 @@ function editor:checkkeys(dt)
 end
 
 
+-- [ / ] adjust the selected entity: swing angle, travel distance or scroll speed
 function editor:setattribute(dir,dt)
-	--horizontal size adjustment
+	-- travel and scroll speed change by attrrate a second in whole units,
+	-- carrying the remainder, so values stay whole at any frame rate
+	self.attrcarry = (self.attrcarry or 0) + dir * self.attrrate * dt
+	local step = self.attrcarry >= 0 and math.floor(self.attrcarry) or math.ceil(self.attrcarry)
+	self.attrcarry = self.attrcarry - step
+
 	local should_break = false
 
 	for _,type in pairs(world.entities) do
@@ -514,16 +521,15 @@ function editor:setattribute(dir,dt)
 					e.angle = e.angleorigin
 
 				elseif e.movex then
-					e.movedist = math.round(e.movedist + dir*2,1)
-					if e.movedist < e.w then e.movedist = e.w end
+					e.movedist = math.max(e.w, e.movedist + step)
 
 				elseif e.movey then
 					-- crushers may travel less than their height, others may not
 					local min = e.type == "crusher" and 0 or e.h
-					e.movedist = math.max(min, math.round(e.movedist + dir*2,1))
+					e.movedist = math.max(min, e.movedist + step)
 
 				elseif e.scrollspeed then
-					e.scrollspeed = math.round(e.scrollspeed + dir*2,1)
+					e.scrollspeed = e.scrollspeed + step
 
 				end
 

@@ -264,3 +264,26 @@ T.job("vertical travel distance", {
 		world.entities.probe = nil
 	end,
 })
+
+
+-- holding ] for one second changes a value by the same whole amount at
+-- any frame rate
+T.job("adjust speed and frame rate", {
+	frames = 2,
+	setup = function()
+		editmap()
+		editor:clearsel()
+		local results = {}
+		for _, fps in ipairs({ 30, 60, 144 }) do
+			local e = { selected = true, movex = true, movedist = 200, w = 10 }
+			world.entities.probe = { e }
+			editor.attrcarry = 0
+			for _ = 1, fps do editor:setattribute(1, 1 / fps) end
+			results[#results + 1] = fps .. "fps +" .. (e.movedist - 200)
+			T.check(math.abs(e.movedist - 320) <= 1 and e.movedist % 1 == 0,
+				"%dfps: travel 200 -> %s after 1s (want 320, whole)", fps, e.movedist)
+		end
+		T.log("%s", T.join(results, ", "))
+		world.entities.probe = nil
+	end,
+})
