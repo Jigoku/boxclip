@@ -34,6 +34,7 @@ end
 		accent = false  no accent bar
 		shadow = false  no drop shadow
 		solid = true    opaque fill, for panels over a busy scene
+		fill            fill colour, instead of the theme's panel colour
 		alpha           extra alpha factor
 --]]
 function ui.panel(x, y, w, h, opts)
@@ -49,7 +50,9 @@ function ui.panel(x, y, w, h, opts)
 		love.graphics.rectangle("fill", x + sx, y + sy, w, h, r, r)
 	end
 
-	if opts.solid then
+	if opts.fill then
+		ui.color(opts.fill, a)
+	elseif opts.solid then
 		love.graphics.setColor(c.panel[1], c.panel[2], c.panel[3], (a or 1) * ui.alpha)
 	else
 		ui.color(c.panel, a)

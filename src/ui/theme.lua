@@ -25,6 +25,7 @@ ui.theme = {
 		backdrop   = {0.02, 0.04, 0.08, 0.45}, -- dims the scene behind a menu
 		shadow     = {0.04, 0.05, 0.07, 0.55},
 		panel      = {0.09, 0.11, 0.15, 0.94},
+		console    = {0.09, 0.11, 0.15, 0.85}, -- the drop down console
 		border     = {1, 1, 1, 0.08},
 		accent     = {0.95, 0.72, 0.28, 1},    -- bar along the top of a panel
 		rule       = {1, 1, 1, 0.08},          -- divider lines
