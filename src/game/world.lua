@@ -57,9 +57,6 @@ function world:endoflevel()
 	world.scoreboard.title = world.maptitle
 	world.scoreboard.status = "GOAL REACHED"
 	world.scoreboard.w = 500
-	world.scoreboard.h = 300
-	world.scoreboard.padding = 10
-	world.scoreboard.canvas = love.graphics.newCanvas(world.scoreboard.w,world.scoreboard.h)
 	world.scoreboard.opacity = 0
 	world.scoreboard.fadespeed = 1
 	--world.scoreboard.wait = 3
@@ -269,14 +266,7 @@ function world:draw()
 	end
 
 	if paused then
-		love.graphics.setColor(0,0,0,0.6)
-		love.graphics.rectangle("fill",0,0,love.graphics.getWidth(),love.graphics.getHeight())
-		love.graphics.setColor(1,1,1,0.6)
-		love.graphics.setFont(fonts.huge)
-		love.graphics.printf("PAUSED", 0,love.graphics.getHeight()/3,love.graphics.getWidth(),"center",0,1,1)
-		love.graphics.setFont(fonts.default)
-		love.graphics.line(love.graphics.getWidth()/2.5,love.graphics.getHeight()/3,love.graphics.getWidth()-love.graphics.getWidth()/2.5,love.graphics.getHeight()/3)
-		love.graphics.line(love.graphics.getWidth()/2.5,love.graphics.getHeight()/3+40,love.graphics.getWidth()-love.graphics.getWidth()/2.5,love.graphics.getHeight()/3+40)
+		world:drawpause()
 	end
 
 
@@ -302,51 +292,42 @@ function world:drawsplash()
 end
 
 
+-- pause overlay: the map's name and the keys that resume or quit
+function world:drawpause()
+	local w, h = 380, 176
+	local x = math.floor((love.graphics.getWidth() - w) / 2)
+	local y = math.floor((love.graphics.getHeight() - h) / 2.5)
+	ui.backdrop()
+	ui.panel(x, y, w, h, { solid = true })
+	ui.header(x, y, world.maptitle, "Paused", "The game is on hold")
+	ui.chips({
+		{ keys = binds.pause:upper(), action = "Resume" },
+		{ keys = "Esc", action = "Title screen" },
+	}, x + 28, y + h - 48, w - 56)
+end
+
+
+-- end of level panel, faded in by world.scoreboard.opacity
 function world:drawscoreboard()
 	if debug then return end
+	local sb, f = world.scoreboard, ui.theme.fonts
+	local rows = {
+		{ "Score", player.score },
+		{ "Time", world:formattime(world.time) },
+		{ "Gems", player.gems },
+	}
+	local w = math.max(sb.w, f.title:getWidth(sb.title) + 60)
+	local _, rowsh = ui.keyvaluesize(rows, 0, f.subtitle)
+	local h = 140 + rowsh + 24
+	local x = math.floor((love.graphics.getWidth() - w) / 2)
+	local y = math.floor((love.graphics.getHeight() - h) / 2)
 
-	love.graphics.setCanvas(world.scoreboard.canvas)
-	love.graphics.clear()
-
-	--frame
-	love.graphics.setColor(0,0,0,0.75)
-	love.graphics.rectangle("fill",0,0,world.scoreboard.canvas:getWidth(),world.scoreboard.canvas:getHeight(),10)
-
-	--title
-	love.graphics.setFont(fonts.huge)
-	love.graphics.setColor(0.3,0.3,0.3,1)
-	love.graphics.rectangle("fill",world.scoreboard.padding,world.scoreboard.padding,world.scoreboard.canvas:getWidth()-world.scoreboard.padding*2,fonts.huge:getHeight(world.scoreboard.title)+world.scoreboard.padding*2,10)
-	love.graphics.setColor(1,1,1,1)
-	love.graphics.print(world.scoreboard.title, world.scoreboard.canvas:getWidth()/2-fonts.huge:getWidth(world.scoreboard.title)/2,world.scoreboard.padding*2)
-
-	--love.graphics.setColor(0,255,0,255)
-	--love.graphics.setFont(fonts.large)
-	--love.graphics.print(world.scoreboard.status, world.scoreboard.canvas:getWidth()/2-fonts.large:getWidth(world.scoreboard.title)/2,30)
-
-	--stats
-	love.graphics.setFont(fonts.large)
-	local y = 80
-
-	love.graphics.setColor(0.8,0.8,0.8,1)
-	love.graphics.print("SCORE",world.scoreboard.padding*2,y)
-	love.graphics.setColor(0,1,0,1)
-	love.graphics.print(player.score,world.scoreboard.canvas:getWidth()/2,y)
-
-	love.graphics.setColor(0.8,0.8,0.8,1)
-	love.graphics.print("TIME",world.scoreboard.padding*2,y+25)
-	love.graphics.setColor(0,1,0,1)
-	love.graphics.print(world:formattime(world.time),world.scoreboard.canvas:getWidth()/2,y+25)
-
-	love.graphics.setColor(0.8,0.8,0.8,1)
-	love.graphics.print("GEMS",world.scoreboard.padding*2,y+50)
-	love.graphics.setColor(0,1,0,1)
-	love.graphics.print(player.gems,world.scoreboard.canvas:getWidth()/2,y+50)
-
-	love.graphics.setCanvas()
-
-	--draw canvas
-	love.graphics.setColor(1,1,1,world.scoreboard.opacity)
-	love.graphics.draw(world.scoreboard.canvas,love.graphics.getWidth()/2-world.scoreboard.canvas:getWidth()/2, love.graphics.getHeight()/2-world.scoreboard.canvas:getHeight()/2)
+	ui.panel(x, y, w, h, { solid = true, alpha = sb.opacity })
+	ui.alpha = sb.opacity
+	ui.header(x, y, "Goal reached", sb.title, "Next map in " .. math.ceil(sb.timer) .. "s")
+	ui.alpha = 1
+	ui.rule(x + 28, y + 124, w - 56, sb.opacity)
+	ui.keyvalue(rows, x + 28, y + 140, w - 56, f.subtitle, sb.opacity)
 end
 
 

@@ -203,3 +203,36 @@ scene("editor_help", {
 		if editor.showhelpmenu == false then editor.showhelpmenu = true end
 	end,
 })
+
+
+-- pause overlay over the game
+scene("pause", {
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "game")
+	end,
+	each = function(job)
+		if job.frame == 60 then paused = true end
+	end,
+})
+
+-- end of level scoreboard, faded in
+scene("scoreboard", {
+	frames = 150,
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "game")
+		player.score, player.gems = 1250, 7
+		world.splash.opacity = 0
+		world:endoflevel()
+	end,
+})
+
+scene("gameover", {
+	setup = function()
+		titlescreen()
+		player.score = 1250
+		gameover:init()
+		transitions.active, transitions.state_fadein, transitions.fade = false, false, 0
+	end,
+})

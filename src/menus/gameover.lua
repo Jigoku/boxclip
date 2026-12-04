@@ -53,16 +53,18 @@ function gameover:draw()
 	self.bgquad:setViewport(-self.bgscroll,-self.bgscroll,love.graphics.getWidth(), love.graphics.getHeight() )
 	love.graphics.draw(self.bg, self.bgquad, 0,0)
 
-	--frames
-	love.graphics.setColor(0.03,0.03,0.03,0.58)
-	love.graphics.rectangle("fill", love.graphics.getWidth()/4-50, love.graphics.getHeight()/4+50, love.graphics.getWidth()/2+100,love.graphics.getHeight()/2-50,10)
+	local f = ui.theme.fonts
+	local rows = { { "Final score", player.score } }
+	local _, rowsh = ui.keyvaluesize(rows, 0, f.subtitle)
+	local w, h = 460, 140 + rowsh + 72
+	local x = math.floor((love.graphics.getWidth() - w) / 2)
+	local y = math.floor((love.graphics.getHeight() - h) / 2)
 
-	--gameover
-	love.graphics.setFont(fonts.huge)
-	love.graphics.setColor(1,1,1,0.60)
-	love.graphics.printf("Game Over",love.graphics.getWidth()/4,love.graphics.getHeight()/4,love.graphics.getWidth()/2,"center")
-	love.graphics.print("SCORE: "..player.score,love.graphics.getWidth()/4,love.graphics.getHeight()/4+100)
-	love.graphics.printf("Press any key to exit",love.graphics.getWidth()/4,love.graphics.getHeight()-100,love.graphics.getWidth()/2,"center")
+	ui.panel(x, y, w, h, { solid = true })
+	ui.header(x, y, "Out of lives", "Game Over", "Thanks for playing")
+	ui.rule(x + 28, y + 124, w - 56)
+	ui.keyvalue(rows, x + 28, y + 140, w - 56, f.subtitle)
+	ui.chips({ { keys = "Any key", action = "Title screen" } }, x + 28, y + h - 48, w - 56)
 
 	love.graphics.setFont(fonts.default)
 end
