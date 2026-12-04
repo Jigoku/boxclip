@@ -5,18 +5,43 @@ Maps can be created with the custom built-in map editor. Simply drop and place e
 [![1](screenshots/1.jpg)](screenshots/1.jpg)
 
 ### Get the development branch
+Boxclip uses two libraries as git submodules, [HC](https://github.com/vrld/HC) (collisions) and [STALKER-X](https://github.com/SSYGEN/STALKER-X) (camera). Clone with `--recursive` so they are fetched too:
+
 ```
-$ git clone --recursive git@github.com:Jigoku/boxclip.git
+$ git clone --recursive https://github.com/Jigoku/boxclip.git
+$ cd boxclip
 ```
 
-NOTE: if you download the generated "zip" archive, the game will fail to run, as submodules are not included with this method, you will need to run the above command to pull in the required submodules)
+If you already cloned without `--recursive`, or the game fails with `module 'game/STALKER-X/Camera' not found`, fetch the submodules:
+
+```
+$ git submodule update --init --recursive
+```
+
+To update later, pull the submodules along with everything else:
+
+```
+$ git pull --recurse-submodules
+$ git submodule update --init --recursive
+```
+
+NOTE: the "Download ZIP" archive from GitHub does not include the submodules, so the game will not run from it. Clone the repository as above, or get a [release build](https://github.com/Jigoku/boxclip/releases).
 
 #### Run the game/engine
-Install [love2d](https://love2d.org/) (at least version 11.1), and simply type
-`love .` in the *src/* directory or you can create a love executable which can be ran directly by using the Makefile:
+Install [LÖVE](https://love2d.org/) 11 (11.1 or newer), then from the repository root:
 
 ```
-$ make && make all
+$ ./run.sh          # Linux / macOS (same as: cd src && love .)
+> run.bat           # Windows, with LÖVE installed in C:\Program Files\LOVE
+```
+
+Options: `-f` fullscreen, `-m` mute, `-c` open the console.
+
+To build a `.love` file, which runs anywhere LÖVE is installed:
+
+```
+$ make                 # dist/boxclip-<version>.love
+$ make win32 win64     # standalone Windows builds (downloads LÖVE, needs wget)
 ```
 
 [![2](screenshots/2.jpg)](screenshots/2.jpg)
