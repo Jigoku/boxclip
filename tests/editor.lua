@@ -232,13 +232,19 @@ T.job("select on a coarse grid", {
 })
 
 
--- rotation wraps by quarter turns; width and height swap on odd turns only
+-- rotation wraps by quarter turns; width and height swap on odd turns only.
+-- not props: they turn freely (see "rotate prop")
 T.job("rotate", {
 	frames = 2,
 	setup = function()
 		editmap()
-		local e = firstinview(function(x) return x.editor_canrotate and x.w ~= x.h end)
-		T.check(e, "no rotatable entity in view")
+		local e
+		for group, list in pairs(world.entities) do
+			for _, x in ipairs(list) do
+				if not e and x.editor_canrotate and x.w ~= x.h and x.group ~= "prop" then e = x end
+			end
+		end
+		T.check(e, "no rotatable entity in the map")
 		local w, h = e.w, e.h
 		local function turn(dy, dir, sw, sh, what)
 			pick(e)
@@ -252,6 +258,35 @@ T.job("rotate", {
 		turn(-1, 3, h, w, "0 - 1")
 		turn(2, 1, h, w, "3 + 2")
 		turn(-3, 2, w, h, "1 - 3")
+	end,
+})
+
+
+-- props turn by rotatestep degrees a notch, wrapping at 360, about their
+-- middle; dir follows the nearest quarter turn
+T.job("rotate prop", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local e = firstinview(function(x) return x.group == "prop" and x.editor_canrotate and x.w ~= x.h end)
+		T.check(e, "no rotatable prop in view")
+		local step = editor.rotatestep
+		props:setangle(e, 0, true)
+		local w, h = e.w, e.h
+		local cx, cy = e.x + e.w / 2, e.y + e.h / 2
+		local function turn(dy, angle, dir, what)
+			pick(e)
+			editor:rotate(dy)
+			T.check(e.angle == angle and e.dir == dir, "%s: angle %s dir %s (want %s, %s)",
+				what, e.angle, e.dir, angle, dir)
+			T.check(math.abs(e.x + e.w / 2 - cx) <= 0.5 and math.abs(e.y + e.h / 2 - cy) <= 0.5,
+				"%s: middle moved to %s,%s from %s,%s", what, e.x + e.w / 2, e.y + e.h / 2, cx, cy)
+		end
+		turn(1, step, 0, "0 + 1")
+		turn(-2, 360 - step, 0, "1 - 2")
+		turn(90 / step + 1, 90, 1, "a quarter turn on")
+		T.check(e.w == h and e.h == w, "at 90: %dx%d (want %dx%d)", e.w, e.h, h, w)
+		props:setangle(e, 0, true)
 	end,
 })
 
