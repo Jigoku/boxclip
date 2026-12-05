@@ -117,6 +117,9 @@ function title:init()
 	sound:playbgm(12)
 	self.keystr = ""
 
+	--forget maps left through doorways
+	world.stack = {}
+
 	cheats = {
 		catlife = false,
 		jetpack = false,

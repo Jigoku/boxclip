@@ -104,7 +104,8 @@ function mapio:savemap(map)
 		fh:write("springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.portal) do
-		fh:write("portals:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
+		local target = e.target and ","..q(e.target) or ""
+		fh:write("portals:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..target..")\n")
 	end
 	for _, e in ipairs(world.entities.decal) do
 		fh:write("decals:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..",".. e.scrollspeed..","..e.texture..")\n")
