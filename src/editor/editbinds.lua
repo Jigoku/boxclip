@@ -32,6 +32,7 @@ editor.binds = {
 	moveright = "kp6",
 	sendtoback = "b",
 	texturesel = "y",
+	surfacesel = "u",
 	camera = "lctrl",
 	cameraboost = "lshift",
 	pause = "p",

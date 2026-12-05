@@ -204,6 +204,26 @@ scene("editor", {
 	end,
 })
 
+-- the surface browser on slot 0 ("none"), over a platform without one
+scene("editor_surface", {
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "editing")
+		editor.paused = true
+	end,
+	each = function(job)
+		editorscene(job)
+		if job.frame == 100 then
+			editor:selection()
+			-- scroll up past the first surface
+			T.hold(editor.binds.surfacesel)
+			editor:wheelmoved(0, 10)
+			T.releaseall()
+			T.check(editor.entity_selected and editor.entity_selected.surface == 0, "no platform set to surface 0")
+		end
+	end,
+})
+
 scene("editor_help", {
 	setup = function()
 		titlescreen()

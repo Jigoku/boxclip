@@ -162,13 +162,15 @@ function platforms:draw()
 			love.graphics.setStencilTest()
 
 			-- rounded surface corners
-			local function stencil()
-				love.graphics.rectangle("fill", platform.x, platform.y-platforms.grass[platform.surface]:getHeight()/2, platform.w, platform.h, self.radius, self.radius)
+			if platform.surface > 0 then
+				local function stencil()
+					love.graphics.rectangle("fill", platform.x, platform.y-platforms.grass[platform.surface]:getHeight()/2, platform.w, platform.h, self.radius, self.radius)
+				end
+				love.graphics.stencil(stencil, "replace", 1)
+				love.graphics.setStencilTest("greater", 0)
+				self:drawsurface(platform)
+				love.graphics.setStencilTest()
 			end
-			love.graphics.stencil(stencil, "replace", 1)
-			love.graphics.setStencilTest("greater", 0)
-			self:drawsurface(platform)
-			love.graphics.setStencilTest()
 
 			if editing or debug then platforms:drawdebug(platform, i) end
 

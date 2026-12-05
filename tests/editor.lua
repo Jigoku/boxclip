@@ -490,3 +490,41 @@ T.job("zoom", {
 		camera.scale = 1
 	end,
 })
+
+
+-- U + wheel changes a platform's surface, down to 0 (none); new platforms
+-- take the last one picked, and a saved map keeps it
+T.job("platform surface", {
+	frames = 3,
+	setup = function(job)
+		editmap()
+		local e = firstinview("platform")
+		T.check(hover(e), "could not select a platform")
+		local from = e.surface
+		T.hold(editor.binds.surfacesel)
+		editor:wheelmoved(0, -1)
+		T.check(e.surface == math.min(from + 1, #platforms.grass), "one notch down: surface %d, was %d", e.surface, from)
+		editor:wheelmoved(0, 10)
+		T.check(e.surface == 0, "past the top: surface %d, want 0 (none)", e.surface)
+		T.check(editor.surfacesel == 0, "the surface for new platforms is %d, want 0", editor.surfacesel)
+		editor:wheelmoved(0, -100)
+		T.check(e.surface == #platforms.grass, "past the end: surface %d, want %d", e.surface, #platforms.grass)
+		editor:wheelmoved(0, 100)
+		T.releaseall()
+		job.platform = e
+	end,
+	-- drawn with no surface on the frames between
+	finish = function(job)
+		local e = job.platform
+		T.check(e.surface == 0, "surface %d before saving", e.surface)
+		mapio:savemap("test_surface.lua")
+		local x, y = e.xorigin, e.yorigin
+		T.loadmap("test_surface.lua", "editing")
+		local found
+		for _, p in ipairs(world.entities.platform) do
+			if p.xorigin == x and p.yorigin == y then found = p end
+		end
+		T.check(found and found.surface == 0, "after save and reload: surface %s, want 0",
+			tostring(found and found.surface))
+	end,
+})

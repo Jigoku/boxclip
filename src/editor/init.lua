@@ -47,6 +47,7 @@ editor.entdir = 0				--rotation placement 0,1,2,3 = up,right,down,left
 editor.entsel = 1				--current entity id for placement
 editor.themesel = 1				--world theme/pallete
 editor.texturesel = 1			--texture slot to use for platforms
+editor.surfacesel = 2			--surface slot to use for platforms (0 = none)
 editor.showinfo = true			--display coordinates of entities
 editor.showmmap = true			--show minimap
 editor.showentmenu = true		--show entmenu
@@ -172,6 +173,10 @@ editor.help = {
 		"change entity texture"
 	},
 	{
+		editor.binds.surfacesel .. " + scroll",
+		"change platform surface (0 = none)"
+	},
+	{
 		editor.binds.musicnext  .. ", " .. editor.binds.musicprev,
 		"set world music"
 	},
@@ -226,9 +231,12 @@ editor.help = {
 
 }
 
-function editor:showtexmenu(textures)
-	--make the texture browser display visible
+function editor:showtexmenu(textures, selected, none)
+	--make the texture browser display visible; selected is the slot
+	--marked, none shows a slot 0 for "no texture"
 	self.texlist = textures
+	self.texmenusel = selected
+	self.texmenunone = none
 	self.texmenutimer = self.texmenuduration
 	self.texmenuopacity = 1
 end
@@ -246,14 +254,14 @@ function editor:settexture(dy)
 
 	if list == "platform" then
 		--update the texture value
-		self:showtexmenu(platforms.textures)
-		self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
+		self.texturesel = math.max(1,math.min(#platforms.textures,self.texturesel - dy))
+		self:showtexmenu(platforms.textures, self.texturesel)
 		--TODO, change platforms to polygons, shouldn't need this function when fixed
 		platforms:settexture(e,self.texturesel)
 
 	elseif list == "decal" then
-		self:showtexmenu(decals.textures)
-		self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
+		self.texturesel = math.max(1,math.min(#decals.textures,self.texturesel - dy))
+		self:showtexmenu(decals.textures, self.texturesel)
 		e.texture = self.texturesel
 
 	--[[
@@ -265,8 +273,22 @@ function editor:settexture(dy)
 
 	else
 		--empty list
-		self:showtexmenu({ nil })
 		self.texturesel = 1
+		self:showtexmenu({ nil }, self.texturesel)
+	end
+end
+
+
+-- the grass (or snow, ...) along a platform's top; 0 for none
+function editor:setsurface(dy)
+	local list, _, e = self:selected()
+
+	if list == "platform" then
+		self.surfacesel = math.max(0,math.min(#platforms.grass,e.surface - dy))
+		self:showtexmenu(platforms.grass, self.surfacesel, true)
+		e.surface = self.surfacesel
+	else
+		self:showtexmenu({ nil }, 1)
 	end
 end
 
@@ -553,6 +575,10 @@ function editor:wheelmoved(dx, dy)
 		--change entity texture
 		self:settexture(dy)
 
+	elseif love.keyboard.isDown(self.binds.surfacesel) then
+		--change platform surface
+		self:setsurface(dy)
+
 	elseif love.keyboard.isDown(self.binds.rotate) then
 		--rotate an entity
 		self:rotate(dy)
@@ -689,7 +715,7 @@ function editor:mousereleased(x,y,button)
 				end
 			end
 
-			if selection == "platform_s" then platforms:add(self.mouse.released.x,self.mouse.released.y,100,20,false,false,false,1.5,0,true,0,self.texturesel) end
+			if selection == "platform_s" then platforms:add(self.mouse.released.x,self.mouse.released.y,100,20,false,false,false,1.5,0,true,0,self.texturesel,self.surfacesel) end
 
 			return true
 		end
@@ -752,10 +778,10 @@ function editor:placedraggable(x1,y1,x2,y2)
 
 	--place the platform
 	-- TODO should be moved to entities/init.lua as function
-	if ent == "platform" then platforms:add(x,y,w,h,true,false,false,0,0,false,0,self.texturesel) end
-	if ent == "platform_b" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel) end
-	if ent == "platform_x" then platforms:add(x,y,w,h,false,true,false,100,200,false,0,self.texturesel) end
-	if ent == "platform_y" then platforms:add(x,y,w,h,false,false,true,100,200,false,0,self.texturesel) end
+	if ent == "platform" then platforms:add(x,y,w,h,true,false,false,0,0,false,0,self.texturesel,self.surfacesel) end
+	if ent == "platform_b" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel,self.surfacesel) end
+	if ent == "platform_x" then platforms:add(x,y,w,h,false,true,false,100,200,false,0,self.texturesel,self.surfacesel) end
+	if ent == "platform_y" then platforms:add(x,y,w,h,false,false,true,100,200,false,0,self.texturesel,self.surfacesel) end
 
 	if ent == "decal" then decals:add(x,y,w,h,100,1) end
 
@@ -841,14 +867,24 @@ function editor:drawtexturesel()
 	ui.panel(x, y, w, h, { compact = true, solid = true })
 
 	local n = 0
-	for i = self.texturesel - self.texmenuoffset, self.texturesel + self.texmenuoffset do
+	local sel = self.texmenusel or self.texturesel
+	for i = sel - self.texmenuoffset, sel + self.texmenuoffset do
 		local tx, ty = x + pad, y + pad + n * (size + pad)
 		local texture = self.texlist[i]
-		if type(texture) == "userdata" then
+		local none = i == 0 and self.texmenunone
+		if type(texture) == "userdata" or none then
 			ui.color(c.text)
-			love.graphics.draw(texture, tx, ty, 0, size / texture:getWidth(), size / texture:getHeight())
+			if none then
+				-- an empty slot: no texture
+				ui.color(c.text, 0.3)
+				love.graphics.rectangle("line", tx, ty, size, size, 4, 4)
+				love.graphics.setFont(ui.theme.fonts.small)
+				love.graphics.printf("none", tx, ty + size / 2 - ui.theme.fonts.small:getHeight() / 2, size, "center")
+			else
+				love.graphics.draw(texture, tx, ty, 0, size / texture:getWidth(), size / texture:getHeight())
+			end
 			ui.key(tostring(i), tx + 4, ty + 4, ui.theme.fonts.mono)
-			if i == self.texturesel then
+			if i == sel then
 				ui.color(c.cursor)
 				love.graphics.setLineWidth(3)
 				love.graphics.rectangle("line", tx - 1, ty - 1, size + 2, size + 2, 4, 4)
