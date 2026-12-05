@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "Falling platforms"
+world.mapdescription = "Platforms that sink while you stand on them, and float back up."
 world.nextmap = "title"
 world.deadzone = 1600
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(-200,0,800,300,true,false,false,0,0,false,0,1,2,false)
 platforms:add(720,-40,160,30,false,false,false,0,0,false,0,1,2,true)
 platforms:add(1000,-80,160,30,false,false,false,0,0,false,0,1,2,true)

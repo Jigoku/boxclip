@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 14
 world.mapambient = 1
 world.maptitle = "Marble Garden - Act 2"
+world.mapdescription = "Old marble ruins, half lost in the mist."
 world.nextmap = "1_act3.lua"
 world.deadzone = 2000
 world:settheme("mist")
+world:setbackground("mountains")
 platforms:add(2560,-3390,870,820,false,false,false,0,0,false,0,20)
 platforms:add(70,-2700,1860,570,true,false,false,0,0,false,0,18)
 platforms:add(-290,-3400,570,290,false,false,false,0,0,false,0,19)

@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 14
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = "Debug: slide into walkers to knock them out."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("swamp")
+world:setbackground("mountains")
 platforms:add(-1110,-6630,500,700,false,false,false,0,0,false,0,19)
 platforms:add(-860,-6230,130,610,true,false,false,0,0,false,0,19)
 platforms:add(-1920,-6070,850,530,true,false,false,0,0,false,0,19)

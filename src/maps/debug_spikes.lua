@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "Spikes enemy test"
+world.mapdescription = "Debug: spikes."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(-370,-3700,2770,380,true,false,false,0,0,false,0,20)
 platforms:add(1220,-3880,160,560,true,false,false,0,0,false,0,9)
 platforms:add(50,-4000,320,110,true,false,false,0,0,false,0,14)

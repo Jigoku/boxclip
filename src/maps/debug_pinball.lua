@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 8
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = "Debug: bumpers and springs."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(-740,-2570,1680,460,true,false,false,0,0,false,0,1)
 platforms:add(-360,-3300,820,710,false,false,false,0,0,false,0,2)
 platforms:add(-430,-2620,980,110,true,false,false,0,0,false,0,8)

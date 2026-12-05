@@ -185,6 +185,10 @@ editor.help = {
 		"set the world theme"
 	},
 	{
+		editor.binds.mapsettings,
+		"map settings: title, description, theme, background, music, colours"
+	},
+	{
 		editor.binds.backgroundtoggle,
 		"toggle display of parallax background"
 	},
@@ -340,8 +344,8 @@ function editor:update(dt)
 
 	self:updatesave(dt)
 
-	--update active entity selection (not under the save prompt)
-	if not self.prompt then self:selection() end
+	--update active entity selection (not under the save prompt or settings)
+	if not self:modal() then self:selection() end
 
 	--adjust mmap scale
 	self.mmapscale = camera.scale/4
@@ -481,6 +485,7 @@ function editor:keypressed(key)
 		if key == self.binds.showinfo then self.showinfo = not self.showinfo end
 		if key == self.binds.showid then self.showid = not self.showid end
 		if key == self.binds.savemap then self:opensave() end
+		if key == self.binds.mapsettings then self:opensettings() end
 
 		if key == self.binds.musicprev then
 			if world.mapmusic == 0 then
@@ -533,7 +538,7 @@ end
 
 
 function editor:checkkeys(dt)
-	if console.active or self.prompt then return end
+	if console.active or self:modal() then return end
 
 	local multiplier = 1
 	if love.keyboard.isDown(self.binds.cameraboost) then
@@ -596,7 +601,8 @@ end
 
 
 function editor:wheelmoved(dx, dy)
-	if self.prompt then return end
+	if self.settings then self:settingswheel(dy) end
+	if self:modal() then return end
     if love.keyboard.isDown(self.binds.camera) then
 		--camera zoom
 		self:zoom(dy)
@@ -662,7 +668,14 @@ function editor:mouseworld(x, y)
 end
 
 function editor:mousepressed(x,y,button)
-	if not editing or self.prompt then return end
+	--a press under a form is the form's, and so is its release, even if
+	--the press closed the form (Cancel, Save)
+	if self:modal() then
+		self.modalpress = true
+		if self.settings then self:settingspressed(x, y, button) end
+		return
+	end
+	if not editing then return end
 
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.pressed.x = self:snap(world_x)
@@ -675,7 +688,12 @@ end
 
 function editor:mousereleased(x,y,button)
 	--check if we have selected a draggable entity, then place if necessary
-	if not editing or self.prompt then return end
+	if self.settings then self:settingsreleased() end
+	if self.modalpress or self:modal() then
+		self.modalpress = nil
+		return
+	end
+	if not editing then return end
 
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.released.x = self:snap(world_x)
@@ -1014,6 +1032,7 @@ function editor:draw()
 
 	if self.showhelpmenu then self:drawhelpmenu() end
 
+	self:drawsettings()
 	self:drawsaveprompt()
 end
 
@@ -1067,7 +1086,7 @@ function editor:drawselbox()
 			end
 		end
 
-	elseif not self.is_selected and not self.dragging and not self.prompt and not self:isdraggable() then
+	elseif not self.is_selected and not self.dragging and not self:modal() and not self:isdraggable() then
 		--outline of what a click would place
 		local x, y, w, h = self:placebox()
 		if x then
@@ -1446,7 +1465,8 @@ function editor:mouse_move_entity()
 end
 
 function editor:mousemoved(x,y,dx,dy)
-	if not editing or self.prompt then return end
+	if self.settings then self:settingsdrag(x, y) end
+	if not editing or self:modal() then return end
 
 	self.mouse.old_pos.x = self.mouse.x
 	self.mouse.old_pos.y = self.mouse.y
@@ -1473,3 +1493,10 @@ end
 
 
 require "editor/saveprompt"
+require "editor/mapsettings"
+
+
+-- true while a form (save prompt, map settings) has the keys and mouse
+function editor:modal()
+	return self.prompt ~= nil or self.settings ~= nil
+end

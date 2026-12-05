@@ -35,6 +35,7 @@ Preserve this structure unless asked for a broader refactor.
 - If you change entity properties, constructors or `add` signatures, update `src/mapio.lua` and the affected maps in `src/maps/`. Existing maps must still load.
 - Maps are executable Lua. Treat only the built-in ones as trusted.
 - A map started from *New Map* is named `mapio.newmap` and built from `mapio.blank`, not a file; F3 asks for a name (`src/editor/saveprompt.lua`).
+- F2 opens the map settings form (`src/editor/mapsettings.lua`). A map sets `world.mapdescription` (shown on the act splash), `world:setbackground(name)` after `world:settheme`, then `world:setcolour(slot, "#rrggbb")` for each theme colour it overrides (`world.colourslots`).
 - The editor saves to the LÖVE save directory (`~/.local/share/love/boxclip/maps/` on Linux). A saved map there can shadow the built-in map of the same name.
 - `copy_maps.sh` overwrites built-in maps with saved ones. Run it only when asked.
 

@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 15
 world.mapambient = 0
 world.maptitle = "Icicle enemy test"
+world.mapdescription = "Debug: icicles that fall when you pass under them."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(-40,-4760,1040,960,true,false,false,0,0,false,0,1)
 platforms:add(1820,-3500,320,40,true,false,false,0,0,false,0,1)
 platforms:add(-900,-3530,2730,70,true,false,false,0,0,false,0,1)

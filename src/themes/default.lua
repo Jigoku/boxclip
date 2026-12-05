@@ -24,3 +24,10 @@ crate_b = 255/255
 groundLevel_scroll = 0
 groundLevel_scrollspeed = 100
 groundLevel_tile = water
+sky_r = 0.3
+sky_g = 0.7
+sky_b = 1
+-- the background's front layers; a theme without one uses its platform top
+accent_r = nil
+accent_g = nil
+accent_b = nil

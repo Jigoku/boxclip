@@ -75,6 +75,10 @@ function love.keypressed(key)
 		--the save prompt takes every key while it is open
 		editor:promptkey(key)
 		return
+	elseif mode == "editing" and editor.settings then
+		--so does the map settings form
+		editor:settingskey(key)
+		return
 	else
 		if key == binds.console then
 			console:toggle()

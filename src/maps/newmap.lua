@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = "A dry, dusty canyon."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("dust")
+world:setbackground("desert")
 platforms:add(-1890,-2840,500,80,false,false,false,0,0,false,0,1)
 platforms:add(-1970,-2570,670,130,true,false,false,0,0,false,0,1)
 platforms:add(-900,-2160,170,150,true,false,false,0,0,false,0,6)

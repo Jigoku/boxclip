@@ -767,3 +767,117 @@ T.job("falling platforms", {
 		love.filesystem.remove("maps/test_fall.lua")
 	end,
 })
+
+
+-- the map settings form (F2): fields change the map at once, Esc or Cancel
+-- puts back what it had, Save keeps it, and the map file keeps it too
+T.job("map settings", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local function count()
+			local n = 0
+			for _, list in pairs(world.entities) do n = n + #list end
+			return n
+		end
+		local function focus(id)
+			for i, f in ipairs(editor.settingsfields) do
+				if f.id == id then editor.settings.focus = i end
+			end
+		end
+		local function click(r)
+			local x, y = r.x + r.w / 2, r.y + r.h / 2
+			editor:mousepressed(x, y, 1)
+			editor:mousereleased(x, y, 1)
+		end
+		local before = {
+			title = world.maptitle, description = world.mapdescription, theme = world.theme,
+			background = world.background, music = world.mapmusic, sky = { sky_r, sky_g, sky_b },
+		}
+
+		love.keypressed(editor.binds.mapsettings)
+		T.check(editor.settings, "F2 did not open the map settings")
+		if not editor.settings then return end
+		T.check(input.override ~= nil, "the player's actions are not held off")
+		T.check(love.keyboard.hasTextInput(), "text input is off, so typing does nothing")
+		local entities = count()
+
+		-- text: typed into the focused field, backspace, Tab to the next
+		love.keypressed("backspace")
+		love.textinput("!")
+		T.check(world.maptitle == before.title:sub(1, -2) .. "!", "title %q", world.maptitle)
+		love.keypressed("tab")
+		love.textinput("Héllo")
+		love.keypressed("backspace")
+		T.check(world.mapdescription == before.description .. "Héll", "description %q", world.mapdescription)
+
+		-- choices: arrows and clicks on the arrows step them, and show at once
+		love.keypressed("tab")
+		love.keypressed("right")
+		T.check(world.theme ~= before.theme, "theme did not change")
+		love.keypressed("down")
+		love.keypressed("right")
+		T.check(world.background ~= before.background and #world.parallax.layers > 0 or world.background == "none",
+			"background %s, %d layers", world.background, #world.parallax.layers)
+		local l = editor:settingslayout()
+		local m = l.rows.music
+		editor:mousepressed(m.x + m.w - 4, m.y + m.h / 2, 1)
+		editor:mousereleased(m.x + m.w - 4, m.y + m.h / 2, 1)
+		T.check(world.mapmusic == (before.music + 1) % (#sound.music + 1), "music %d after clicking >", world.mapmusic)
+
+		-- the grid: a drag sets the slot's colour (slot 1, the sky)
+		local g = l.grid
+		editor:mousepressed(g.x + 2, g.y + g.h / 2, 1)
+		editor:mousemoved(g.x + g.w * 2 / 3, g.y + g.h / 2, 1, 1)
+		editor:mousereleased(g.x + g.w * 2 / 3, g.y + g.h / 2, 1)
+		local r, gg, b = sky_r, sky_g, sky_b
+		T.check(world.colours.sky and b > r and b > gg, "the middle of the grid at 2/3 is not blue: %s", tostring(world.colours.sky))
+
+		-- the hex box: a whole colour applies, a partial one does not
+		focus("hex")
+		for _ = 1, 7 do love.keypressed("backspace") end
+		love.textinput("#12zz34")
+		T.check(editor.settings.hex == "#1234", "hex box %q", editor.settings.hex)
+		T.check(world.colours.sky ~= "#1234", "a partial colour was applied")
+		love.textinput("56")
+		T.check(world.colours.sky == "#123456" and math.abs(sky_r - 0x12 / 255) < 1e-6, "typed #123456: %s, sky_r %s",
+			tostring(world.colours.sky), sky_r)
+		T.check(count() == entities, "the form's clicks reached the world: %d entities, was %d", count(), entities)
+
+		-- Esc puts everything back
+		love.keypressed("escape")
+		T.check(not editor.settings and input.override == nil and not love.keyboard.hasTextInput(),
+			"Esc did not close the form cleanly")
+		T.check(world.maptitle == before.title and world.mapdescription == before.description, "text not put back")
+		T.check(world.theme == before.theme and world.background == before.background and world.mapmusic == before.music,
+			"theme %s, background %s, music %d not put back", world.theme, world.background, world.mapmusic)
+		T.check(next(world.colours) == nil and sky_r == before.sky[1] and sky_b == before.sky[3], "colours not put back")
+
+		-- Save (clicked) keeps them, without the click placing anything
+		love.keypressed(editor.binds.mapsettings)
+		world.mapdescription = ""
+		love.keypressed("tab")
+		love.textinput("A \"quoted\"\ndescription")
+		focus("colour")
+		love.keypressed("right")
+		focus("hex")
+		for _ = 1, 7 do love.keypressed("backspace") end
+		love.textinput("#abcdef")
+		editor:settingsstep("background", 1)
+		local background = world.background
+		click(editor:settingslayout().rows.save)
+		T.check(not editor.settings, "Save did not close the form")
+		T.check(count() == entities, "clicking Save placed something: %d entities, was %d", count(), entities)
+		T.check(world.colours.accent == "#abcdef", "accent %s", tostring(world.colours.accent))
+
+		-- and the map keeps them through save and reload
+		T.check(mapio:savemap("test_settings.lua"), "could not save")
+		world.map = "test_settings.lua"
+		world:init("editing")
+		T.check(world.mapdescription == "A \"quoted\"\ndescription", "description after reload %q", world.mapdescription)
+		T.check(world.background == background, "background after reload %s, want %s", world.background, background)
+		T.check(world.colours.accent == "#abcdef" and math.abs(accent_g - 0xcd / 255) < 1e-6,
+			"accent after reload %s", tostring(world.colours.accent))
+		love.filesystem.remove("maps/test_settings.lua")
+	end,
+})

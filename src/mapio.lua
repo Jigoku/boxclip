@@ -72,9 +72,17 @@ function mapio:savemap(map)
 	fh:write("world.mapmusic = ".. world.mapmusic .."\n")
 	fh:write("world.mapambient = "..world.mapambient.."\n")
 	fh:write("world.maptitle = ".. q(world.maptitle or "unnamed map") .."\n")
+	fh:write("world.mapdescription = ".. q(world.mapdescription or "") .."\n")
 	fh:write("world.nextmap = ".. q(world.nextmap or "title") .."\n")
 	fh:write("world.deadzone = ".. world.deadzone .."\n")
 	fh:write("world:settheme("..q(world.theme)..")\n")
+	fh:write("world:setbackground("..q(world.background or "mountains")..")\n")
+	--the map's own colours, after the theme's, in slot order
+	for _, slot in ipairs(world.colourslots) do
+		if world.colours[slot.key] then
+			fh:write("world:setcolour("..q(slot.key)..", "..q(world.colours[slot.key])..")\n")
+		end
+	end
 
 
 	--this is getting stupid, change how this is saved...
@@ -144,9 +152,11 @@ world.gravity = 2000
 world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = ""
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(-300,0,600,80,true,false,false,0,0,false,0,1,2)
 portals:add(-player.w/2,-player.h,"spawn")
 ]]

@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = "Debug: hundreds of gems and falling logs at once, for sound."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(-1380,-9550,1010,3090,true,false,false,0,0,false,0,1)
 platforms:add(-370,-6880,1630,420,true,false,false,0,0,false,0,1)
 platforms:add(2610,-6880,1980,420,true,false,false,0,0,false,0,1)

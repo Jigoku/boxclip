@@ -25,20 +25,116 @@ world.stack = {}
 world.door = nil
 
 
---setup parallaxed background scene
+--[[
+	parallaxed background scenes, front layer first, by name; a map picks
+	one with world.background ("none" for just the sky). Each layer is
+	tinted by tint(r, g, b) of the accent colour, or a fixed colour; drift
+	scrolls the back layer with time
+--]]
 world.parallax = {}
-world.parallax.layers = textures:load("data/images/backgrounds/mountains/")
-world.parallax.quads = {}
 world.parallax.enabled = true
+world.parallax.layers = {}
+world.parallax.quads = {}
+world.parallax.tints = {}
+world.backgrounds = {
+	{
+		name = "mountains",
+		path = "data/images/backgrounds/mountains/",
+		tints = {
+			function(r, g, b) return r, g, b end,     -- trees
+			function(r, g, b) return r, g, b end,
+			function(r, g, b) return r / 2, g / 2, b / 2 end,
+			{ 0.6, 0.6, 0.66 },                        -- mountain
+			{ 1, 1, 0.8 },                             -- mist
+		},
+		drift = true,
+	},
+	{
+		name = "desert",
+		path = "data/images/backgrounds/desert/",
+		-- already coloured, so the accent only lightly shades the front
+		tints = {
+			function(r, g, b) return 0.5 + r / 2, 0.5 + g / 2, 0.5 + b / 2 end,
+			function(r, g, b) return 0.7 + r * 0.3, 0.7 + g * 0.3, 0.7 + b * 0.3 end,
+		},
+	},
+	{ name = "none" },
+}
+world.backgroundcache = {}
 
-for _, img in ipairs(world.parallax.layers) do
-	img:setWrap("repeat", "clamp")
-	--img:setWrap("repeat", "clampzero")
-	table.insert(
-		world.parallax.quads,
-		love.graphics.newQuad( 0,0, love.graphics.getWidth(),img:getHeight(), img:getDimensions())
-	)
+
+function world:getbackground(name)
+	for _, bg in ipairs(self.backgrounds) do
+		if bg.name == name then return bg end
+	end
 end
+
+
+-- show background name ("mountains", "desert" or "none"); layers load the
+-- first time a background is used
+function world:setbackground(name)
+	local bg = self:getbackground(name)
+	if not bg then
+		console:warn("world", "no background %s", tostring(name))
+		bg = self.backgrounds[1]
+	end
+	self.background = bg.name
+
+	if bg.path and not self.backgroundcache[bg.name] then
+		local layers = textures:load(bg.path)
+		for _, img in ipairs(layers) do img:setWrap("repeat", "clamp") end
+		self.backgroundcache[bg.name] = layers
+	end
+	self.parallax.layers = self.backgroundcache[bg.name] or {}
+	self.parallax.drift = bg.drift
+	self.parallax.tints = bg.tints or {}
+	self.parallax.quads = {}
+	for i, img in ipairs(self.parallax.layers) do
+		self.parallax.quads[i] = love.graphics.newQuad(0, 0, love.graphics.getWidth(), img:getHeight(), img:getDimensions())
+	end
+end
+
+
+--[[
+	the theme colours a map can set, each a set of globals: name_r, name_g,
+	name_b. A theme sets them; a map can override any after its theme with
+	world:setcolour (kept in world.colours, and saved by mapio)
+--]]
+world.colourslots = {
+	{ key = "sky", name = "Sky" },
+	{ key = "accent", name = "Background" },
+	{ key = "platform", name = "Platform" },
+	{ key = "platform_top", name = "Platform top" },
+	{ key = "platform_behind", name = "Platform behind" },
+	{ key = "platform_move", name = "Moving platform" },
+	{ key = "crate", name = "Crate" },
+}
+world.colours = {}
+
+
+function world:getcolour(key)
+	return _G[key .. "_r"], _G[key .. "_g"], _G[key .. "_b"]
+end
+
+
+-- override colour slot key with hex ("#rrggbb") for this map; hex nil
+-- drops the override and goes back to the theme's colour
+function world:setcolour(key, hex)
+	if hex == nil then
+		self.colours[key] = nil
+		self:settheme(self.theme)
+		return true
+	end
+	local r, g, b = ui.fromhex(hex)
+	if not r then
+		console:warn("world", "not a colour for %s: %s", tostring(key), tostring(hex))
+		return false
+	end
+	self.colours[key] = ui.tohex(r, g, b)
+	_G[key .. "_r"], _G[key .. "_g"], _G[key .. "_b"] = r, g, b
+	return true
+end
+
 
 function world:initsplash()
 	--loading/act overlay
@@ -84,6 +180,16 @@ function world:settheme(theme)
 		console:debug("world", "set theme %s", theme)
 	end
 
+	--the background follows the platform top, unless the theme sets it
+	if not accent_r then
+		accent_r, accent_g, accent_b = platform_top_r, platform_top_g, platform_top_b
+	end
+
+	--then the map's own colours
+	for key, hex in pairs(world.colours) do
+		_G[key .. "_r"], _G[key .. "_g"], _G[key .. "_b"] = ui.fromhex(hex)
+	end
+
 end
 
 
@@ -109,15 +215,20 @@ function world:setdefaults()
 	-- if it collides with gameworld, increase this value so it's below the furthest entity
 	world.deadzone = 2000
 
-	--default theme/pallete
+	--default theme/pallete, with no colours of the map's own
+	world.colours = {}
 	world:settheme("default")
+
+	--default parallax background
+	world:setbackground("mountains")
 
 	--default sound options
 	world.mapmusic = 0
 	world.mapambient = 0
 
-	--default map title
+	--default map title, and a line or two about it for the act splash
 	world.maptitle = "unnamed map"
+	world.mapdescription = ""
 
 	--default map to load on finish
 	--either mapname.lua or title
@@ -179,28 +290,21 @@ end
 
 function world:drawparallax()
 
-	if not world.parallax.enabled then return false end
-
-	local colours = {
-		--front to back
-		--trees
-		{platform_top_r, platform_top_g, platform_top_b, 1.0},
-		{platform_top_r, platform_top_g, platform_top_b, 1.0},
-		{platform_top_r/2, platform_top_g/2, platform_top_b/2, 1.0},
-		 --mountain
-		{0.6,0.6,0.66},
-		--mist
-		{1,1,0.8},
-
-
-	}
+	if not world.parallax.enabled then
+		love.graphics.setBackgroundColor(sky_r, sky_g, sky_b)
+		return false
+	end
 
 	-- sky colour
-	local skycolour = {0.3,0.7,1}
-	love.graphics.setBackgroundColor(skycolour)
+	love.graphics.setBackgroundColor(sky_r, sky_g, sky_b)
 
 	for i, img in ripairs(world.parallax.layers) do
-		love.graphics.setColor(colours[i])
+		local tint = world.parallax.tints[i] or { 1, 1, 1 }
+		if type(tint) == "function" then
+			love.graphics.setColor(tint(accent_r, accent_g, accent_b))
+		else
+			love.graphics.setColor(tint)
+		end
 		-- The background is drawn outside the camera transform.  Its quad remains
 		-- screen-sized, while the viewport offset is updated from camera movement.
 		love.graphics.draw(
@@ -297,6 +401,14 @@ function world:drawsplash()
 		love.graphics.setFont(fonts.huge)
 		love.graphics.setColor(1,1,1,world.splash.opacity)
 		love.graphics.print(world.maptitle, love.graphics.getWidth()-fonts.huge:getWidth(world.maptitle)-100, world.splash.text_y+love.graphics.getHeight()/2+world.splash.box_h/2)
+
+		--the map's description, below the box
+		if world.mapdescription and world.mapdescription ~= "" then
+			local w = math.min(640, love.graphics.getWidth() - 200)
+			love.graphics.setFont(fonts.menu)
+			love.graphics.setColor(1,1,1,world.splash.opacity*0.85)
+			love.graphics.printf(world.mapdescription, love.graphics.getWidth()-100-w, world.splash.box_y+love.graphics.getHeight()/2+world.splash.box_h+16, w, "right")
+		end
 		love.graphics.setFont(fonts.default)
 end
 
@@ -580,7 +692,7 @@ function world:update(dt)
 				local depth = i / 2
 				local scroll_x = camera.x / 5 / depth
 				local scroll_y = camera.y / 5 / (i * 2) + img:getHeight() / 4
-				if i == #world.parallax.layers then
+				if i == #world.parallax.layers and world.parallax.drift then
 					scroll_x = scroll_x + world.time * 20
 				end
 
@@ -655,7 +767,7 @@ end
 
 
 -- the map settings a map file sets (see mapio:savemap)
-world.mapsettings = { "gravity", "mapmusic", "mapambient", "maptitle", "nextmap", "deadzone", "theme" }
+world.mapsettings = { "gravity", "mapmusic", "mapambient", "maptitle", "mapdescription", "nextmap", "deadzone", "theme", "colours", "background" }
 
 
 -- go through a doorway: to its target map, or back to a map already
@@ -740,6 +852,7 @@ function world:leavedoor(i)
 	self.map = left.map
 	for _, k in ipairs(self.mapsettings) do self[k] = left.settings[k] end
 	self:settheme(self.theme)
+	self:setbackground(self.background)
 	self.entities = left.entities
 	self.state = left.state
 	collision:rebuild()

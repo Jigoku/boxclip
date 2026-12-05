@@ -272,6 +272,39 @@ scene("editor_save", {
 	finish = function() editor:closesave() end,
 })
 
+-- the map settings form, focus on the description, a colour of the map's own
+scene("editor_settings", {
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "editing")
+		editor.paused = true
+		editor:opensettings()
+		editor:settingsstep("colour", 1)
+		world:setcolour("accent", "#d96b2b")
+		editor:settingsslot(2)
+		editor.settings.focus = 2
+	end,
+	finish = function() editor:closesettings() end,
+})
+
+-- the act splash, with the map's description; and the desert background
+scene("game_splash", {
+	frames = 30,
+	setup = function()
+		titlescreen()
+		T.loadmap("newmap.lua", "game")
+		world:initsplash()
+		transitions.active, transitions.state_fadein, transitions.fade = false, false, 0
+	end,
+})
+
+scene("game_desert", {
+	setup = function()
+		titlescreen()
+		T.loadmap("newmap.lua", "game")
+	end,
+})
+
 scene("editor_help", {
 	setup = function()
 		titlescreen()

@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 14
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = "Learn to run, jump, slide and collect."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(6700,-4000,2490,240,true,false,false,0,0,false,0,1)
 platforms:add(6560,-5380,210,1620,true,false,false,0,0,false,0,1)
 platforms:add(11000,-3570,880,70,true,false,false,0,0,false,0,1)

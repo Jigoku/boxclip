@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 14
 world.mapambient = 0
 world.maptitle = "Mystic Forest - Act 4"
+world.mapdescription = "Deep in the forest the paths start to twist."
 world.nextmap = "2_act2.lua"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(-1000,-8380,560,540,false,false,false,0,0,false,0,14)
 platforms:add(-1010,-8400,570,50,false,false,false,0,0,false,0,11)
 platforms:add(7000,-6920,500,180,false,false,false,0,0,false,0,13)

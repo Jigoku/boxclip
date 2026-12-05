@@ -260,3 +260,113 @@ function ui.backdrop(alpha)
 	ui.color(ui.theme.colors.backdrop, alpha)
 	love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
 end
+
+
+--[[
+	form widgets: a text field, a choice with arrows either side, a button
+	and a colour grid. focused = true draws the keyboard focus. Callers hit
+	test the same x, y, w, h they draw at.
+--]]
+
+-- a focus ring around a form widget
+local function focusring(x, y, w, h, alpha)
+	ui.color(ui.theme.colors.cursor, alpha)
+	love.graphics.setLineWidth(2)
+	love.graphics.rectangle("line", x - 1, y - 1, w + 2, h + 2, ui.theme.radius.chip + 1, ui.theme.radius.chip + 1)
+	love.graphics.setLineWidth(1)
+end
+
+
+-- a one line text box; the caret blinks at the end while focused, and
+-- the start scrolls out of view when the text is wider than the box
+function ui.field(x, y, w, h, text, focused, placeholder, alpha)
+	local c, f = ui.theme.colors, ui.theme.fonts.body
+	local r = ui.theme.radius.chip
+	ui.color(c.rowhover, alpha)
+	love.graphics.rectangle("fill", x, y, w, h, r, r)
+	if focused then focusring(x, y, w, h, alpha) end
+
+	love.graphics.setFont(f)
+	local ty = y + math.floor((h - f:getHeight()) / 2)
+	local inner = w - 20
+	local tw = f:getWidth(text)
+	love.graphics.setScissor(x + 6, y, w - 12, h)
+	if text == "" and placeholder and not focused then
+		ui.color(c.textfaint, alpha)
+		love.graphics.print(placeholder, x + 10, ty)
+	else
+		local tx = x + 10 - math.max(0, tw - inner)
+		ui.color(c.text, alpha)
+		love.graphics.print(text, tx, ty)
+		if focused and love.timer.getTime() % 1 < 0.6 then
+			ui.color(c.cursor, alpha)
+			love.graphics.rectangle("fill", tx + tw + 1, ty + 1, 2, f:getHeight() - 2)
+		end
+	end
+	love.graphics.setScissor()
+end
+
+
+-- the arrows of a stepper: the left and right squares, h wide each
+function ui.stepperarrows(x, y, w, h)
+	return x, x + w - h
+end
+
+
+-- a value chosen with arrows either side, eg; "< sunny >"
+function ui.stepper(x, y, w, h, text, focused, alpha)
+	local c, f = ui.theme.colors, ui.theme.fonts.body
+	local r = ui.theme.radius.chip
+	ui.color(c.rowhover, alpha)
+	love.graphics.rectangle("fill", x, y, w, h, r, r)
+	if focused then focusring(x, y, w, h, alpha) end
+
+	local lx, rx = ui.stepperarrows(x, y, w, h)
+	local cy, s = y + h / 2, 5
+	ui.color(focused and c.cursor or c.value, alpha)
+	love.graphics.polygon("fill", lx + h / 2 + s / 2, cy - s, lx + h / 2 + s / 2, cy + s, lx + h / 2 - s, cy)
+	love.graphics.polygon("fill", rx + h / 2 - s / 2, cy - s, rx + h / 2 - s / 2, cy + s, rx + h / 2 + s, cy)
+
+	love.graphics.setFont(f)
+	ui.color(c.text, alpha)
+	love.graphics.printf(text, x + h, y + math.floor((h - f:getHeight()) / 2), w - h * 2, "center")
+end
+
+
+-- a button; primary = true fills it in the accent hue
+function ui.button(x, y, w, h, text, focused, primary, alpha)
+	local c, f = ui.theme.colors, ui.theme.fonts.body
+	local r = ui.theme.radius.chip
+	ui.color(primary and c.cursor or c.rowhover, alpha)
+	love.graphics.rectangle("fill", x, y, w, h, r, r)
+	if focused then focusring(x, y, w, h, alpha) end
+	love.graphics.setFont(f)
+	ui.color(primary and c.textactive or c.text, alpha)
+	love.graphics.printf(text, x, y + math.floor((h - f:getHeight()) / 2), w, "center")
+end
+
+
+--[[
+	a grid of colour: image stretched over x, y, w, h, with a crosshair at
+	u, v (0 - 1 across and down), drawn dark or light to show on the colour
+--]]
+function ui.colourgrid(image, x, y, w, h, u, v, alpha)
+	local c = ui.theme.colors
+	love.graphics.setColor(1, 1, 1, (alpha or 1) * ui.alpha)
+	love.graphics.draw(image, x, y, 0, w / image:getWidth(), h / image:getHeight())
+	ui.color(c.border, alpha)
+	love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1)
+
+	local cx, cy = math.floor(x + u * w) + 0.5, math.floor(y + v * h) + 0.5
+	love.graphics.setScissor(x, y, w, h)
+	for _, ring in ipairs({ { 0, 0, 0, 0.7, 3 }, { 1, 1, 1, 1, 1 } }) do
+		love.graphics.setColor(ring[1], ring[2], ring[3], ring[4] * (alpha or 1) * ui.alpha)
+		love.graphics.setLineWidth(ring[5])
+		love.graphics.line(cx - 9, cy, cx - 3, cy)
+		love.graphics.line(cx + 3, cy, cx + 9, cy)
+		love.graphics.line(cx, cy - 9, cx, cy - 3)
+		love.graphics.line(cx, cy + 3, cx, cy + 9)
+	end
+	love.graphics.setLineWidth(1)
+	love.graphics.setScissor()
+end

@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 15
 world.mapambient = 0
 world.maptitle = "Swamp - Act 3"
+world.mapdescription = "A glowing swamp at night. Mind where you land."
 world.nextmap = "2_act1.lua"
 world.deadzone = 2000
 world:settheme("neon")
+world:setbackground("mountains")
 platforms:add(3490,-2680,1560,1020,true,false,false,0,0,false,0,1)
 platforms:add(2110,-1340,230,300,false,false,false,0,0,false,0,13)
 platforms:add(1560,-1340,270,300,false,false,false,0,0,false,0,13)

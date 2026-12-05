@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 14
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = "Debug: crushers."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("mist")
+world:setbackground("mountains")
 platforms:add(-350,-560,1770,280,true,false,false,0,0,false,0,1)
 platforms:add(-670,-1310,350,1030,true,false,false,0,0,false,0,1)
 platforms:add(1390,-1310,350,1030,true,false,false,0,0,false,0,1)

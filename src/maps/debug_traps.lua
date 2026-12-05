@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "unnamed map"
+world.mapdescription = "Debug: logs, bridges and bricks."
 world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("autumn")
+world:setbackground("mountains")
 platforms:add(490,-1790,760,240,true,false,false,0,0,false,0,1)
 platforms:add(-320,-2030,830,480,true,false,false,0,0,false,0,1)
 platforms:add(1230,-2030,590,60,true,false,false,0,0,false,0,1)

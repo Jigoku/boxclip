@@ -2,9 +2,11 @@ world.gravity = 2000
 world.mapmusic = 12
 world.mapambient = 4
 world.maptitle = "Sunny Hill - Act 1"
+world.mapdescription = "Rolling green hills to warm up on. Grab the coins and run for the goal."
 world.nextmap = "1_act2.lua"
 world.deadzone = 2000
 world:settheme("sunny")
+world:setbackground("mountains")
 platforms:add(5740,-3200,710,900,false,false,false,0,0,false,0,20)
 platforms:add(5920,-2520,100,30,false,true,false,-100,100,false,0,1)
 platforms:add(50,-3080,560,20,true,false,false,0,0,false,0,1)
