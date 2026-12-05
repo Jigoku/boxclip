@@ -646,6 +646,12 @@ function editor:mousepressed(x,y,button)
 	end
 	if not editing then return end
 
+	-- a press on the toolbar is its own (it does nothing), and so is the release
+	if self:overtoolbar(x, y) then
+		self.toolbarpress = true
+		return
+	end
+
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.pressed.x = self:snap(world_x)
 	self.mouse.pressed.y = self:snap(world_y)
@@ -660,6 +666,10 @@ function editor:mousereleased(x,y,button)
 	if self.settings then self:settingsreleased() end
 	if self.modalpress or self:modal() then
 		self.modalpress = nil
+		return
+	end
+	if self.toolbarpress then
+		self.toolbarpress = nil
 		return
 	end
 	if not editing then return end
@@ -922,7 +932,7 @@ function editor:draw()
 			--notify keybind for camera reset when
 			--no entities are in view
 			ui.toast({ "Nothing in view:", { key = self.binds.respawn:upper() }, "resets the camera" },
-				love.graphics.getWidth() / 2, love.graphics.getHeight() - 70, 1, ui.theme.fonts.body)
+				love.graphics.getWidth() / 2, love.graphics.getHeight() - 70 - self.toolbarh, 1, ui.theme.fonts.body)
 		end
 
 		self:drawentpanel()
@@ -932,6 +942,7 @@ function editor:draw()
 
 	if self.showmmap then self:drawmmap() end
 	self:drawstatus()
+	self:drawtoolbar()
 
 	-- selected entity's info, next to the cursor and above the panels
 	if editing then
@@ -1295,7 +1306,7 @@ function editor:drawmmap()
 
 	local pad, margin = 6, 12
 	local x = love.graphics.getWidth() - margin - self.mmapw - pad * 2
-	local y = love.graphics.getHeight() - margin - self.mmaph - pad * 2
+	local y = love.graphics.getHeight() - margin - self.mmaph - pad * 2 - (editing and self.toolbarh or 0)
 	ui.panel(x, y, self.mmapw + pad * 2, self.mmaph + pad * 2, { compact = true, solid = true, accent = false })
 	love.graphics.setColor(1, 1, 1, 1)
 	love.graphics.draw(self.mmapcanvas, x + pad, y + pad)
@@ -1355,6 +1366,7 @@ end
 require "editor/saveprompt"
 require "editor/mapsettings"
 require "editor/browser"
+require "editor/toolbar"
 
 
 -- true while a window (save prompt, map settings, entity browser, help)

@@ -49,7 +49,7 @@ Existing style (lowercase names, colon methods, global tables, existing indentat
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor, palette enemies, save and reload, broken maps | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, a new entity type from registration alone | `src/editor/` |
+| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone | `src/editor/` |
 | `editor_bounds` | selection areas stay fixed while entities animate | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
