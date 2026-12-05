@@ -129,7 +129,7 @@ function player:draw()
 	end
 
 
-	if editing or debug then
+	if debug then
 		self:drawdebug()
 	end
 
