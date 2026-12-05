@@ -75,6 +75,21 @@ function collision:overlaps(entity, other, x, y)
 		and other.y < entity_y + entity.h
 end
 
+-- like overlaps at newX/newY, but vertically over the whole path from y
+-- to newY, so a fast fall can't pass through something thinner than one
+-- frame's movement (the side tests, eg; collision:top, already compare the
+-- old and new positions)
+function collision:swept(entity, other)
+	local x = entity.newX or entity.x
+	local y1, y2 = entity.y, entity.newY or entity.y
+	if y2 < y1 then y1, y2 = y2, y1 end
+	world.collision = world.collision + 1
+	return x < other.x + other.w
+		and other.x < x + entity.w
+		and y1 < other.y + other.h
+		and other.y < y2 + entity.h
+end
+
 function collision:check(x1,y1,w1,h1, x2,y2,w2,h2)
 	world.collision = world.collision + 1
 	return x1 < x2+w2 and

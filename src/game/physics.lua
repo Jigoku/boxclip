@@ -22,6 +22,9 @@ physics = {}
 -- (it was 1 *dt, which varies with the frame time)
 physics.gap = 0.0001
 
+-- fastest fall, in px/s (about the speed after a 1000px drop)
+physics.maxfall = 2000
+
 function physics:applyVelocity(object, dt)
 	--allow extra movement whilst jumping
 	local multiplier = 1.3
@@ -82,7 +85,7 @@ function physics:applyGravity(object, dt)
 		object.yvel = 0
 		object.newY = object.y
 	else
-		object.yvel = object.yvel - (world.gravity *dt)
+		object.yvel = math.max(-self.maxfall, object.yvel - (world.gravity *dt))
 		object.newY = object.y - (object.yvel *dt)
 	end
 end
@@ -201,7 +204,7 @@ end
 
 function physics:crates(object,dt)
 	for i, crate in ipairs(world.entities.crate) do
-		if not crate.destroyed and collision:overlaps(object, crate, object.newX, object.newY) then
+		if not crate.destroyed and collision:swept(object, crate) then
 			object.candrop = false
 			object.carried = false
 
@@ -311,7 +314,7 @@ end
 
 function physics:platforms(object, dt)
 	for i, platform in ipairs(world.entities.platform) do
-		if collision:overlaps(object, platform, object.newX, object.newY) then
+		if collision:swept(object, platform) then
 
 			-- if anything collides, check which sides did
 			-- adjust position/velocity if neccesary
@@ -441,7 +444,7 @@ end
 function physics:traps(object, dt)
 	for i, trap in ipairs(world.entities.trap) do
 		if trap.active then
-			if collision:overlaps(object, trap, object.newX, object.newY) then
+			if collision:swept(object, trap) then
 				if trap.type == "log" or trap.type == "bridge" then
 					if collision:top(object,trap) and object.yvel < 0 then
 						object.newY = trap.y - object.h -1 *dt
