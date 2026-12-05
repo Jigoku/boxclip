@@ -367,12 +367,17 @@ function title:drawdoor()
 end
 
 
--- rows while entering: the selected one's name fades as the door appears
+-- how much of the menu shows while entering: fading as the door appears,
+-- leaving the player, the selected row's platform and the door in the well
+function title:enteringalpha()
+	return self.entering and 1 - math.min(1, self.entering.t / self.doorfade) or 1
+end
+
+
+-- rows while entering: all of them fade as the door appears (the selected
+-- one's platform is the cursor, which stays)
 function title.drawentering(item, x, y, w, h, active, hovered, alpha)
-	if active then
-		alpha = (alpha or 1) * (1 - math.min(1, title.entering.t / title.doorfade))
-	end
-	ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
+	ui.list.drawitem(item, x, y, w, h, active, hovered, (alpha or 1) * title:enteringalpha())
 end
 
 
@@ -422,7 +427,7 @@ function title:drawheader(x, y)
 	-- map's door appears, title:enter)
 	local a = self.wellarea
 	local room = self:playerroom()
-	local alpha = self.entering and 1 - math.min(1, self.entering.t / self.doorfade) or 1
+	local alpha = self:enteringalpha()
 	label(self.activemenu, a.x + 22, math.floor(a.y + (room - label(self.activemenu)) / 2), alpha)
 end
 
@@ -669,7 +674,7 @@ function title:draw()
 	self:drawheader(panel.x, panel.y)
 	if self.contentarea then self.activemenu.content(self.contentarea) end
 	self.menu:draw(self.entering and self.drawentering)
-	self.menu:drawscrollbar()
+	self.menu:drawscrollbar(self:enteringalpha())
 	self:drawdoor()
 	self:drawplayer()
 	ui.chips(self.hints, panel.x + 22, panel.y + panel.h - 42, panel.w - 40)
