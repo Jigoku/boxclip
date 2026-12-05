@@ -38,6 +38,17 @@
 local traceback = debug.traceback
 local concat = table.concat
 
+
+-- an error outside a job (in the test files themselves, love.load or the
+-- game loop) prints and fails the run, instead of leaving LOVE's error
+-- screen open until run.sh times out; set first, to catch errors below
+function love.errorhandler(msg)
+	print("[test] FAIL error: " .. tostring(msg))
+	print(traceback())
+	io.stdout:flush()
+	return function() return 1 end
+end
+
 -- run frames as fast as possible instead of at the display refresh rate
 love.window.setVSync(0)
 
@@ -126,25 +137,28 @@ end
 function love.focus() end
 
 
--- simulated keyboard: keys held here read as down to the game
+-- simulated keyboard: keys held here read as down to the game, and no
+-- others, so keys held on the real keyboard can't change results
 local held = {}
-local isdown = love.keyboard.isDown
 love.keyboard.isDown = function(...)
 	for _, k in ipairs({...}) do
 		if held[k] then return true end
 	end
-	return isdown(...)
+	return false
 end
 function T.hold(key) held[key] = true end
 function T.releaseall() held = {} end
 
+-- the real mouse buttons read as up (tests stand in for them themselves)
+love.mouse.isDown = function() return false end
 
--- an error outside a job (eg; in love.load) fails the run instead of
--- leaving LOVE's error screen open until run.sh times out
-function love.errorhandler(msg)
-	print("[test] FAIL error: " .. tostring(msg))
-	print(traceback())
-	return function() return 1 end
+-- the real keyboard's and gamepads' events go nowhere (tests call the
+-- handlers, eg; love.keypressed, themselves); a gamepad plugged in isn't
+-- used either (on the first update, as love.load finds them)
+for _, name in ipairs({ "keypressed", "keyreleased", "textinput", "textedited",
+	"gamepadpressed", "gamepadreleased", "gamepadaxis", "joystickpressed",
+	"joystickreleased", "joystickaxis", "joystickhat", "joystickadded", "joystickremoved" }) do
+	love.handlers[name] = function() end
 end
 
 
@@ -179,6 +193,7 @@ function love.update(dt)
 		-- ignore the real mouse: tests call the mouse handlers themselves,
 		-- and a pointer moving over the window must not change results
 		love.mousemoved, love.mousepressed, love.mousereleased, love.wheelmoved = nil, nil, nil, nil
+		joystick.pads, joystick.active = {}, false
 		nextjob()
 	elseif job and job.done then
 		nextjob()
