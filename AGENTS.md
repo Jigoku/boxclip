@@ -61,7 +61,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `holes`: holes cut the platforms under them and move with them, are placed by dragging in the editor, survive save and reload, and leave collisions alone.
 - `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel.
-- `debris`: a broken crate's pieces land on platforms and crates at any frame rate, settle and fade out; a new map has none.
+- `debris`: a broken crate's pieces land on platforms and crates at any frame rate, settle and fade out; a new map has none; crates vary in colour by where they are.
 - `weather`: snow, rain and wisps keep their particles in view and spread out at any frame rate as the camera moves, rain splashes on platforms; none on other themes or in the editor; the weather is set in map settings and kept on save and reload; stars come out in a dark sky (`world:starlight`).
 - `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 

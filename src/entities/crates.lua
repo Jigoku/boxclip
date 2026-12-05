@@ -40,6 +40,30 @@ end
 
 
 
+-- a slight variation in colour for a crate at x, y: a little lighter or
+-- darker, and a touch warmer or cooler; the same every time the map loads
+function crates:variation(x, y)
+	local function hash(a, b)
+		local h = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
+		return h - math.floor(h)
+	end
+	local light = 0.76 + 0.32 * hash(x, y)
+	local warm = (hash(y + 17.1, x - 3.7) - 0.5) * 0.18
+	return light * (1 + warm), light, light * (1 - warm)
+end
+
+
+-- the crate's colour: the theme's, varied by where it is (worked out
+-- again only when it moves, in the editor)
+function crates:colour(crate)
+	if crate.tintx ~= crate.x or crate.tinty ~= crate.y then
+		crate.tintx, crate.tinty = crate.x, crate.y
+		crate.tint_r, crate.tint_g, crate.tint_b = self:variation(crate.x, crate.y)
+	end
+	return crate_r * crate.tint_r, crate_g * crate.tint_g, crate_b * crate.tint_b
+end
+
+
 function crates:draw()
 	local count = 0
 
@@ -48,7 +72,8 @@ function crates:draw()
 		if world:inview(crate) and not crate.destroyed then
 			count = count + 1
 
-			love.graphics.setColor(crate_r,crate_g,crate_b,1)
+			local r, g, b = self:colour(crate)
+			love.graphics.setColor(r, g, b, 1)
 			love.graphics.draw(crate.texture,crate.x, crate.y, 0, 1, 1)
 
 			if editing or debug then
@@ -96,6 +121,7 @@ function crates:shatter(crate)
 		cells[i], cells[j] = cells[j], cells[i]
 	end
 	local cx, cy = crate.x + crate.w / 2, crate.y + crate.h / 2
+	local r, g, b = self:colour(crate)
 	for k = 1, math.min(self.debrispieces, #cells) do
 		local col, row = cells[k] % n, math.floor(cells[k] / n)
 		local w = (col < n - 1 and love.math.random() < 0.4) and cw * 2 or cw
@@ -112,6 +138,8 @@ function crates:shatter(crate)
 			yvel = -280 - love.math.random() * 260 + (y - cy) * 2,
 			angle = love.math.random() * math.pi * 2,
 			spin = (love.math.random() - 0.5) * 18,
+			-- the crate's colour, each piece a little darker or not
+			r = r, g = g, b = b,
 			shade = 0.75 + love.math.random() * 0.25,
 			time = 0,
 			resting = nil,
@@ -193,7 +221,7 @@ end
 function crates:drawdebris()
 	for _, d in ipairs(self.debris) do
 		local alpha = math.min(1, (self.debrislife - d.time) / self.debrisfade)
-		love.graphics.setColor(crate_r * d.shade, crate_g * d.shade, crate_b * d.shade, alpha)
+		love.graphics.setColor(d.r * d.shade, d.g * d.shade, d.b * d.shade, alpha)
 		love.graphics.draw(d.texture, d.quad, d.x, d.y, d.angle, 1, 1, d.w / 2, d.h / 2)
 	end
 end

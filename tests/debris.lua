@@ -96,3 +96,33 @@ T.job("no debris in a new map", {
 		T.check(#crates.debris == 0, "%d pieces of debris carried into a new map", #crates.debris)
 	end,
 })
+
+
+-- crates vary a little in colour by where they are: the same spot gives
+-- the same colour, a move gives another, and the debris takes it
+T.job("crate colours vary by place", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		local seen, n = {}, 0
+		for i = 0, 11 do
+			crates:add(player.x + i * 50, player.y - 300, "gem")
+			local r, g, b = crates:colour(world.entities.crate[#world.entities.crate])
+			local key = ("%.3f %.3f %.3f"):format(r, g, b)
+			if not seen[key] then seen[key], n = true, n + 1 end
+		end
+		T.check(n >= 6, "12 crates in a row had only %d colours", n)
+
+		local crate = world.entities.crate[1]
+		local r1 = crates:colour(crate)
+		crates:add(crate.x, crate.y, "gem")
+		T.check(crates:colour(world.entities.crate[#world.entities.crate]) == r1,
+			"a crate in the same place got another colour")
+		crate.x = crate.x + 10
+		T.check(crates:colour(crate) ~= r1, "a moved crate kept its colour")
+
+		crates:shatter(crate)
+		local d = crates.debris[1]
+		T.check(d and d.r == crates:colour(crate), "the debris doesn't take its crate's colour")
+	end,
+})
