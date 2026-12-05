@@ -16,12 +16,27 @@
 textures = {}
 
 
+-- name a sorts before name b, comparing runs of digits as numbers
+function textures.naturalless(a, b)
+	local function key(s)
+		return (s:gsub("%d+", function(n) return ("%012d"):format(tonumber(n)) end))
+	end
+	return key(a) < key(b)
+end
+
+
 function textures:load(path)
 	--returns table of loaded images from 'path' directory
 	local t = {}
 	local supported = { ".png", ".bmp", ".jpg", ".tga" }
 
-	for _,file in ipairs(love.filesystem.getDirectoryItems(path)) do
+	-- in name order, numbers by value ("2" before "10"): maps refer to
+	-- textures by their place in the list, animations play in it, and the
+	-- filesystem's listing order is not guaranteed
+	local files = love.filesystem.getDirectoryItems(path)
+	table.sort(files, textures.naturalless)
+
+	for _,file in ipairs(files) do
 		for _,ext in ipairs(supported) do
 			if file:find(ext) then
 				table.insert(t,love.graphics.newImage(path..file))
