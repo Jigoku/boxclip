@@ -457,3 +457,36 @@ T.job("grid fade", {
 		camera.scale = scale
 	end,
 })
+
+
+-- Ctrl + wheel zooms by the same factor per notch, keeping the map point
+-- under the pointer still, within the zoom limits
+T.job("zoom", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local getpos = love.mouse.getPosition
+		love.mouse.getPosition = function() return 200, 150 end
+		camera.scale = 1
+		local wx, wy = camera:toWorldCoords(200, 150)
+		local px = player.x
+
+		editor:zoom(3)
+		T.check(math.abs(camera.scale - 1.1 ^ 3) < 1e-9, "3 notches in: zoom %s, want %s", camera.scale, 1.1 ^ 3)
+		local ax, ay = camera:toWorldCoords(200, 150)
+		T.check(math.abs(ax - wx) < 1e-6 and math.abs(ay - wy) < 1e-6,
+			"point under the pointer moved from %.1f,%.1f to %.1f,%.1f", wx, wy, ax, ay)
+		T.check(player.x ~= px, "the player (the camera's focus) did not move with the camera")
+
+		editor:zoom(-3)
+		T.check(math.abs(camera.scale - 1) < 1e-9, "3 notches back out: zoom %s, want 1", camera.scale)
+
+		editor:zoom(100)
+		T.check(camera.scale == editor.maxcamerascale, "zoom in past the limit: %s", camera.scale)
+		editor:zoom(-200)
+		T.check(camera.scale == editor.mincamerascale, "zoom out past the limit: %s", camera.scale)
+
+		love.mouse.getPosition = getpos
+		camera.scale = 1
+	end,
+})

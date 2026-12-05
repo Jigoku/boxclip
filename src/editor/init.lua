@@ -60,6 +60,7 @@ editor.floatspeed = 1000		--editing floatspeed
 editor.floatspeedboost = 2.0    --floatspeed multiplier
 editor.maxcamerascale = 6		--maximum zoom
 editor.mincamerascale = 0.1		--minimum zoom
+editor.zoomstep = 1.1			--zoom factor per mouse wheel notch
 editor.placing = false			--check if an entity is being placed
 editor.dragging = false			--move the selected entity while the mouse is held
 editor.entsizemin = 20			--minimum grid size per draggable entity
@@ -546,7 +547,7 @@ end
 function editor:wheelmoved(dx, dy)
     if love.keyboard.isDown(self.binds.camera) then
 		--camera zoom
-		camera.scale = math.max(self.mincamerascale,math.min(self.maxcamerascale,camera.scale + dy/25))
+		self:zoom(dy)
 
 	elseif love.keyboard.isDown(self.binds.texturesel) then
 		--change entity texture
@@ -560,6 +561,23 @@ function editor:wheelmoved(dx, dy)
 		self.entsel = math.max(1,math.min(#self.entities,self.entsel - dy))
 
 	end
+end
+
+
+-- zoom by zoomstep per wheel notch, keeping the map point under the mouse
+-- pointer still. The camera follows the player in the editor, so both move
+function editor:zoom(notches)
+	local mx, my = love.mouse.getPosition()
+	local before_x, before_y = camera:toWorldCoords(mx, my)
+	camera.scale = math.max(self.mincamerascale, math.min(self.maxcamerascale,
+		camera.scale * self.zoomstep ^ notches))
+	local after_x, after_y = camera:toWorldCoords(mx, my)
+
+	local dx, dy = before_x - after_x, before_y - after_y
+	camera.x, camera.y = camera.x + dx, camera.y + dy
+	player.x, player.y = player.x + dx, player.y + dy
+	player.newX, player.newY = player.x, player.y
+	self:syncentity(player)
 end
 
 
