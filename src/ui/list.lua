@@ -249,9 +249,13 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 		local onplatform = active and ui.world()
 		ui.slider(tx, ty, tw, (value - s.min) / (s.max - s.min), active and not onplatform, alpha)
 		love.graphics.setFont(f.body)
-		ui.color(active and not onplatform and c.textactive or c.value, alpha)
 		local label = s.format and s.format(value) or tostring(value)
-		love.graphics.printf(label, x, ty - f.body:getHeight() / 2, w - 22, "right")
+		if onplatform then
+			ui.shadowprint(label, x, ty - f.body:getHeight() / 2, c.text, alpha, w - 22, "right")
+		else
+			ui.color(active and c.textactive or c.value, alpha)
+			love.graphics.printf(label, x, ty - f.body:getHeight() / 2, w - 22, "right")
+		end
 	end
 end
 

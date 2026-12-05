@@ -216,6 +216,16 @@ function ui.slider(x, y, w, value, on, alpha)
 	local c = ui.theme.colors
 	local h = 6
 	value = math.max(0, math.min(1, value))
+	if ui.world() then
+		-- a dark well under the track, so it shows on a textured cursor
+		local pad = 10
+		love.graphics.setColor(0.05, 0.05, 0.06, 0.85 * (alpha or 1) * ui.alpha)
+		love.graphics.rectangle("fill", x - pad - 2, y - pad, w + pad * 2 + 4, pad * 2, pad, pad)
+		love.graphics.setColor(0, 0, 0, 0.6 * (alpha or 1) * ui.alpha)
+		love.graphics.setLineWidth(1.5)
+		love.graphics.rectangle("line", x - pad - 2, y - pad, w + pad * 2 + 4, pad * 2, pad, pad)
+		love.graphics.setLineWidth(1)
+	end
 	ui.color(on and c.hintactive or c.chip, on and 0.35 * (alpha or 1) or alpha)
 	love.graphics.rectangle("fill", x, y - h / 2, w, h, h / 2, h / 2)
 	ui.color(on and c.textactive or c.value, alpha)
