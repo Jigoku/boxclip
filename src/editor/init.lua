@@ -454,11 +454,7 @@ function editor:keypressed(key)
 		if key == self.binds.mapsettings then self:opensettings() end
 
 		if key == self.binds.musicprev then
-			if world.mapmusic == 0 then
-				world.mapmusic = #sound.music
-			else
-				world.mapmusic = world.mapmusic -1
-			end
+			world.mapmusic = sound:stepmusic(world.mapmusic, -1)
 
 			self:showmusicmenu()
 			sound:playbgm(world.mapmusic)
@@ -466,11 +462,7 @@ function editor:keypressed(key)
 		end
 
 		if key == self.binds.musicnext then
-			if world.mapmusic == #sound.music then
-				world.mapmusic = 0
-			else
-				world.mapmusic = world.mapmusic +1
-			end
+			world.mapmusic = sound:stepmusic(world.mapmusic, 1)
 
 			self:showmusicmenu()
 			sound:playbgm(world.mapmusic)
@@ -857,7 +849,7 @@ end
 
 function editor:drawmusicmenu()
 	if self.musicmenuopacity > 0 then
-		ui.toast("BGM track " .. (world.mapmusic or "0"), love.graphics.getWidth() / 2, 12, self.musicmenuopacity)
+		ui.toast("Music: " .. (world.mapmusic or "none"), love.graphics.getWidth() / 2, 12, self.musicmenuopacity)
 	end
 end
 

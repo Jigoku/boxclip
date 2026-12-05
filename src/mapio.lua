@@ -71,7 +71,9 @@ function mapio:savemap(map)
 	end
 
 	fh:write("world.gravity = ".. world.gravity .."\n")
-	fh:write("world.mapmusic = ".. world.mapmusic .."\n")
+	if world.mapmusic then
+		fh:write("world.mapmusic = ".. q(world.mapmusic) .."\n")
+	end
 	fh:write("world.mapambient = "..world.mapambient.."\n")
 	fh:write("world.maptitle = ".. q(world.maptitle or "unnamed map") .."\n")
 	fh:write("world.mapdescription = ".. q(world.mapdescription or "") .."\n")
@@ -108,7 +110,6 @@ mapio.newmap = "(new map)"
 -- a spawn on one platform
 mapio.blank = [[
 world.gravity = 2000
-world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "unnamed map"
 world.mapdescription = ""
@@ -132,6 +133,13 @@ function mapio:loadmap(mapname)
 
 	if chunk then
 		local ok, runerr = pcall(chunk)
+		if ok and type(world.mapmusic) ~= "string" then
+			-- none, or an old map's track number, which no longer names one
+			if world.mapmusic and world.mapmusic ~= 0 then
+				console:warn("map", "%s: music %s is a number, not a file: none played", mapname, tostring(world.mapmusic))
+			end
+			world.mapmusic = nil
+		end
 		if ok then
 			--one line summary, eg; "loaded 1_act1.lua (coin=12 enemy=34 ...)"
 			local counts = {}

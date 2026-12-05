@@ -76,29 +76,20 @@ sound.effects = {
 	["crush"] = love.audio.newSource("data/sounds/effect/crush.ogg", "static"),
 }
 
--- background music, by the number maps store in world.mapmusic; 0 is none
-sound.musicnames = {
-	"intense",
-	"busy",
-	"intro",
-	"riverside",
-	"exploration",
-	"rainbow",
-	"level_complete",
-	"fight",
-	"paradise",
-	"happy",
-	"grasslands",
-	"raspberry_jam",
-	"happysynth",
-	"galacticfunk",
-	"weaponchange",
-}
-
+-- background music: every .ogg in data/sounds/music, named by its path
+-- from data/ (eg; "sounds/music/happy.ogg"), as maps keep it in
+-- world.mapmusic (nil for none); sound.musiclist has the names in order
+sound.musicdir = "sounds/music/"
+sound.musiclist = {}
 sound.music = {}
-for i, name in ipairs(sound.musicnames) do
-	sound.music[i] = love.audio.newSource("data/sounds/music/" .. name .. ".ogg", "stream")
+for _, file in ipairs(love.filesystem.getDirectoryItems("data/" .. sound.musicdir)) do
+	if file:match("%.ogg$") then
+		local name = sound.musicdir .. file
+		table.insert(sound.musiclist, name)
+		sound.music[name] = love.audio.newSource("data/" .. name, "stream")
+	end
 end
+table.sort(sound.musiclist)
 
 sound.ambience = {
 	[0] = nil,
@@ -115,15 +106,30 @@ function sound:toggle()
 end
 
 
-function sound:playbgm(id)
-	self.bgm = self.music[id]
+-- play music by name (see sound.music), looping; nil stops it
+function sound:playbgm(name)
 	self:stoplooping(self.music)
+	self.bgm = name and self.music[name]
+	if name and not self.bgm then
+		console:warn("sound", "no music %s", tostring(name))
+	end
 
-	if id ~= 0 then
+	if self.bgm then
 		self.bgm:setLooping(true)
 		self.bgm:setVolume(0.5)
 		self.bgm:play()
 	end
+end
+
+
+-- the music d (-1 or 1) on from name in sound.musiclist, through none
+-- (nil) at either end
+function sound:stepmusic(name, d)
+	local list, n = self.musiclist, 0
+	for i, v in ipairs(list) do
+		if v == name then n = i end
+	end
+	return list[(n + d) % (#list + 1)]
 end
 
 
@@ -183,7 +189,7 @@ end
 
 
 function sound:stoplooping(type)
-	for _,t in ipairs(type) do
+	for _,t in pairs(type) do
 		t:stop()
 	end
 end

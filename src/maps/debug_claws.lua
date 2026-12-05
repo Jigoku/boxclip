@@ -1,5 +1,4 @@
 world.gravity = 2000
-world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "debug: claws"
 world.mapdescription = "Debug: get past claws in a corridor, over a wall, on two routes and over a pit."

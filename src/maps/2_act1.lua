@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 14
+world.mapmusic = "sounds/music/galacticfunk.ogg"
 world.mapambient = 0
 world.maptitle = "Mystic Forest - Act 4"
 world.mapdescription = "Deep in the forest the paths start to twist."

@@ -130,7 +130,7 @@ function title:init()
 	self.bgscrollspeed = 25
 
 	sound:playambient(0)
-	sound:playbgm(12)
+	sound:playbgm("sounds/music/raspberry_jam.ogg")
 	self.keystr = ""
 
 	--forget maps left through doorways

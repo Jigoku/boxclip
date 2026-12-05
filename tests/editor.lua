@@ -875,7 +875,8 @@ T.job("map settings", {
 		local m = l.rows.music
 		editor:mousepressed(m.x + m.w - 4, m.y + m.h / 2, 1)
 		editor:mousereleased(m.x + m.w - 4, m.y + m.h / 2, 1)
-		T.check(world.mapmusic == (before.music + 1) % (#sound.music + 1), "music %d after clicking >", world.mapmusic)
+		T.check(world.mapmusic == sound:stepmusic(before.music, 1) and editor:settingschoice("music") == world.mapmusic,
+			"music %s after clicking >", tostring(world.mapmusic))
 
 		-- the grid: a drag sets the slot's colour (slot 1, the sky)
 		local g = l.grid
@@ -902,7 +903,7 @@ T.job("map settings", {
 			"Esc did not close the form cleanly")
 		T.check(world.maptitle == before.title and world.mapdescription == before.description, "text not put back")
 		T.check(world.theme == before.theme and world.background == before.background and world.mapmusic == before.music,
-			"theme %s, background %s, music %d not put back", world.theme, world.background, world.mapmusic)
+			"theme %s, background %s, music %s not put back", world.theme, world.background, tostring(world.mapmusic))
 		T.check(next(world.colours) == nil and sky_r == before.sky[1] and sky_b == before.sky[3], "colours not put back")
 
 		-- Save (clicked) keeps them, without the click placing anything
@@ -917,6 +918,7 @@ T.job("map settings", {
 		love.textinput("#abcdef")
 		editor:settingsstep("background", 1)
 		local background = world.background
+		world.mapmusic = "sounds/music/happy.ogg"
 		click(editor:settingslayout().rows.save)
 		T.check(not editor.settings, "Save did not close the form")
 		T.check(count() == entities, "clicking Save placed something: %d entities, was %d", count(), entities)
@@ -928,6 +930,7 @@ T.job("map settings", {
 		world:init("editing")
 		T.check(world.mapdescription == "A \"quoted\"\ndescription", "description after reload %q", world.mapdescription)
 		T.check(world.background == background, "background after reload %s, want %s", world.background, background)
+		T.check(world.mapmusic == "sounds/music/happy.ogg", "music after reload %s", tostring(world.mapmusic))
 		T.check(world.colours.accent == "#abcdef" and math.abs(accent_g - 0xcd / 255) < 1e-6,
 			"accent after reload %s", tostring(world.colours.accent))
 		love.filesystem.remove("maps/test_settings.lua")

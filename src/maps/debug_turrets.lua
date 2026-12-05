@@ -1,5 +1,4 @@
 world.gravity = 2000
-world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "debug: turrets"
 world.mapdescription = "Debug: run past turrets on floors, ledges, walls and ceilings."
