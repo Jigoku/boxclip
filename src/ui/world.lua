@@ -81,7 +81,9 @@ end
 	a platform: the material's texture in colour (the material's tint, or
 	opts.tint), rounded, its left, right and bottom edges shaded as the
 	world's platforms are, the material's surface along the top, and a
-	drop shadow. opts: compact (smaller corners, shadow and edges),
+	drop shadow; a plain material fills it with its plain colour instead.
+	The material may scale the texture (texscale), size the shaded edges
+	(edges = {small, large}) and shade the top too (edgetop) opts: compact (smaller corners, shadow and edges),
 	tint, surface = false, shadow = false, alpha
 --]]
 function ui.platform(x, y, w, h, opts)
@@ -102,16 +104,28 @@ function ui.platform(x, y, w, h, opts)
 	love.graphics.setStencilTest()
 	love.graphics.stencil(function() love.graphics.rectangle("fill", x, y, w, h, r, r) end, "replace", 1)
 	love.graphics.setStencilTest("greater", 0)
-	tint(opts.tint or m.tint, 1, a)
-	love.graphics.draw(texture, tilequad(texture, w, h), x, y)
+	if m.plain and not opts.tint then
+		tint(m.plain, 1, a)
+		love.graphics.rectangle("fill", x, y, w, h)
+	else
+		local ts = m.texscale or 1
+		tint(opts.tint or m.tint, 1, a)
+		love.graphics.draw(texture, tilequad(texture, w / ts, h / ts), x, y, 0, ts, ts)
+	end
 
-	-- shaded edges (as platforms:drawshadow)
-	local edge = (w < 80 or h < 80) and 5 or 14
-	-- lighter on grey, so a light cursor stays light
-	love.graphics.setColor(0, 0, 0, (m.mono and 0.2 or 0.33) * a * ui.alpha)
-	love.graphics.rectangle("fill", x + w - edge, y, edge, h - edge)
-	love.graphics.rectangle("fill", x, y + h - edge, w, edge)
-	love.graphics.rectangle("fill", x, y, edge, h - edge)
+	-- shaded edges (as platforms:drawshadow); none if the material's are 0
+	local small = w < 80 or h < 80
+	local edge = m.edges and m.edges[small and 1 or 2] or (small and 5 or 14)
+	if edge > 0 then
+		-- lighter on grey, so a light cursor stays light
+		love.graphics.setColor(0, 0, 0, (m.mono and 0.2 or 0.33) * a * ui.alpha)
+		love.graphics.rectangle("fill", x + w - edge, y, edge, h - edge)
+		love.graphics.rectangle("fill", x, y + h - edge, w, edge)
+		love.graphics.rectangle("fill", x, y, edge, h - edge)
+		if m.edgetop then
+			love.graphics.rectangle("fill", x + edge, y, w - edge * 2, edge)
+		end
+	end
 
 	love.graphics.setStencilTest()
 
@@ -150,7 +164,8 @@ end
 --[[
 	a well: a hole in a platform panel to put content in. Dark, so text
 	reads on it, with the platform's texture on its top and left inner
-	walls (as holes:drawdepth shows a hole's depth)
+	walls (as holes:drawdepth shows a hole's depth); a plain material's
+	has no walls, just an outline
 --]]
 function ui.well(x, y, w, h, alpha)
 	local m = ui.theme.material
@@ -163,14 +178,27 @@ function ui.well(x, y, w, h, alpha)
 	love.graphics.setColor(0.05, 0.05, 0.07, 0.88 * a * ui.alpha)
 	love.graphics.rectangle("fill", x, y, w, h, r, r)
 
+	if m.plain then
+		love.graphics.setColor(0, 0, 0, 0.6 * a * ui.alpha)
+		love.graphics.setLineWidth(1)
+		love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, r, r)
+		love.graphics.pop()
+		return
+	end
+
 	-- the inner walls, inside the well's rounded box
 	local function wall(points, f)
 		love.graphics.setStencilTest()
 		love.graphics.stencil(function() love.graphics.rectangle("fill", x, y, w, h, r, r) end, "replace", 1)
 		love.graphics.stencil(function() love.graphics.polygon("fill", points) end, "increment", 1, true)
 		love.graphics.setStencilTest("equal", 2)
-		tint(m.tint, f, a)
-		love.graphics.draw(texture, tilequad(texture, w, h), x, y)
+		if m.plain then
+			tint(m.plain, f, a)
+			love.graphics.rectangle("fill", x, y, w, h)
+		else
+			tint(m.tint, f, a)
+			love.graphics.draw(texture, tilequad(texture, w, h), x, y)
+		end
 	end
 	wall({ x, y, x + w, y, x + w - d, y + d, x + d, y + d }, 0.55)
 	wall({ x, y, x + d, y + d, x + d, y + h, x, y + h }, 0.38)

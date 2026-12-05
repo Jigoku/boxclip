@@ -391,7 +391,7 @@ function editor:drawbrowser()
 	local l = self:browserlayout()
 
 	ui.panel(l.x, l.y, l.w, l.h, { compact = true, solid = true })
-	ui.heading(l.x, l.y, l.w, "Entities")
+	ui.heading(l.x, l.y, l.w, "Entities", nil, nil, nil, true)
 	ui.closebutton(l.close, b.closehover)
 	ui.tabs(l.labels, l.tabs, b.tab, b.tabhover)
 

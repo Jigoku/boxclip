@@ -99,6 +99,14 @@ ui.theme = {
 			move = {0.95, 0.96, 1},
 			outline = {0.03, 0.03, 0.04},  -- a dark border round each panel
 			mono = true,
+			-- panels and wells in this flat colour, not the texture (about
+			-- the textured panel's average: its tint by the texture's grey)
+			plain = {0.18, 0.18, 0.2},
+			texscale = 0.5,                -- the texture (buttons, cursor) at half size
+			edges = {0, 8},                -- shaded edges, px: small things (buttons,
+			                               -- toasts) have just the outline, panels 8
+			edgetop = true,                -- shaded along the top too
+			titlebar = {0.11, 0.11, 0.125}, -- behind a window's heading and X
 		},
 	},
 
