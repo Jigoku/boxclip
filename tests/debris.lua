@@ -1,0 +1,98 @@
+--[[
+ * Copyright (C) 2015 - 2026 Ricky K. Thomson
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * u should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ --]]
+
+--[[
+	debris: a broken crate bursts into pieces of its texture, which land
+	on the platform under it (or a crate) at any frame rate, settle, and
+	fade out; none fall through, and a new map has none
+--]]
+
+-- the widest solid platform the player stands over
+local function ground()
+	local best
+	for _, p in ipairs(world.entities.platform) do
+		if p.clip and p.y >= player.y and player.x >= p.x and player.x <= p.x + p.w
+		and (not best or p.y < best.y) then
+			best = p
+		end
+	end
+	return best
+end
+
+for _, fps in ipairs({ 144, 60, 20 }) do
+	T.job(("crate debris at %dfps"):format(fps), {
+		seconds = 3,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			T.loadmap("newmap.lua", "game")
+			world.splash.opacity = 0
+			local p = ground()
+			if not p then
+				T.fail("no platform under the player")
+				return
+			end
+			job.p = p
+			-- a crate on the platform, away from the player, broken by a
+			-- jump into it
+			local x = player.x + 200
+			if x + 60 > p.x + p.w then x = player.x - 260 end
+			crates:add(x, p.y - 50, "gem")
+			local crate = world.entities.crate[#world.entities.crate]
+			-- a crate beside it, for pieces to land on
+			crates:add(x + 50, p.y - 50, "gem")
+			local hit = { x = crate.x, y = crate.y - 10, w = 20, h = 20, jumping = true }
+			hit.newX, hit.newY = hit.x, crate.y + 5
+			physics:crates(hit, 1 / fps)
+			T.check(crate.destroyed, "a jump into the crate didn't break it")
+			job.pieces = #crates.debris
+			T.check(job.pieces > 0, "a broken crate left no debris")
+			job.rested, job.through = 0, 0
+		end,
+		each = function(job)
+			if not job.p then return end
+			-- the player stands still, away from the debris
+			player.xvel = 0
+			local p = job.p
+			for _, d in ipairs(crates.debris) do
+				local half = math.min(d.w, d.h) / 2
+				if d.x > p.x and d.x < p.x + p.w and d.y + half > p.y + 2 then
+					job.through = job.through + 1
+				end
+			end
+			if job.t >= 2 and job.rested == 0 then
+				for _, d in ipairs(crates.debris) do
+					if d.resting then job.rested = job.rested + 1 end
+				end
+			end
+		end,
+		finish = function(job)
+			if not job.p then return end
+			T.check(job.through == 0, "debris was below the platform's top %d times", job.through)
+			T.check(job.rested > 0, "no debris was resting after 2 seconds")
+			T.check(#crates.debris == 0, "%d pieces of debris left after 3 seconds", #crates.debris)
+		end,
+	})
+end
+
+T.job("no debris in a new map", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		crates:add(player.x, player.y - 200, "gem")
+		crates:shatter(world.entities.crate[#world.entities.crate])
+		T.loadmap("newmap.lua", "game")
+		T.check(#crates.debris == 0, "%d pieces of debris carried into a new map", #crates.debris)
+	end,
+})

@@ -686,6 +686,7 @@ function world:reset()
 		["tip"] = {group = "tips"}
 
 	}
+	crates:cleardebris()
 end
 
 
@@ -764,6 +765,7 @@ function world:update(dt)
 		springs:update(dt)
 		coins:update(dt)
 		pickups:update(dt)
+		crates:update(dt)
 		bumpers:update(dt)
 		enemies:update(dt)
 		tips:update(dt)

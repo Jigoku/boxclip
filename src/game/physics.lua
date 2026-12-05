@@ -213,6 +213,7 @@ function physics:crates(object,dt)
 				popups:add(crate.x+crate.w/2,crate.y+crate.h/2,"+"..crate.score)
 				crate.destroyed = true
 				collision:removeShape(crate)
+				crates:shatter(crate)
 				player.score = player.score+crate.score
 				joystick:vibrate(0.5,0.5,0.25)
 				sound:play(sound.effects["crate"])
