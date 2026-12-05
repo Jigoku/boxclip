@@ -52,6 +52,19 @@ local function point(x, y)
 	editor.mouse.rawx, editor.mouse.rawy = x, y
 end
 
+-- make e the editor's selection, as selection() would (for made-up
+-- entities in made-up lists, eg; world.entities.probe)
+local function pick(e)
+	editor:clearsel()
+	for name, list in pairs(world.entities) do
+		for _, other in ipairs(list) do
+			if other == e then editor.selectedlist = name end
+		end
+	end
+	e.selected = true
+	editor.is_selected, editor.entity_selected = true, e
+end
+
 -- select e by putting the editor's pointer on it
 local function hover(e)
 	local bx, by, bw, bh = editor:bounds(e)
@@ -228,7 +241,7 @@ T.job("rotate", {
 		T.check(e, "no rotatable entity in view")
 		local w, h = e.w, e.h
 		local function turn(dy, dir, sw, sh, what)
-			e.selected = true
+			pick(e)
 			editor:rotate(dy)
 			T.check(e.dir == dir and e.w == sw and e.h == sh, "%s: dir %d, %dx%d (want dir %d, %dx%d)",
 				what, e.dir, e.w, e.h, dir, sw, sh)
@@ -249,19 +262,21 @@ T.job("vertical travel distance", {
 	frames = 2,
 	setup = function()
 		editmap()
-		local crusher = { selected = true, movey = true, type = "crusher", movedist = 10, h = 40 }
-		local platform = { selected = true, movey = true, movedist = 60, h = 40 }
-		editor:clearsel() -- only the test entities are selected
+		local crusher = { movey = true, type = "crusher", movedist = 10, h = 40 }
+		local platform = { movey = true, movedist = 60, h = 40 }
 		world.entities.probe = { crusher }
+		pick(crusher)
 		for _ = 1, 30 do editor:setattribute(-1, 1/60) end
 		T.check(crusher.movedist == 0, "crusher travel %s after 30 steps down from 10 (want 0)", crusher.movedist)
 		editor:setattribute(1, 1/60)
 		T.check(crusher.movedist > 0, "crusher travel did not grow again: %s", crusher.movedist)
 
 		world.entities.probe = { platform }
+		pick(platform)
 		for _ = 1, 30 do editor:setattribute(-1, 1/60) end
 		T.check(platform.movedist == 40, "platform travel %s, below its height 40", platform.movedist)
 		world.entities.probe = nil
+		editor:clearsel()
 	end,
 })
 
@@ -275,8 +290,9 @@ T.job("adjust speed and frame rate", {
 		editor:clearsel()
 		local results = {}
 		for _, fps in ipairs({ 30, 60, 144 }) do
-			local e = { selected = true, movex = true, movedist = 200, w = 10 }
+			local e = { movex = true, movedist = 200, w = 10 }
 			world.entities.probe = { e }
+			pick(e)
 			editor.attrcarry = 0
 			for _ = 1, fps do editor:setattribute(1, 1 / fps) end
 			results[#results + 1] = fps .. "fps +" .. (e.movedist - 200)
@@ -285,6 +301,7 @@ T.job("adjust speed and frame rate", {
 		end
 		T.log("%s", T.join(results, ", "))
 		world.entities.probe = nil
+		editor:clearsel()
 	end,
 })
 
@@ -295,14 +312,15 @@ T.job("adjust a swing", {
 	frames = 2,
 	setup = function()
 		editmap()
-		editor:clearsel()
-		local e = { selected = true, swing = true, angleorigin = 1.0, angle = 2.5 }
+		local e = { swing = true, angleorigin = 1.0, angle = 2.5 }
 		world.entities.probe = { e }
+		pick(e)
 		editor:setattribute(1, 1 / 60)
 		local want = 1.0 - 2 / 60
 		T.check(math.abs(e.angleorigin - want) < 1e-6 and e.angle == e.angleorigin,
 			"resting angle 1.0, stopped at 2.5: adjusted to %.3f (want %.3f)", e.angleorigin, want)
 		world.entities.probe = nil
+		editor:clearsel()
 	end,
 })
 

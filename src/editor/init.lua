@@ -240,38 +240,25 @@ end
 
 
 function editor:settexture(dy)
+	local list, _, e = self:selected()
 
-	if self.selname == "platform" then
+	if list == "platform" then
 		--update the texture value
-		for _,platform in ripairs(world.entities.platform) do
-			if platform.selected then
-				self:showtexmenu(platforms.textures)
-				self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
-				--TODO, change platforms to polygons, shouldn't need this function when fixed
-				platforms:settexture(platform,self.texturesel)
-				break
-			end
-		end
+		self:showtexmenu(platforms.textures)
+		self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
+		--TODO, change platforms to polygons, shouldn't need this function when fixed
+		platforms:settexture(e,self.texturesel)
 
-	elseif self.selname == "decal" then
-		for _,decal in ripairs(world.entities.decal) do
-			if decal.selected then
-				self:showtexmenu(decals.textures)
-				self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
-				decal.texture = self.texturesel
-				break
-			end
-		end
+	elseif list == "decal" then
+		self:showtexmenu(decals.textures)
+		self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
+		e.texture = self.texturesel
+
 	--[[
-	elseif self.selname == "crate" then
-		for _,crate in ripairs(world.entities.crate) do
-			if crate.selected then
-				self:showtexmenu(crates.textures)
-				self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
-				crate.texture = self.texturesel
-				break
-			end
-		end
+	elseif list == "crate" then
+		self:showtexmenu(crates.textures)
+		self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
+		e.texture = self.texturesel
 	--]]
 
 	else
@@ -279,7 +266,6 @@ function editor:settexture(dy)
 		self:showtexmenu({ nil })
 		self.texturesel = 1
 	end
-
 end
 
 
@@ -366,6 +352,17 @@ function editor:clearsel()
 	self.selectedlist = nil
 	self.dragging = false
 end
+
+-- the selected entity, as found by selection(): its list name, its index
+-- in world.entities[list], and the entity; nothing if none is selected
+function editor:selected()
+	local e, list = self.entity_selected, self.selectedlist
+	if not (self.is_selected and e and list and world.entities[list]) then return end
+	for i, other in ipairs(world.entities[list]) do
+		if other == e then return list, i, e end
+	end
+end
+
 
 function editor:syncentity(entity)
 	if entity and entity.shape then
@@ -521,37 +518,26 @@ function editor:setattribute(dir,dt)
 	local step = self.attrcarry >= 0 and math.floor(self.attrcarry) or math.ceil(self.attrcarry)
 	self.attrcarry = self.attrcarry - step
 
-	local should_break = false
+	local _, _, e = self:selected()
+	if not e then return end
 
-	for _,type in pairs(world.entities) do
-		if should_break then break end
-		for _,e in ipairs(type) do
-			if e.selected then
+	if e.swing then
+		-- from the resting angle: after play testing, angle is
+		-- wherever the swing stopped
+		local base = e.angleorigin or e.angle
+		e.angleorigin = math.max(0,math.min(math.pi,base - dir*2 *dt))
+		e.angle = e.angleorigin
 
-				if e.swing then
-					-- from the resting angle: after play testing, angle is
-					-- wherever the swing stopped
-					local base = e.angleorigin or e.angle
-					e.angleorigin = math.max(0,math.min(math.pi,base - dir*2 *dt))
-					e.angle = e.angleorigin
+	elseif e.movex then
+		e.movedist = math.max(e.w, e.movedist + step)
 
-				elseif e.movex then
-					e.movedist = math.max(e.w, e.movedist + step)
+	elseif e.movey then
+		-- crushers may travel less than their height, others may not
+		local min = e.type == "crusher" and 0 or e.h
+		e.movedist = math.max(min, e.movedist + step)
 
-				elseif e.movey then
-					-- crushers may travel less than their height, others may not
-					local min = e.type == "crusher" and 0 or e.h
-					e.movedist = math.max(min, e.movedist + step)
-
-				elseif e.scrollspeed then
-					e.scrollspeed = e.scrollspeed + step
-
-				end
-
-					should_break = true
-					break
-			end
-		end
+	elseif e.scrollspeed then
+		e.scrollspeed = e.scrollspeed + step
 	end
 end
 
@@ -686,13 +672,10 @@ function editor:mousereleased(x,y,button)
 	end
 	--reorder entity (sendtoback)
 	if button == 3 then
-		for _,i in ipairs(self.entorder) do
-			for n,e in ripairs(world.entities[i]) do
-				if e.selected then
-					world:sendtoback(world.entities[i],n)
-					return true
-				end
-			end
+		local list, n = self:selected()
+		if list then
+			world:sendtoback(world.entities[list],n)
+			return true
 		end
 	end
 end
@@ -1147,96 +1130,58 @@ end
 
 function editor:remove()
 	--removes the currently selected entity from the world
-	local should_break = false
-	for _, i in ipairs(self.entorder) do
-		if should_break then break end
-		for n,e in ipairs(world.entities[i]) do
-			if e.selected then
-				if e.shape then collision:removeShape(e) end
-				table.remove(world.entities[i],n)
-				console:debug("editor", "%s#%d removed", e.group, n)
-				self.selbox = nil
-				should_break = true
+	local list, n, e = self:selected()
+	if not list then return end
 
-				self.is_selected = false
-				self.entity_selected = {}
-				self.dragging = false
-
-				break
-			end
-		end
-	end
+	if e.shape then collision:removeShape(e) end
+	table.remove(world.entities[list],n)
+	console:debug("editor", "%s#%d removed", e.group, n)
+	self.selbox = nil
+	self:clearsel()
 end
 
 
 function editor:flip()
-	local should_break = false
-	for _, i in ipairs(self.entorder) do
-		if should_break then break end
-		for n,e in ipairs(world.entities[i]) do
-			if e.selected and e.editor_canflip then
-				e.flip = not e.flip
-				console:debug("editor", "%s#%d flipped", e.group, n)
-				e.selected = false
-				should_break = true
+	local _, n, e = self:selected()
+	if not (e and e.editor_canflip) then return end
 
-				self.is_selected = false
-				self.entity_selected = {}
-				self.dragging = false
-				break
-			end
-		end
-	end
+	e.flip = not e.flip
+	console:debug("editor", "%s#%d flipped", e.group, n)
+	self:clearsel()
 end
 
 
 function editor:rotate(dy)
 	--set rotation value for the entity
 	--four directions, 0,1,2,3 at 90degree angles
-	local should_break = false
-	for _, i in ipairs(self.entorder) do
-		if should_break then break end
-		for n,e in ipairs(world.entities[i]) do
-			if e.selected and e.editor_canrotate then
+	local _, n, e = self:selected()
+	if not (e and e.editor_canrotate) then return end
 
-				-- dy quarter turns (a fast wheel gives more than one)
-				local turns = math.floor(dy + 0.5)
-				e.dir = (e.dir + turns) % 4
+	-- dy quarter turns (a fast wheel gives more than one)
+	local turns = math.floor(dy + 0.5)
+	e.dir = (e.dir + turns) % 4
 
-				-- an odd number of quarter turns swaps width and height
-				if turns % 2 == 1 then
-					e.w, e.h = e.h, e.w
-				end
-				self:syncentity(e)
-
-				console:debug("editor", "%s#%d rotated dir=%s", e.group, n, e.dir)
-				e.selected = false
-				should_break = true
-
-				self.is_selected = false
-				self.entity_selected = {}
-				self.dragging = false
-				break
-
-			end
-		end
+	-- an odd number of quarter turns swaps width and height
+	if turns % 2 == 1 then
+		e.w, e.h = e.h, e.w
 	end
+	self:syncentity(e)
+
+	console:debug("editor", "%s#%d rotated dir=%s", e.group, n, e.dir)
+	self:clearsel()
 end
 
 
 function editor:copy()
-	for key, list in pairs(world.entities) do
-		for i, e in ipairs(list) do
-			if e.selected then
-				console:debug("editor", "copied %s#%d", key, i)
-				self.clipboard = e
-				-- the list the entity lives in; not always its group name
-				-- (eg; coins are kept in "coin" but have group "coins")
-				self.clipboardlist = key
-				return true
-			end
-		end
-	end
+	local list, n, e = self:selected()
+	if not list then return end
+
+	console:debug("editor", "copied %s#%d", list, n)
+	self.clipboard = e
+	-- the list the entity lives in; not always its group name
+	-- (eg; coins are kept in "coin" but have group "coins")
+	self.clipboardlist = list
+	return true
 end
 
 
@@ -1393,19 +1338,12 @@ end
 
 
 function editor:drawinfo(x,y)
-	if self.showinfo then
-		love.graphics.setFont(fonts.console)
+	if not self.showinfo then return end
 
-		for _, t in pairs(world.entities) do
-			for i, e in pairs(t) do
-				if e.selected and world:inview(e) then
-					ui.tooltip(x - 25, y - 45, (e.type or e.group) .. "#" .. i,
-						{ "x " .. math.round(e.x) .. ", y " .. math.round(e.y) })
-
-					return
-				end
-			end
-		end
+	local _, n, e = self:selected()
+	if e and world:inview(e) then
+		ui.tooltip(x - 25, y - 45, (e.type or e.group) .. "#" .. n,
+			{ "x " .. math.round(e.x) .. ", y " .. math.round(e.y) })
 	end
 end
 

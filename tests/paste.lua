@@ -50,6 +50,8 @@ T.job("place one of each entity", {
 					local before = #list
 					editor:clearsel()
 					list[#list].selected = true
+					editor.is_selected, editor.entity_selected = true, list[#list]
+					editor.selectedlist = group
 					editor.mouse.x, editor.mouse.y = 0, -800
 					editor.mouse.rawx, editor.mouse.rawy = 0, -800
 					editor:copy()
