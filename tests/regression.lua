@@ -110,3 +110,26 @@ T.job("unknown enemy type in map", {
 		T.check(#world.entities.enemy == 0, "unknown enemy was added")
 	end,
 })
+
+
+-- inview follows every camera change (the visible area is cached)
+T.job("inview follows the camera", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "editing")
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
+		local e = { x = cx - 5, y = cy - 5, w = 10, h = 10 }
+		T.check(world:inview(e), "entity at the screen centre is not in view")
+
+		camera.x = camera.x + 2000
+		T.check(not world:inview(e), "still in view after the camera moved 2000 away")
+
+		camera.scale = 0.1
+		T.check(world:inview(e), "not in view when zoomed out to 0.1")
+		camera.scale = 1
+		T.check(not world:inview(e), "still in view after zooming back in")
+
+		camera.x = camera.x - 2000
+		T.check(world:inview(e), "not in view after the camera moved back")
+	end,
+})
