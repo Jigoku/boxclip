@@ -231,6 +231,7 @@ function title:listmaps(mode)
 	for _, map in ipairs(maps) do
 		table.insert(menu, {
 			map,
+			tag = mapio:issaved(map) and "saved" or nil,
 			hint = mode == 0 and "Load and play" or "Open in the editor",
 			select = function()
 				world.map = map

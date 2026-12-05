@@ -202,7 +202,8 @@ function ui.list:slidervalue(index, px)
 end
 
 
--- default row: background, label, and a hint line under it
+-- default row: background, label, a hint line under it, and a tag chip
+-- on the right (item.tag, eg; "saved")
 function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 	local c, f = ui.theme.colors, ui.theme.fonts
 	if not active then
@@ -218,6 +219,12 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 		love.graphics.setFont(f.body)
 		ui.color(active and c.hintactive or c.textfaint, alpha)
 		love.graphics.print(item.hint, x + 22, y + 30)
+	end
+
+	if item.tag then
+		local font = f.small
+		local tw, th = font:getWidth(item.tag) + 12, font:getHeight() + 4
+		ui.key(item.tag, x + w - 22 - tw, y + math.floor((h - th) / 2), font, (item.disabled and 0.38 or 1) * (alpha or 1))
 	end
 
 	if item.slider then

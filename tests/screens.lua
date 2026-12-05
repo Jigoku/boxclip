@@ -135,6 +135,18 @@ scene("title_sound", {
 	end,
 })
 
+-- a saved map at the end of the list, tagged
+scene("title_maps_saved", {
+	setup = function()
+		titlescreen()
+		love.filesystem.createDirectory("maps")
+		love.filesystem.write("maps/zz_saved.lua", love.filesystem.read("maps/tutorial.lua"))
+		title:open(title:listmaps(0))
+		title:move(-1)
+		love.filesystem.remove("maps/zz_saved.lua")
+	end,
+})
+
 scene("title_maps_scrolled", {
 	setup = function()
 		titlescreen()

@@ -243,3 +243,22 @@ T.job("background scrolls smoothly", {
 		T.check(worst < 0.001, "background jumped %.2fpx in one frame", worst)
 	end,
 })
+
+
+-- maps from the save directory are tagged "saved" in the map lists
+T.job("saved maps tagged", {
+	frames = 2,
+	setup = function()
+		love.filesystem.createDirectory("maps")
+		love.filesystem.write("maps/zz_saved.lua", love.filesystem.read("maps/tutorial.lua"))
+		for _, mode in ipairs({ 0, 1 }) do
+			local tags = {}
+			for _, item in ipairs(title:listmaps(mode)) do
+				if item[1] then tags[item[1]] = item.tag or false end
+			end
+			T.check(tags["zz_saved.lua"] == "saved", "mode %d: saved map tag %s", mode, tostring(tags["zz_saved.lua"]))
+			T.check(tags["tutorial.lua"] == false, "mode %d: built-in map tag %s", mode, tostring(tags["tutorial.lua"]))
+		end
+		love.filesystem.remove("maps/zz_saved.lua")
+	end,
+})

@@ -170,9 +170,13 @@ end
 --]]
 
 function mapio:getmaps()
-	-- custom maps override built ins with the same name
-	return table.concat(
-		love.filesystem.getDirectoryItems( self.path .. "maps" ),--custom maps
-		love.filesystem.getDirectoryItems( "/maps" )--built in maps
-	)
+	-- built-in maps and saved ones together; a saved map replaces a
+	-- built-in one of the same name
+	return love.filesystem.getDirectoryItems("maps")
+end
+
+
+-- true if a map comes from the save directory, not the game's own maps
+function mapio:issaved(map)
+	return love.filesystem.getRealDirectory("maps/" .. map) == love.filesystem.getSaveDirectory()
 end
