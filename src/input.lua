@@ -83,6 +83,10 @@ function love.keypressed(key)
 		--and the entity browser
 		editor:browserkey(key)
 		return
+	elseif mode == "editing" and editor.showhelpmenu then
+		--and the help window
+		editor:helpkey(key)
+		return
 	else
 		if key == binds.console then
 			console:toggle()

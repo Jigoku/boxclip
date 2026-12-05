@@ -1055,3 +1055,66 @@ T.job("close buttons", {
 		T.check(count() == entities, "a close button's click reached the world: %d entities, was %d", count(), entities)
 	end,
 })
+
+
+-- the help window holds the mouse and keys like the other windows: a
+-- click or key under it doesn't reach the map, the pointer is drawn above
+-- it, and H or Escape close it
+T.job("help window", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local function count()
+			local n = 0
+			for _, list in pairs(world.entities) do n = n + #list end
+			return n
+		end
+		local entities = count()
+		for i, ent in ipairs(editor.entities) do
+			if ent[1] == "coin" then editor.entsel = i end
+		end
+
+		love.keypressed(editor.binds.helptoggle)
+		T.check(editor.showhelpmenu and editor:modal(), "H did not open help as a window")
+
+		-- a click in an empty spot would place a coin
+		local cx, cy = love.graphics.getWidth() / 2, love.graphics.getHeight() / 2
+		editor:mousemoved(cx, cy, 1, 1)
+		editor:mousepressed(cx, cy, 1)
+		editor:mousereleased(cx, cy, 1)
+		editor:mousepressed(cx, cy, 2)
+		editor:mousereleased(cx, cy, 2)
+		T.check(count() == entities, "a click under help reached the map: %d entities, was %d", count(), entities)
+
+		-- the pointer is drawn once, after the window (above it)
+		local above, below = 0, 0
+		local helpdrawn = false
+		local draw, drawhelp = love.graphics.draw, editor.drawhelpmenu
+		editor.drawhelpmenu = function(...) helpdrawn = true return drawhelp(...) end
+		love.graphics.draw = function(img, ...)
+			for _, cursor in pairs(editor.mouse.cursors) do
+				if img == cursor then
+					if helpdrawn then above = above + 1 else below = below + 1 end
+				end
+			end
+			return draw(img, ...)
+		end
+		local ok, err = pcall(editor.draw, editor)
+		love.graphics.draw, editor.drawhelpmenu = draw, drawhelp
+		T.check(ok, "drawing the editor with help open: %s", tostring(err))
+		T.check(above == 1 and below == 0, "the pointer was drawn %d times above help and %d under it", above, below)
+
+		-- keys: none of the editor's act, and none reach the player
+		local sel = editor.entsel
+		love.keypressed(editor.binds.entselup)
+		love.keypressed(editor.binds.entbrowser)
+		T.check(editor.entsel == sel and not editor.browser, "a key under help reached the editor")
+		love.keypressed(editor.binds.helptoggle)
+		T.check(not editor.showhelpmenu and not editor:modal(), "H did not close help")
+		love.keypressed(editor.binds.helptoggle)
+		love.keypressed("escape")
+		T.check(not editor.showhelpmenu and mode == "editing", "Escape: help %s, mode %s",
+			tostring(editor.showhelpmenu), mode)
+		editor.entsel = 1
+	end,
+})

@@ -669,13 +669,8 @@ function editor:mousepressed(x,y,button)
 		self.modalpress = true
 		if self.settings then self:settingspressed(x, y, button)
 		elseif self.browser then self:browserpressed(x, y, button)
-		elseif self.prompt and button == 1 and ui.over(self.promptclose, x, y) then self:closesave() end
-		return
-	end
-	--the help window's close button (its release is kept from the world too)
-	if self.showhelpmenu and button == 1 and ui.over(self.helpclose, x, y) then
-		self.showhelpmenu = false
-		self.modalpress = true
+		elseif self.prompt and button == 1 and ui.over(self.promptclose, x, y) then self:closesave()
+		elseif self.showhelpmenu and button == 1 and ui.over(self.helpclose, x, y) then self.showhelpmenu = false end
 		return
 	end
 	if not editing then return end
@@ -1485,8 +1480,16 @@ require "editor/mapsettings"
 require "editor/browser"
 
 
--- true while a window (save prompt, map settings, entity browser) has
--- the keys and mouse
+-- true while a window (save prompt, map settings, entity browser, help)
+-- has the keys and mouse
 function editor:modal()
-	return self.prompt ~= nil or self.settings ~= nil or self.browser ~= nil
+	return self.prompt ~= nil or self.settings ~= nil or self.browser ~= nil or self.showhelpmenu
+end
+
+
+-- a key while the help window is open: it or Escape closes it
+function editor:helpkey(key)
+	if key == "escape" or key == self.binds.helptoggle then
+		self.showhelpmenu = false
+	end
 end

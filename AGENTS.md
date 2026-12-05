@@ -52,7 +52,7 @@ Preserve this structure unless asked for a broader refactor.
 There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appends `tests/common.lua` and a test to a temporary copy of `src/`, runs it in LÖVE with its own save identity (`boxclip_test`), and prints only `[test]` lines; it exits non-zero on failure. It needs a display (use `xvfb-run` when headless). `SRC=<dir>` runs against another source tree, eg; to confirm a new test fails on the old code.
 
 - `regression`: every map in game and editor mode, palette enemies, map save and reload, broken maps.
-- `editor`: editor input, selection and placement, the save prompt, map settings, entity browser and thumbnails.
+- `editor`: editor input, selection and placement, the save prompt, map settings, entity browser and thumbnails, the help window.
 - `editor_bounds`: selection areas stay fixed while entities animate.
 - `paste`: editor copy and paste of every entity type.
 - `wall`: the player stays idle against walls at any frame rate.
