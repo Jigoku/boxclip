@@ -26,6 +26,11 @@ images every time.
     fern       a fern
     mushrooms  three red-capped mushrooms
     crystals   a cluster of crystals on a rock
+    lantern    an iron lantern with a warm glow, to hang
+    barrel     a wooden barrel with iron hoops
+    roots      roots hanging from under a platform
+    pipe       an iron pipe with flanges and a valve wheel
+    cattails   reeds with brown heads, for wet ground
 
 and the log trap seen end on, in variations (traps/log.png, log2.png ...),
 some cracked. They stay 30x30, the size the trap's collision box takes
@@ -516,6 +521,197 @@ def crystals():
     cv.save("crystals")
 
 
+GLASS = [(255, 236, 160), (255, 196, 92), (226, 130, 46), (120, 60, 20)]
+ROOT = [(170, 120, 78), (122, 82, 50), (82, 52, 30), (44, 26, 14)]
+VALVE = [(236, 96, 80), (196, 52, 44), (128, 28, 26), (62, 12, 12)]
+
+
+def lantern():
+    cv = Canvas(100, 112)
+    cx = 50
+    # the warm glow around it, faint and soft, inside the image
+    halo = cv.mask(lambda p: p.circle(cx, 62, 22))
+    cv.paint(halo.filter(ImageFilter.GaussianBlur(9 * SS)), (255, 190, 90, 150))
+    # the ring it hangs from
+    ring = cv.mask(lambda p: p.ellipse(cx - 6, 2, cx + 6, 16))
+    hole = cv.mask(lambda p: p.ellipse(cx - 3.2, 4.8, cx + 3.2, 13.2))
+    cv.shape(ImageChops.subtract(ring, hole), IRON[1], IRON[3], 1)
+    cv.cut(hole)
+    # the cap
+    cv.shape(lambda p: p.poly([(cx - 4, 14), (cx + 4, 14), (cx + 18, 32), (cx - 18, 32)]),
+             cv.ramp([(0, IRON[0]), (1, IRON[2])], 14, 32), IRON[3], 1.2)
+    cv.shape(lambda p: p.rect(cx - 20, 30, cx + 20, 36, r=1.5), IRON[1], IRON[3], 1.2)
+    # the glass, lit from inside
+    glass = cv.mask(lambda p: p.poly([(cx - 15, 36), (cx + 15, 36), (cx + 13, 82), (cx - 13, 82)]))
+    cv.shape(glass, cv.ramp([(0, GLASS[2]), (0.35, GLASS[1]), (0.5, GLASS[0]), (0.65, GLASS[1]), (1, GLASS[2])],
+                            cx - 15, cx + 15, False), IRON[3], 1.2)
+    # the flame
+    flame = cv.mask(lambda p: leaf(p, cx, 76, -math.pi / 2, 26, 12))
+    cv.paint(cv.grow(flame, 3).filter(ImageFilter.GaussianBlur(2 * SS)), (255, 240, 190, 200))
+    cv.paint(flame, (255, 250, 228))
+    cv.paint(cv.mask(lambda p: leaf(p, cx, 76, -math.pi / 2, 12, 6)), (255, 200, 100))
+    # the frame's bars, over the glass
+    for x0, x1 in ((cx - 15, cx - 13), (cx + 15, cx + 13)):
+        cv.shape(lambda p, x0=x0, x1=x1: p.line([(x0, 36), (x1, 82)], 2.2), IRON[2], IRON[3], 0.6)
+    # the base
+    cv.shape(lambda p: p.rect(cx - 18, 82, cx + 18, 88, r=1.5), IRON[1], IRON[3], 1.2)
+    cv.shape(lambda p: p.poly([(cx - 12, 88), (cx + 12, 88), (cx + 6, 96), (cx - 6, 96)]),
+             cv.ramp([(0, IRON[1]), (1, IRON[2])], 88, 96), IRON[3], 1.2)
+    cv.save("lantern")
+
+
+def barrel():
+    rnd = random.Random(16)
+    cv = Canvas(66, 82)
+    cx, top, bot = 33, 6, 80
+
+    # the side bulges out in the middle
+    def side(t):
+        return 25 + 6 * math.sin(math.pi * t)
+    left = [(cx - side(i / 20), top + (bot - top) * i / 20) for i in range(21)]
+    right = [(cx + side(i / 20), top + (bot - top) * i / 20) for i in range(21)]
+    body = cv.mask(lambda p: p.poly(left + right[::-1]))
+    across = [(0, WOOD[2]), (0.28, WOOD[0]), (0.5, WOOD[1]), (1, WOOD[3])]
+    cv.shape(body, cv.ramp(across, cx - 31, cx + 31, False), WOOD[3], 1.3)
+
+    # staves: lines that follow the bulge
+    def staves(p):
+        for k in range(-3, 4):
+            f = k / 3.6
+            p.line([(cx + f * side(i / 20), top + (bot - top) * i / 20) for i in range(21)], 0.9)
+    cv.paint(ImageChops.multiply(cv.mask(staves), body), a(WOOD[3], 150))
+
+    # grain, faint, along each stave
+    def grain(p):
+        for _ in range(14):
+            f = rnd.uniform(-0.9, 0.9)
+            t0 = rnd.uniform(0.05, 0.5)
+            p.line([(cx + f * side(t0 + i * 0.03), top + (bot - top) * (t0 + i * 0.03)) for i in range(10)], 0.6)
+    cv.paint(ImageChops.multiply(cv.mask(grain), body), a(WOOD[2], 120))
+
+    # iron hoops
+    for t in (0.14, 0.86):
+        y = top + (bot - top) * t
+        w = side(t)
+        hoop = cv.mask(lambda p, y=y, w=w: p.rect(cx - w - 1, y - 3, cx + w + 1, y + 3, r=1))
+        cv.shape(ImageChops.multiply(hoop, cv.grow(body, 1)), cv.ramp(across, cx - 31, cx + 31, False), IRON[3], 0.8)
+        cv.paint(ImageChops.multiply(hoop, cv.grow(body, 1)), a(IRON[1], 220))
+        for bx in (cx - w * 0.6, cx + w * 0.6):
+            bolt(cv, bx, y, 1.3)
+    # the lid
+    cv.shape(lambda p: p.ellipse(cx - 25, top - 4, cx + 25, top + 6), WOOD[2], WOOD[3], 1.2)
+    cv.shape(lambda p: p.ellipse(cx - 21, top - 2.5, cx + 21, top + 4.5), WOOD[1])
+    cv.paint(cv.mask(lambda p: p.line([(cx - 10, top + 1), (cx + 10, top + 1)], 0.8)), a(WOOD[3], 160))
+    cv.save("barrel")
+
+
+def roots():
+    rnd = random.Random(17)
+    cv = Canvas(150, 120)
+    paths = []
+
+    def root(x, y, ang, length, width, depth):
+        pts = [(x, y)]
+        for i in range(int(length / 2.5)):
+            ang += rnd.uniform(-0.1, 0.1)
+            # roots hang: turn back towards straight down
+            ang += (math.pi / 2 - ang) * 0.06
+            x, y = x + math.cos(ang) * 2.5, y + math.sin(ang) * 2.5
+            pts.append((x, y))
+        paths.append((pts, width))
+        # side roots: thinner, leaving at a shallow angle
+        if depth > 0:
+            for _ in range(rnd.randint(1, 2)):
+                k = rnd.randint(len(pts) // 4, len(pts) * 2 // 3)
+                bx, by = pts[k]
+                px, py = pts[k - 1]
+                along = math.atan2(by - py, bx - px)
+                frac = k / len(pts)
+                root(bx, by, along + rnd.choice((-1, 1)) * rnd.uniform(0.35, 0.65),
+                     length * rnd.uniform(0.3, 0.45), width * (1 - frac) * 0.7, depth - 1)
+
+    for x, length, width in ((24, 96, 7), (60, 84, 8), (94, 108, 7.5), (126, 66, 6), (44, 52, 5), (112, 44, 5)):
+        root(x, 4, math.pi / 2 + rnd.uniform(-0.3, 0.3), length, width, 1)
+
+    # one shape for them all, so the joins don't show
+    def tapered(p):
+        for pts, width in paths:
+            p.taper(pts, width, 0.8)
+    body = cv.mask(tapered)
+    cv.shape(body, cv.ramp([(0, ROOT[1]), (1, ROOT[2])], 0, 120), ROOT[3], 0.9)
+    # a lit edge on the left of each
+    def lit(p):
+        for pts, width in paths:
+            p.taper([(x - width * 0.18, y) for x, y in pts[:len(pts) * 3 // 4]], width * 0.3, 0.3)
+    cv.paint(ImageChops.multiply(cv.mask(lit), body), a(ROOT[0], 190))
+
+    # a band of earth along the top, where they come out
+    earth = cv.mask(lambda p: p.poly([(0, 0), (150, 0), (150, 6)] +
+                                     [(150 - i * 10, 6 + rnd.uniform(0, 4)) for i in range(16)] + [(0, 6)]))
+    cv.shape(earth, cv.ramp([(0, ROOT[2]), (1, ROOT[3])], 0, 10), ROOT[3], 0.8)
+    cv.save("roots")
+
+
+def pipe():
+    cv = Canvas(52, 210)
+    cx = 26
+    across = [(0, IRON[2]), (0.3, IRON[0]), (0.5, IRON[1]), (1, IRON[3])]
+    # the pipe
+    cv.shape(lambda p: p.rect(cx - 12, 6, cx + 12, 204), cv.ramp(across, cx - 12, cx + 12, False), IRON[3], 1.3)
+    # rust stains running down
+    rnd = random.Random(18)
+    for _ in range(5):
+        x, y = rnd.uniform(cx - 9, cx + 9), rnd.uniform(20, 160)
+        stain = cv.mask(lambda p, x=x, y=y: p.line([(x, y), (x + rnd.uniform(-1, 1), y + rnd.uniform(14, 30))],
+                                                   rnd.uniform(2, 4)))
+        cv.paint(stain.filter(ImageFilter.GaussianBlur(1.2 * SS)), (150, 80, 40, 90))
+    # flanges, bolted, at the ends and in the middle
+    for y in (1, 98, 199):
+        cv.shape(lambda p, y=y: p.rect(cx - 18, y, cx + 18, y + 10, r=1.5),
+                 cv.ramp(across, cx - 18, cx + 18, False), IRON[3], 1.2)
+        for bx in (cx - 13, cx - 4.5, cx + 4.5, cx + 13):
+            bolt(cv, bx, y + 5, 1.5)
+    # a valve on its stem, part way down
+    vy = 150
+    cv.shape(lambda p: p.rect(cx - 3, vy - 3, cx + 3, vy + 12), IRON[2], IRON[3], 1)
+    wheel = cv.mask(lambda p: p.ellipse(cx - 19, vy - 9, cx + 19, vy + 3))
+    inner = cv.mask(lambda p: p.ellipse(cx - 14, vy - 6.5, cx + 14, vy + 0.5))
+    spokes = cv.mask(lambda p: [p.line([(cx - 16, vy - 3), (cx + 16, vy - 3)], 2.6),
+                                p.line([(cx, vy - 8), (cx, vy + 2)], 2.6)])
+    rim = ImageChops.add(ImageChops.subtract(wheel, inner), spokes)
+    cv.shape(rim, cv.ramp([(0, VALVE[0]), (1, VALVE[2])], vy - 9, vy + 3), VALVE[3], 1)
+    cv.shape(lambda p: p.circle(cx, vy - 3, 3), VALVE[1], VALVE[3], 0.8)
+    cv.save("pipe")
+
+
+def cattails():
+    rnd = random.Random(19)
+    cv = Canvas(76, 118)
+    base = 117
+    # leaves: long blades, some bending over
+    for _ in range(9):
+        x = rnd.uniform(16, 60)
+        h = rnd.uniform(50, 92)
+        lean = rnd.uniform(-0.5, 0.5)
+        pts = []
+        for i in range(13):
+            t = i / 12
+            pts.append((x + lean * h * t * t, base - h * t + (abs(lean) * h * 0.4) * t ** 3))
+        col = LEAF[rnd.randint(1, 2)]
+        cv.shape(lambda p, pts=pts: p.taper(pts, 4.2, 0.8), col, LEAF[3], 0.8)
+    # stems with their brown heads, and a spike on top
+    for x, h in ((26, 108), (40, 100), (52, 88), (34, 76)):
+        lean = rnd.uniform(-0.06, 0.06)
+        tx = x + lean * h
+        cv.shape(lambda p, x=x, tx=tx, h=h: p.line([(x, base), (tx, base - h)], 1.8), LEAF[2], LEAF[3], 0.7)
+        hy = base - h + 6
+        cv.shape(lambda p, tx=tx, hy=hy: p.rect(tx - 3.6, hy, tx + 3.6, hy + 22, r=3.6),
+                 cv.ramp([(0, (150, 96, 56)), (0.4, (118, 70, 38)), (1, (70, 40, 22))], tx - 3.6, tx + 3.6, False),
+                 (40, 22, 10), 0.8)
+        cv.shape(lambda p, tx=tx, hy=hy: p.line([(tx, hy), (tx, hy - 7)], 1), (150, 120, 80), (60, 40, 20), 0.4)
+    cv.save("cattails")
+
+
 BARK = [(132, 88, 52), (92, 58, 34), (60, 36, 22), (36, 20, 12)]
 HEART = [(238, 196, 128), (214, 160, 92), (176, 120, 64), (120, 76, 38)]
 
@@ -600,7 +796,8 @@ LOGS = (("log", 11, 0), ("log2", 12, 1), ("log3", 13, 0), ("log4", 14, 2))
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(TRAPS, exist_ok=True)
-    for make in (strut, scaffold, column, ibeam, chain, vines, bush, fern, mushrooms, crystals):
+    for make in (strut, scaffold, column, ibeam, chain, vines, bush, fern, mushrooms, crystals,
+                 lantern, barrel, roots, pipe, cattails):
         make()
     for name, seed, cracks in LOGS:
         log(name, seed, cracks)
