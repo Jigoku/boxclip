@@ -75,7 +75,8 @@ sound.effects = {
 	["brick"] = love.audio.newSource("data/sounds/effect/brick.ogg", "static"),
 	["start"] = love.audio.newSource("data/sounds/music/start.ogg", "static"),
 	["bounce"] = love.audio.newSource("data/sounds/effect/bounce.ogg", "static"),
-	["slide"] = love.audio.newSource("data/sounds/effect/slide.ogg", "static"),
+	-- a steady scrape that loops for a whole slide (tools/genslide.py)
+	["slide"] = love.audio.newSource("data/sounds/effect/slide_loop.wav", "static"),
 	["crush"] = love.audio.newSource("data/sounds/effect/crush.ogg", "static"),
 }
 
@@ -160,6 +161,20 @@ function sound:play(fx)
 	-- sound restarts each time this is called
 	fx:stop()
 	fx:play()
+end
+
+
+-- keep a looping effect playing while on is true (it starts from the
+-- beginning) and stopped when it isn't
+function sound:loopwhile(fx, on)
+	if on then
+		if not fx:isPlaying() then
+			fx:setLooping(true)
+			fx:play()
+		end
+	elseif fx:isPlaying() then
+		fx:stop()
+	end
 end
 
 

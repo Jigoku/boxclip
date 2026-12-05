@@ -138,6 +138,9 @@ function love.update(dt)
 		editor:update(dt)
 	end
 
+	-- after the world, and whatever the mode, so it stops when left
+	player:slidesound()
+
 	game.utick_time = love.timer.getTime( )*1000 - game.utick_start
 
 end

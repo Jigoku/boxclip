@@ -57,7 +57,7 @@ Existing style (lowercase names, colon methods, global tables, existing indentat
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |
 | `title` | title navigation by keys, mouse, wheel; choosing the gamepad | `menus/title.lua`, `joystick.lua` |
-| `pause` | pause and resume, music and ambient sound, maps with and without | `sound.lua`, pausing in `input.lua` |
+| `pause` | pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide | `sound.lua`, pausing in `input.lua`, the slide sound |
 | `springs`, `turret`, `debris`, `weather` | their entity or system, at any frame rate | `springs.lua`, `enemies/turret.lua`, crates, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`) | `src/ui/`, `console.lua`, title, other drawing |
 
