@@ -247,6 +247,16 @@ scene("editor", {
 	end,
 })
 
+-- play testing in the editor: the status panel says how to get back
+scene("editor_playtest", {
+	crop = { 744, 0, 280, 200 },
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "editing")
+		editing = false
+	end,
+})
+
 -- the surface browser on slot 0 ("none"), over a platform without one
 scene("editor_surface", {
 	setup = function()

@@ -104,7 +104,7 @@ end
 
 function editor:savesettings()
 	self:closesettings()
-	self.saved = { text = "Map settings saved (" .. self.binds.savemap:upper() .. " saves the map)", time = 2.5 }
+	self.saved = { text = { "Map settings saved:", { key = self.binds.savemap:upper() }, "saves the map" }, time = 2.5 }
 	sound:play(sound.effects["beep"])
 end
 

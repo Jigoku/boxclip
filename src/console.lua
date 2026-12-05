@@ -91,7 +91,8 @@ function console:draw()
 	local flat = ui.flat
 	ui.flat = true
 	ui.panel(x, y, w, h, { fill = ui.theme.colors.console, flat = true })
-	local top = ui.heading(x, y, w, "Console", "log " .. self.level .. "  |  " .. binds.console .. " close", nil, f.mono)
+	local top = ui.heading(x, y, w, "Console", { "log " .. self.level, { key = binds.console, font = f.mono }, "close" },
+		nil, f.mono)
 
 	-- log lines, oldest first, clipped to the panel
 	love.graphics.setFont(f.mono)

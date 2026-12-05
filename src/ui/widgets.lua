@@ -105,7 +105,8 @@ end
 
 --[[
 	compact header for a small panel: a title on the left, an optional
-	hint on the right (eg; the key that closes it), and a rule below.
+	hint on the right (eg; the key that closes it): a string, or text
+	with key chips (a list, as ui.keyline), and a rule below.
 	hintfont: eg; the mono font, for key names the body font lacks (`)
 	close: leave room on the right for a close button (ui.closebutton)
 	returns the y where the panel's content starts
@@ -123,7 +124,12 @@ function ui.heading(x, y, w, title, hint, alpha, hintfont, close)
 		love.graphics.print(title, x + pad, y + 10)
 	end
 
-	if hint then
+	if type(hint) == "table" then
+		-- text and key chips, right-aligned, centred on the title
+		local font = hintfont or f.small
+		local lw, lh = ui.keyline(hint, nil, 0, font)
+		ui.keyline(hint, x + hintw - lw, math.floor(y + 10 + f.heading:getHeight() / 2 - lh / 2), font, alpha)
+	elseif hint then
 		love.graphics.setFont(hintfont or f.small)
 		if ui.world() then
 			ui.shadowprint(hint, x, y + 13, c.subtitleworld, alpha, hintw, "right")
@@ -171,6 +177,45 @@ function ui.chips(hints, x, y, maxw, alpha)
 		end
 		x = x + math.floor((font:getWidth(hint.action) + after) * scale)
 	end
+end
+
+
+--[[
+	a line of text with key chips in it, eg; {"Press", {key = "F1"},
+	"to edit"}: the text in font, centred on the chips; a key may name
+	its own font (eg; {key = "`", font = mono}). Returns its width and
+	height; draws it only when x is given
+--]]
+function ui.keyline(parts, x, y, font, alpha)
+	local c, small = ui.theme.colors, ui.theme.fonts.small
+	font = font or ui.theme.fonts.body
+	local gap = 7
+	local h = font:getHeight()
+	for _, part in ipairs(parts) do
+		if type(part) == "table" then h = math.max(h, (part.font or small):getHeight() + 10) end
+	end
+	local w = 0
+	for i, part in ipairs(parts) do
+		if i > 1 then w = w + gap end
+		if type(part) == "table" then
+			local kf = part.font or small
+			if x then ui.key(part.key, x + w, y + math.floor((h - kf:getHeight() - 10) / 2), kf, alpha) end
+			w = w + kf:getWidth(part.key) + 16
+		else
+			if x then
+				local ty = y + math.floor((h - font:getHeight()) / 2)
+				love.graphics.setFont(font)
+				if ui.world() then
+					ui.shadowprint(part, x + w, ty, c.text, alpha)
+				else
+					ui.color(c.text, alpha)
+					love.graphics.print(part, x + w, ty)
+				end
+			end
+			w = w + font:getWidth(part)
+		end
+	end
+	return w, h
 end
 
 
@@ -245,9 +290,19 @@ function ui.keyvaluesize(rows, minw, font)
 end
 
 
--- a short message centred on x, in a compact panel
+-- a short message centred on x, in a compact panel: a string, or text
+-- with key chips (a list, as ui.keyline)
 function ui.toast(text, cx, y, alpha, font)
 	font = font or ui.theme.fonts.heading
+	if type(text) == "table" then
+		-- text with key chips (see ui.keyline)
+		local lw, lh = ui.keyline(text, nil, 0, font)
+		local w, h = lw + 40, lh + 22
+		local x = math.floor(cx - w / 2)
+		ui.panel(x, y, w, h, { compact = true, alpha = alpha })
+		ui.keyline(text, x + 20, y + 11, font, alpha)
+		return
+	end
 	local w = font:getWidth(text) + 40
 	local h = font:getHeight() + 22
 	local x = math.floor(cx - w / 2)
