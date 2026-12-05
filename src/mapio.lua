@@ -101,13 +101,14 @@ function mapio:savemap(map)
 		fh:write("enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.prop) do
-		fh:write("props:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir..","..tostring(e.flip)..","..q(e.type)..")\n")
+		fh:write("props:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir..","..tostring(e.flip)..","..q(e.type)..","..e.angle..")\n")
 	end
 	for _, e in ipairs(world.entities.spring) do
 		fh:write("springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.portal) do
-		fh:write("portals:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
+		local target = e.target and ","..q(e.target) or ""
+		fh:write("portals:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..target..")\n")
 	end
 	for _, e in ipairs(world.entities.decal) do
 		fh:write("decals:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..",".. e.scrollspeed..","..e.texture..")\n")

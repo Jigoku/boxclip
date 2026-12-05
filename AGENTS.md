@@ -57,6 +57,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `fall`: long falls land on thin platforms, crates and logs at any frame rate, within `physics.maxfall`.
 - `traps`: fallen logs and bridges come back once their spot is out of view; bricks stay broken; falling platforms (`platform_f`, `platform_fb`) sink, carry the player, get caught and float back; `debug_platform_f.lua` can be finished.
 - `holes`: holes cut the platforms under them and move with them, are placed by dragging in the editor, survive save and reload, and leave collisions alone.
+- `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel.
 - `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 
@@ -68,6 +69,7 @@ Write new tests with the `T.job` API described at the top of `tests/common.lua`.
    - `src/entities/`: `regression` (plus `holes` for platforms and holes), plus `editor_bounds` and `paste` if editor-facing properties change.
    - `src/game/physics.lua`, `collision.lua`, `player.lua`: `wall`, `fall`, `regression` (plus `traps` for traps and falling platforms).
    - `src/mapio.lua`, `src/maps/`: `regression`.
+   - Doorways (`src/entities/portals.lua`, `world:enterdoor`/`leavedoor`): `doorway`.
    - `src/menus/title.lua`: `title`, and `screens` with `SCENES=title`.
    - `src/ui/`, `src/console.lua`, other drawing: `screens` with `SCENES=` set to the affected scenes.
 3. Run the game and check for errors.

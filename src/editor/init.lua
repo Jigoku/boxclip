@@ -146,7 +146,7 @@ editor.help = {
 	},
 	{
 		editor.binds.rotate .." + scroll",
-		"rotate entity"
+		"rotate entity (props: "..editor.binds.cameraboost.." for fine)"
 	},
 	{
 		editor.binds.moveup..", "..editor.binds.moveleft..", "..editor.binds.movedown..", "..editor.binds.moveright,
@@ -170,7 +170,7 @@ editor.help = {
 	},
 	{
 		editor.binds.texturesel .. " + scroll",
-		"change entity texture"
+		"change entity texture, or where a doorway leads"
 	},
 	{
 		editor.binds.surfacesel .. " + scroll",
@@ -264,6 +264,9 @@ function editor:settexture(dy)
 		self:showtexmenu(decals.textures, self.texturesel)
 		e.texture = self.texturesel
 
+	elseif list == "portal" and e.type == "doorway" then
+		self:setdoortarget(e, dy)
+
 	--[[
 	elseif list == "crate" then
 		self:showtexmenu(crates.textures)
@@ -276,6 +279,30 @@ function editor:settexture(dy)
 		self.texturesel = 1
 		self:showtexmenu({ nil }, self.texturesel)
 	end
+end
+
+
+-- where a doorway can lead: back to the map the player came from, or a map
+function editor:doortargets()
+	local targets = { portals.back }
+	for _, map in ipairs(mapio:getmaps()) do
+		if map:match("%.lua$") then table.insert(targets, map) end
+	end
+	return targets
+end
+
+
+-- step a doorway's target through editor:doortargets()
+function editor:setdoortarget(e, dy)
+	local targets = self:doortargets()
+	local n = 1
+	for i, target in ipairs(targets) do
+		if target == e.target then n = i end
+	end
+	n = (n - 1 - dy) % #targets + 1
+	e.target = targets[n]
+	self.saved = { text = "Doorway to " .. (e.target == portals.back and "the previous map" or e.target), time = 2 }
+	console:debug("editor", "doorway target %s", e.target)
 end
 
 
@@ -703,6 +730,9 @@ function editor:place(x, y)
 	if selection == "goal" then
 		self:removeall("portal", "goal")
 		portals:add(x,y,"goal")
+	end
+	if selection == "doorway" then
+		portals:add(x,y,"doorway",portals.back)
 	end
 
 	for i,ent in pairs(self.entities) do
@@ -1263,18 +1293,35 @@ function editor:flip()
 end
 
 
+-- degrees a prop turns per wheel notch, and with cameraboost held
+editor.rotatestep = 15
+editor.rotatestepfine = 1
+
 function editor:rotate(dy)
 	--set rotation value for the entity
-	--four directions, 0,1,2,3 at 90degree angles
 	local _, n, e = self:selected()
 	if not (e and e.editor_canrotate) then return end
 
-	-- dy quarter turns (a fast wheel gives more than one)
-	local turns = math.floor(dy + 0.5)
-	e.dir = (e.dir + turns) % 4
+	-- dy wheel notches (a fast wheel gives more than one)
+	local notches = math.floor(dy + 0.5)
+
+	if e.group == "prop" then
+		-- props are only drawn, so they turn freely
+		local step = love.keyboard.isDown(self.binds.cameraboost)
+			and self.rotatestepfine or self.rotatestep
+		props:setangle(e, e.angle + notches * step, true)
+		self:syncentity(e)
+		console:debug("editor", "%s#%d rotated angle=%s", e.group, n, e.angle)
+		self:clearsel()
+		return
+	end
+
+	--four directions, 0,1,2,3 at 90degree angles; springs and spikes
+	--act on the direction they face
+	e.dir = (e.dir + notches) % 4
 
 	-- an odd number of quarter turns swaps width and height
-	if turns % 2 == 1 then
+	if notches % 2 == 1 then
 		e.w, e.h = e.h, e.w
 	end
 	self:syncentity(e)
@@ -1383,8 +1430,9 @@ function editor:drawinfo(x,y)
 
 	local _, n, e = self:selected()
 	if e and world:inview(e) then
-		ui.tooltip(x - 25, y - 45, (e.type or e.group) .. "#" .. n,
-			{ "x " .. math.round(e.x) .. ", y " .. math.round(e.y) })
+		local lines = { "x " .. math.round(e.x) .. ", y " .. math.round(e.y) }
+		if e.target then table.insert(lines, "to " .. e.target) end
+		ui.tooltip(x - 25, y - 45, (e.type or e.group) .. "#" .. n, lines)
 	end
 end
 
