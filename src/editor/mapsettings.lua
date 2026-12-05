@@ -41,8 +41,8 @@ editor.settingsfields = {
 	{ id = "music", kind = "choice", label = "Music" },
 	{ id = "colour", kind = "choice", label = "Colour" },
 	{ id = "hex", kind = "text" },
-	{ id = "cancel", kind = "button", text = "Cancel" },
-	{ id = "save", kind = "button", text = "Save" },
+	{ id = "cancel", kind = "button", text = "Cancel", accent = "cancel" },
+	{ id = "save", kind = "button", text = "Save", accent = "confirm" },
 }
 
 editor.settingshints = {
@@ -433,7 +433,7 @@ function editor:drawsettings()
 		elseif field.kind == "choice" then
 			ui.stepper(r.x, r.y, r.w, r.h, self:settingschoice(field.id), focus == field.id)
 		elseif field.kind == "button" then
-			ui.button(r.x, r.y, r.w, r.h, field.text, focus == field.id, field.id == "save")
+			ui.button(r.x, r.y, r.w, r.h, field.text, focus == field.id, field.accent)
 		end
 	end
 

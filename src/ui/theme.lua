@@ -46,6 +46,9 @@ ui.theme = {
 		rowhover   = {1, 1, 1, 0.08},
 		cursorglow = {0.95, 0.68, 0.24, 0.18},
 		cursor     = {0.98, 0.78, 0.36, 1},
+		-- button accents, to tell them apart at a glance (ui.button)
+		confirm    = {0.3, 0.62, 0.34, 1},  -- save, apply: green
+		cancel     = {0.7, 0.25, 0.24, 1},  -- cancel, back: red
 		cursormark = {1, 0.92, 0.7, 0.9},
 		textactive = {0.12, 0.08, 0.05, 1},    -- text on the cursor
 		hintactive = {0.25, 0.18, 0.1, 0.75},

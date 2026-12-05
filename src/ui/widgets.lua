@@ -454,22 +454,28 @@ function ui.stepper(x, y, w, h, text, focused, alpha)
 end
 
 
--- a button; primary = true fills it in the accent hue
-function ui.button(x, y, w, h, text, focused, primary, alpha)
+--[[
+	a button. accent: true fills it in the accent hue; "confirm" (save,
+	apply) green, "cancel" red, so they're told apart at a glance
+--]]
+function ui.button(x, y, w, h, text, focused, accent, alpha)
 	local c, f = ui.theme.colors, ui.theme.fonts.body
 	local r = ui.theme.radius.chip
+	local primary = accent == true
+	local hue = (accent == "confirm" or accent == "cancel") and c[accent]
 	love.graphics.setFont(f)
 	local ty = y + math.floor((h - f:getHeight()) / 2)
 	if ui.world() then
-		-- a small platform; the primary one in the cursor's colour
+		-- a small platform; the primary one in the cursor's colour, an
+		-- accented one in its hue
 		local m = ui.theme.material
 		ui.platform(x, y, w, h, { compact = true, surface = false, alpha = alpha,
-			tint = primary and m.move or { m.tint[1] * 0.6, m.tint[2] * 0.6, m.tint[3] * 0.6 } })
+			tint = primary and m.move or hue or { m.tint[1] * 0.6, m.tint[2] * 0.6, m.tint[3] * 0.6 } })
 		if focused then focusring(x, y, w, h, alpha) end
 		ui.shadowprint(text, x, ty, c.text, alpha, w, "center")
 		return
 	end
-	ui.color(primary and c.cursor or c.rowhover, alpha)
+	ui.color(primary and c.cursor or hue or c.rowhover, alpha)
 	love.graphics.rectangle("fill", x, y, w, h, r, r)
 	if focused then focusring(x, y, w, h, alpha) end
 	ui.color(primary and c.textactive or c.text, alpha)
