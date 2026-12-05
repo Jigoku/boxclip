@@ -95,8 +95,9 @@ ui.theme = {
 			texture = 1,
 			surface = false,
 			wood = 9,
-			tint = {0.27, 0.28, 0.3},
-			move = {0.5, 0.51, 0.54},
+			tint = {0.36, 0.37, 0.4},
+			move = {0.95, 0.96, 1},
+			outline = {0.03, 0.03, 0.04},  -- a dark border round each panel
 			mono = true,
 		},
 	},

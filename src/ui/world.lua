@@ -107,10 +107,19 @@ function ui.platform(x, y, w, h, opts)
 
 	-- shaded edges (as platforms:drawshadow)
 	local edge = (w < 80 or h < 80) and 5 or 14
-	love.graphics.setColor(0, 0, 0, 0.33 * a * ui.alpha)
+	-- lighter on grey, so a light cursor stays light
+	love.graphics.setColor(0, 0, 0, (m.mono and 0.2 or 0.33) * a * ui.alpha)
 	love.graphics.rectangle("fill", x + w - edge, y, edge, h - edge)
 	love.graphics.rectangle("fill", x, y + h - edge, w, edge)
 	love.graphics.rectangle("fill", x, y, edge, h - edge)
+
+	love.graphics.setStencilTest()
+
+	if m.outline then
+		love.graphics.setColor(m.outline[1], m.outline[2], m.outline[3], 0.9 * a * ui.alpha)
+		love.graphics.setLineWidth(2)
+		love.graphics.rectangle("line", x + 1, y + 1, w - 2, h - 2, r, r)
+	end
 
 	if opts.surface ~= false and m.surface then
 		ui.surface(x, y, w, h, r, a)
@@ -225,8 +234,9 @@ function ui.signpost(x, y, w, h, lit, hovered, alpha)
 	love.graphics.setStencilTest("greater", 0)
 	local f = lit and 1.35 or (hovered and 0.85 or 0.62)
 	if m.mono then
+		-- grey: the chosen one much lighter than the rest
 		love.graphics.setShader(ui.greyshader)
-		f = f * 0.75
+		f = lit and 1.5 or (hovered and 0.8 or 0.5)
 	end
 	love.graphics.setColor(f, f, f, a * ui.alpha)
 	love.graphics.draw(wood, tilequad(wood, w, h), x, y)
