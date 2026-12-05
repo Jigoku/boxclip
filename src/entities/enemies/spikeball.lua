@@ -16,7 +16,10 @@
 local spikeball = enemies:register("spikeball", {})
 enemies.textures["spikeball"] = { love.graphics.newImage( "data/images/enemies/spikeball.png"),}
 
-function spikeball:worldInsert(x,y,movespeed,movedist,dir,name)
+-- angle: where on its circle it starts, in radians (0 is right of the
+-- pivot, and it goes round anticlockwise); set with [ / ] in the editor
+function spikeball:worldInsert(x,y,movespeed,movedist,dir,name,angle)
+	angle = (angle or 0) % (math.pi * 2)
 	table.insert(world.entities.enemy, {
 		w = enemies.textures[name][1]:getWidth(),
 		h = enemies.textures[name][1]:getHeight(),
@@ -29,7 +32,8 @@ function spikeball:worldInsert(x,y,movespeed,movedist,dir,name)
 		speed = 3,
 		alive = true,
 		swing = 1,
-		angle = 0, --should restore set angleorigin here TODO
+		angleorigin = angle,
+		angle = angle,
 		radius = 200,
 		movespeed = 0,
 		movedist = 0,
@@ -41,8 +45,12 @@ end
 function spikeball:checkCollision(enemy, dt)
 	
 	
-	enemy.angle = enemy.angle - (enemy.speed * dt)
-	if enemy.angle > math.pi*2 then enemy.angle = 0 end
+	-- it goes round in the game; in the editor it stays where it starts
+	if editing then
+		enemy.angle = enemy.angleorigin
+	else
+		enemy.angle = (enemy.angle - enemy.speed * dt) % (math.pi * 2)
+	end
 
 	enemy.newX = enemy.radius * math.cos(enemy.angle) + enemy.xorigin
 	enemy.newY = enemy.radius * math.sin(enemy.angle) + enemy.yorigin
@@ -61,6 +69,14 @@ function spikeball:checkCollision(enemy, dt)
 	
 end
 
+
+
+-- [ / ] turn where it starts, all the way round
+function spikeball:attribute(enemy, dir, dt)
+	enemy.angleorigin = (enemy.angleorigin - dir * 2 * dt) % (math.pi * 2)
+	enemy.angle = enemy.angleorigin
+	return true
+end
 
 
 function spikeball:draw(enemy)

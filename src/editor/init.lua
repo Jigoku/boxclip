@@ -545,6 +545,9 @@ function editor:setattribute(dir,dt)
 	local _, _, e = self:selected()
 	if not e then return end
 
+	local def = entities:owner(e)
+	if def and def.attribute and def.attribute(e, dir, dt) then return end
+
 	if e.swing then
 		-- from the resting angle: after play testing, angle is
 		-- wherever the swing stopped

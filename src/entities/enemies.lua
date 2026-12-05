@@ -26,8 +26,15 @@ entities:register("enemy", enemies, {
 	draworder = 110, updateorder = 110, saveorder = 70,
 	tab = "Enemies",
 	mmap = {1, 0.19, 0.19, 1},
+	-- a start angle (eg; a spikeball's) only when it has one
 	save = function(e)
-		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..","..mapio.quote(e.type)..")"
+		local angle = e.angleorigin and e.angleorigin ~= 0 and ","..math.round(e.angleorigin * 1000) / 1000 or ""
+		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..","..mapio.quote(e.type)..angle..")"
+	end,
+	-- [ / ] as the enemy's type has it
+	attribute = function(e, dir, dt)
+		local def = enemies.types[e.type]
+		return def and def.attribute and def:attribute(e, dir, dt)
 	end,
 })
 
@@ -54,13 +61,14 @@ function enemies:register(name, def, opts)
 end
 
 
-function enemies:add(x,y,movespeed,movedist,dir,name)
+-- angle: where it starts, for types that go round (a spikeball)
+function enemies:add(x,y,movespeed,movedist,dir,name,angle)
 	local def = self.types[name]
 	if not def then
 		console:warn("enemy", "unknown type %q", tostring(name))
 		return false
 	end
-	def:worldInsert(x,y,movespeed,movedist,dir,name)
+	def:worldInsert(x,y,movespeed,movedist,dir,name,angle)
 	return true
 end
 

@@ -39,6 +39,8 @@ local path = "entities/"
 		surface(e, dy)    the surface wheel; return true if handled
 		rotate(e, notches) return true if handled (else the four ways)
 		select(e)         it was selected
+		attribute(e, dir, dt) [ / ] held (dir -1 or 1); return true if
+		                  handled (else swing angle, travel or scroll speed)
 		paste(e)          a copy of it was pasted
 	module:selectbounds(e) may give its fixed selectable area (editor:bounds)
 

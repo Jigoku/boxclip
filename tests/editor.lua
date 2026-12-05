@@ -341,6 +341,58 @@ T.job("adjust speed and frame rate", {
 })
 
 
+-- [ / ] set where a spikeball starts on its circle, all the way round; it
+-- stays there in the editor, keeps it on save and reload, and goes round
+-- from it in the game
+T.job("a spikeball's start angle", {
+	frames = 10,
+	setup = function(job)
+		editmap()
+		enemies:add(player.x, player.y - 600, 0, 0, 0, "spikeball")
+		local e = world.entities.enemy[#world.entities.enemy]
+		pick(e)
+		-- a second turned back from 0, past half way round
+		for _ = 1, 60 do editor:setattribute(1, 1 / 60) end
+		job.want = 2 * math.pi - 2
+		T.check(math.abs(e.angleorigin - job.want) < 1e-6 and e.angle == e.angleorigin,
+			"start angle %.3f after a second of ], want %.3f", e.angleorigin, job.want)
+		job.e = e
+	end,
+	each = function(job)
+		if job.e.angle ~= job.e.angleorigin then
+			T.fail("the spikeball went round in the editor (%.3f from %.3f)", job.e.angle, job.e.angleorigin)
+			job.frames = job.frame
+		end
+	end,
+	finish = function(job)
+		editor:clearsel()
+		mapio:savemap("test_spikeball.lua")
+		T.check(T.loadmap("test_spikeball.lua", "game"), "saved map did not load")
+		local e
+		for _, other in ipairs(world.entities.enemy) do
+			if other.type == "spikeball" and other.xorigin == job.e.xorigin and other.yorigin == job.e.yorigin then e = other end
+		end
+		T.check(e and math.abs(e.angleorigin - job.want) < 0.001, "start angle after reload: %s",
+			tostring(e and e.angleorigin))
+		job.reloaded = e
+	end,
+})
+
+T.job("a spikeball goes round from its start angle in the game", {
+	frames = 3,
+	setup = function(job)
+		T.loadmap("newmap.lua", "game")
+		enemies:add(player.x, player.y - 600, 0, 0, 0, "spikeball", 2)
+		job.e = world.entities.enemy[#world.entities.enemy]
+	end,
+	finish = function(job)
+		local e = job.e
+		T.check(e.angle ~= 2 and math.abs(e.angle - 2) < 0.5, "angle %.3f, want it going round from 2", e.angle)
+		T.check(e.angle >= 0 and e.angle < 2 * math.pi, "angle %.3f is not within a turn", e.angle)
+	end,
+})
+
+
 -- [ / ] on a swing adjust its resting angle, not where the swing stopped
 -- during play testing
 T.job("adjust a swing", {
