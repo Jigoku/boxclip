@@ -689,3 +689,46 @@ T.job("save prompt", {
 		love.filesystem.remove("maps/test_saved.lua")
 	end,
 })
+
+
+-- platform_f (solid) and platform_fb (one-way) place falling platforms,
+-- and a saved map keeps them
+T.job("falling platforms", {
+	frames = 30,
+	setup = function()
+		editmap()
+		editor:clearsel()
+		local placed = {}
+		for _, kind in ipairs({ { "platform_f", true }, { "platform_fb", false } }) do
+			for i, ent in ipairs(editor.entities) do
+				if ent[1] == kind[1] then editor.entsel = i end
+			end
+			T.check(editor.entities[editor.entsel][1] == kind[1], "%s is not in the palette", kind[1])
+			T.check(editor:isdraggable(), "%s is not dragged out to size", kind[1])
+			local x = 70000 + #placed * 1000
+			editor:placedraggable(x, 70000, x + 300, 70040)
+			local p = world.entities.platform[#world.entities.platform]
+			T.check(p.fall == true and p.clip == kind[2] and p.w == 300 and p.h == 40,
+				"%s placed fall=%s clip=%s %dx%d", kind[1], tostring(p.fall), tostring(p.clip), p.w, p.h)
+			placed[#placed + 1] = { x = p.xorigin, clip = kind[2] }
+		end
+		editor.entsel = 1
+		mapio:savemap("test_fall.lua")
+		T.loadmap("test_fall.lua", "editing")
+		for _, want in ipairs(placed) do
+			local found
+			for _, p in ipairs(world.entities.platform) do
+				if p.xorigin == want.x then found = p end
+			end
+			T.check(found and found.fall == true and found.clip == want.clip,
+				"after save and reload: fall=%s clip=%s", tostring(found and found.fall), tostring(found and found.clip))
+		end
+		-- the others are not falling platforms
+		local plain = 0
+		for _, p in ipairs(world.entities.platform) do
+			if not p.fall then plain = plain + 1 end
+		end
+		T.check(plain == #world.entities.platform - 2, "%d plain platforms of %d", plain, #world.entities.platform)
+		love.filesystem.remove("maps/test_fall.lua")
+	end,
+})

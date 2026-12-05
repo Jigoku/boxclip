@@ -33,8 +33,10 @@ table.insert(editor.entities, {"platform_b", "platform"})
 table.insert(editor.entities, {"platform_x", "platform"})
 table.insert(editor.entities, {"platform_y", "platform"})
 table.insert(editor.entities, {"platform_s", "platform"})
+table.insert(editor.entities, {"platform_f", "platform"})
+table.insert(editor.entities, {"platform_fb", "platform"})
 
-function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleorigin,texture,surface)
+function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleorigin,texture,surface,fall)
 
 
 	table.insert(world.entities.platform, {
@@ -56,6 +58,9 @@ function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleor
 		xorigin = x,
 		yorigin = y,
 		carrying = false,
+
+		--falling platforms: sink while the player stands on them
+		fall = fall or false,
 
 		--swing platforms
 		swing = swing or false,

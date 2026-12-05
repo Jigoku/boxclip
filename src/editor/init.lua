@@ -825,6 +825,8 @@ function editor:placedraggable(x1,y1,x2,y2)
 	if ent == "platform_b" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel,self.surfacesel) end
 	if ent == "platform_x" then platforms:add(x,y,w,h,false,true,false,100,200,false,0,self.texturesel,self.surfacesel) end
 	if ent == "platform_y" then platforms:add(x,y,w,h,false,false,true,100,200,false,0,self.texturesel,self.surfacesel) end
+	if ent == "platform_f" then platforms:add(x,y,w,h,true,false,false,0,0,false,0,self.texturesel,self.surfacesel,true) end
+	if ent == "platform_fb" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel,self.surfacesel,true) end
 
 	if ent == "decal" then decals:add(x,y,w,h,100,1) end
 

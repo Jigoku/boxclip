@@ -71,7 +71,7 @@ editor.entorder = {
 --entities which are draggable (size placement)
 -- TODO should be moved to entities/init.lua
 editor.draggable = {
-	"platform", "platform_b", "platform_x", "platform_y",
+	"platform", "platform_b", "platform_x", "platform_y", "platform_f", "platform_fb",
 	"decal",
 	"death"
 } 
