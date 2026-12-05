@@ -56,6 +56,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `wall`: the player stays idle against walls at any frame rate.
 - `fall`: long falls land on thin platforms, crates and logs at any frame rate, within `physics.maxfall`.
 - `traps`: fallen logs and bridges come back once their spot is out of view; bricks stay broken; falling platforms (`platform_f`, `platform_fb`) sink, carry the player, get caught and float back; `debug_platform_f.lua` can be finished.
+- `roamer`: roamers turn at walls and crates at any frame rate, walk off ledges, stay put in the editor, keep their starting direction through save and reload.
 - `title`: title screen navigation by keyboard, mouse and wheel.
 - `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 
@@ -64,7 +65,7 @@ Write new tests with the `T.job` API described at the top of `tests/common.lua`.
 1. Syntax-check every changed Lua file.
 2. Run only the tests that exercise the changed code, judged by what it calls, and add or extend a test when fixing a bug that one could catch. Don't run tests for systems the change can't affect, eg; no `wall` (collisions) for an editor UI change. Run `tests/run.sh all` only for changes to shared code (`main.lua`, `tools.lua`, `tests/common.lua`) or when asked.
    - `src/editor/`: `editor`, plus `editor_bounds` for selection or bounds, `paste` for copy and paste.
-   - `src/entities/`: `regression`, plus `editor_bounds` and `paste` if editor-facing properties change.
+   - `src/entities/`: `regression` (plus `roamer` for roamers), plus `editor_bounds` and `paste` if editor-facing properties change.
    - `src/game/physics.lua`, `collision.lua`, `player.lua`: `wall`, `fall`, `regression` (plus `traps` for traps and falling platforms).
    - `src/mapio.lua`, `src/maps/`: `regression`.
    - `src/menus/title.lua`: `title`, and `screens` with `SCENES=title`.
