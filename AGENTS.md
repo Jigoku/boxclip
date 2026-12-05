@@ -39,10 +39,10 @@ Existing style (lowercase names, colon methods, global tables, existing indentat
 
 ## Verification
 
-`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree, eg; to confirm a new test fails on the old code. Write tests with `T.job` (top of `tests/common.lua`); `T.loadmap` skips the splash and fade; `T.knownfail` for known, unfixed bugs.
+`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. Write tests with `T.job` (top of `tests/common.lua`); `T.loadmap` skips the splash and fade; `T.knownfail` for known, unfixed bugs.
 
 1. Syntax-check every changed Lua file.
-2. Run the tests for what the change touches (below), and add or extend one for a bug a test could catch. `tests/run.sh all` only for shared code (`main.lua`, `tools.lua`, `tests/common.lua`) or when asked.
+2. Run only the tests needed to confirm the change: the one for what it changes (below), or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
 3. Run the game and check for errors.
 4. List what needs testing by hand: game mode for gameplay; editor too for maps, entities, input or UI; save and reload for map or entity changes. Don't report gameplay or visuals as working unless observed.
 
@@ -61,7 +61,7 @@ Existing style (lowercase names, colon methods, global tables, existing indentat
 | `springs`, `turret`, `claw`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust; `claw`: grabbing, holding and breaking free) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`) | `src/ui/`, `console.lua`, title, other drawing |
 
-To prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at few screenshots, cropped, only when the look is meant to change.
+When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at few screenshots, cropped, only when the look is meant to change.
 
 ## Commits
 
