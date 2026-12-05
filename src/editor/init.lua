@@ -861,6 +861,8 @@ function editor:placedraggable(x1,y1,x2,y2)
 	if ent == "decal" then decals:add(x,y,w,h,100,1) end
 
 	if ent == "death" then materials:add(x,y,w,h,"death") end
+
+	if ent == "hole" then holes:add(x,y,w,h) end
 end
 
 
