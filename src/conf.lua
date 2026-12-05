@@ -1,5 +1,6 @@
 name = "Boxclip"
-author = "ricky thomson"
+author = "the Boxclip development team"
+homepage = "https://github.com/Jigoku/boxclip"
 version = "0.3.0"
 build = "-alpha"
 default_width = 1024

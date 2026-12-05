@@ -436,3 +436,35 @@ T.job("settings in game.cfg", {
 		joystick.pads, joystick.active = {}, false
 	end,
 })
+
+
+-- About: the credits, the GitHub mark and a link to the project's page
+-- (opened by a click) above the rows, and Back selected at the bottom
+T.job("about", {
+	frames = 3,
+	setup = function()
+		start()
+		title:open(title.aboutmenu)
+		T.check(not title.aboutmenu.subtitle and title.aboutmenu.credits[2]:find("Boxclip development team", 1, true),
+			"credits: %s", tostring(title.aboutmenu.credits[2]))
+		T.check(selected() == "Back", "selected: %s", tostring(selected()))
+	end,
+	each = function(job)
+		-- once drawn, the link is placed
+		if job.frame ~= 2 then return end
+		local a, w = title.contentarea, title.wellarea
+		T.check(a and title.menu.y > a.y + a.h and title.menu.y + title.menu.h <= w.y + w.h + 0.5,
+			"Back isn't at the bottom of the well, below the content")
+		local link = title.link
+		if not T.check(link and link.url == homepage and homepage == "https://github.com/Jigoku/boxclip",
+			"link: %s", tostring(link and link.url)) then return end
+		local openurl, opened = love.system.openURL, nil
+		love.system.openURL = function(url) opened = url end
+		title:mousepressed(link.x + link.w / 2, link.y + link.h / 2, 1)
+		love.system.openURL = openurl
+		T.check(opened == homepage, "a click on the link opened %s", tostring(opened))
+		T.check(title.activemenu == title.aboutmenu, "a click on the link left About")
+		press("return")
+		T.check(title.activemenu == title.mainmenu, "Back didn't return to the main menu")
+	end,
+})

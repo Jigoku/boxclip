@@ -112,6 +112,13 @@ scene("title_hover", {
 	each = function() pointer(titlerow(2))() end,
 })
 
+scene("title_about", {
+	setup = function()
+		titlescreen()
+		title:open(title.aboutmenu)
+	end,
+})
+
 scene("title_options", {
 	setup = function()
 		titlescreen()
