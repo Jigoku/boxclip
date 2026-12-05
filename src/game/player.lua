@@ -105,8 +105,9 @@ function player:draw()
 	if not editing then
 		love.graphics.push()
 
-		-- a slide's dust and grit, behind the player
+		-- a slide's dust and grit, and a fall's motion lines, behind the player
 		self.particles:drawslide()
+		self:drawfalllines()
 
 		--draw this powerup behind player
 		if self.invincible then
@@ -148,6 +149,111 @@ function player:draw()
 		self:drawdebug()
 	end
 
+end
+
+
+-- motion lines behind a fall: streaks above the player along the path it
+-- fell (player.trail), so they curve as it drifts; longer and brighter the
+-- faster it falls (none below player.linesfrom px/s, full at
+-- player.linesfull)
+player.linesfrom = 550
+player.linesfull = 1600
+player.lines = { 0.12, 0.34, 0.56, 0.78, 0.92 } -- across the player, 0 - 1
+player.trailstep = 6 -- px between the path's points
+player.traillen = 220 -- px of path kept
+
+-- adds the player's position to the path behind a fall (top left, newest
+-- last), dropping the oldest past player.traillen; empties it otherwise
+function player:falltrail()
+	local trail = self.trail or {}
+	self.trail = trail
+	if not self.alive or self.state ~= "fall" then
+		for i = #trail, 1, -1 do trail[i] = nil end
+		return
+	end
+	local last = trail[#trail]
+	if last and math.abs(self.x - last[1]) + math.abs(self.y - last[2]) < self.trailstep then return end
+	table.insert(trail, { self.x, self.y })
+	-- keep only the length needed
+	local len = 0
+	for i = #trail, 2, -1 do
+		len = len + math.sqrt((trail[i][1] - trail[i - 1][1]) ^ 2 + (trail[i][2] - trail[i - 1][2]) ^ 2)
+		if len > self.traillen then
+			for _ = 1, i - 2 do table.remove(trail, 1) end
+			break
+		end
+	end
+end
+
+
+-- the part of a path (x, y, x, y, ...) from distance from to distance to
+-- along it, as a flat list of points
+local function along(path, from, to)
+	local out, d = {}, 0
+	for i = 1, #path - 2, 2 do
+		local x1, y1, x2, y2 = path[i], path[i + 1], path[i + 2], path[i + 3]
+		local seg = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+		if seg > 0 then
+			local a, b = math.max(from, d), math.min(to, d + seg)
+			if a < b then
+				if #out == 0 then
+					local t = (a - d) / seg
+					table.insert(out, x1 + (x2 - x1) * t)
+					table.insert(out, y1 + (y2 - y1) * t)
+				end
+				local t = (b - d) / seg
+				table.insert(out, x1 + (x2 - x1) * t)
+				table.insert(out, y1 + (y2 - y1) * t)
+			end
+			d = d + seg
+			if d >= to then break end
+		end
+	end
+	return out
+end
+
+
+-- the lines, each a list of points { x, y, x, y, ... } running back along
+-- the path, and how strong they are (0 - 1)
+function player:falllines()
+	if not self.alive or self.state ~= "fall" or not self.trail then return {}, 0 end
+	local k = math.max(0, math.min(1, (-self.yvel - self.linesfrom) / (self.linesfull - self.linesfrom)))
+	if k <= 0 then return {}, 0 end
+	local t = love.timer.getTime()
+	local lines = {}
+	for i, across in ipairs(self.lines) do
+		-- the path from the player back, at this line's place across it
+		local ox = self.w * across
+		local path = { self.x + ox, self.y }
+		for j = #self.trail, 1, -1 do
+			table.insert(path, self.trail[j][1] + ox)
+			table.insert(path, self.trail[j][2])
+		end
+		-- each its own length, flickering a little
+		local flicker = 0.75 + 0.25 * math.sin(t * 31 + i * 1.9)
+		local len = (30 + 110 * k) * flicker * (0.7 + 0.3 * ((i * 37) % 10) / 10)
+		local gap = 4 + (i % 2) * 10
+		local points = along(path, gap, gap + len)
+		if #points >= 4 then table.insert(lines, points) end
+	end
+	return lines, k
+end
+
+
+-- each line fading towards its tail
+function player:drawfalllines()
+	local lines, k = self:falllines()
+	if k <= 0 then return end
+	love.graphics.setLineWidth(2)
+	love.graphics.setLineStyle("smooth")
+	for _, l in ipairs(lines) do
+		local n = #l / 2 - 1
+		for j = 1, n do
+			love.graphics.setColor(1, 1, 1, 0.5 * k * self.opacity * (1 - (j - 1) / n))
+			love.graphics.line(l[j * 2 - 1], l[j * 2], l[j * 2 + 1], l[j * 2 + 2])
+		end
+	end
+	love.graphics.setLineWidth(1)
 end
 
 
@@ -400,6 +506,9 @@ function player:update(dt)
 	-- what's thrown fades out)
 	self.particles:slide(self.x + self.w / 2, self.y + self.h - 2,
 		self:groundsliding() and self.xvel or 0, self.speed, dt)
+
+	-- the path behind a fall, for its motion lines
+	self:falltrail()
 end
 
 

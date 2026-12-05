@@ -125,3 +125,55 @@ end
 
 for _, fps in ipairs({ 144, 60, 20 }) do offedge(fps) end
 offedge(60, true)
+
+
+-- motion lines: none on the ground or early in a fall, then above the
+-- player once it falls fast, stronger the faster it goes
+T.job("motion lines on a fast fall", {
+	seconds = 3,
+	dt = function() return 1/60 end,
+	setup = function(job)
+		T.loadmap("newmap.lua", "game")
+		for _, group in pairs(world.entities) do
+			for i = #group, 1, -1 do table.remove(group, i) end
+		end
+		world.deadzone = 100000
+		platforms:add(-200, 0, 400, 40, true, false, false, 0, 0, false, 0, 1)
+		player.x, player.y = 0, -player.h
+		player.newX, player.newY = player.x, player.y
+		player.xvel, player.yvel = 0, 0
+		job.strongest = 0
+	end,
+	each = function(job)
+		local lines, k = player:falllines()
+		if job.frame == 30 then
+			T.check(#lines == 0, "lines on the ground: %d", #lines)
+			-- off the edge, into a long fall, drifting sideways
+			player.x, player.newX = 400, 400
+			player.xvel = 400
+		end
+		if job.frame > 30 then
+			if -player.yvel < player.linesfrom and #lines > 0 then job.early = true end
+			if k > job.strongest then
+				job.strongest = k
+				for _, l in ipairs(lines) do
+					for j = 2, #l, 2 do
+						if l[j] > player.y then job.below = true end
+					end
+					-- a bend: the line's direction changes along it
+					if #l >= 6 then
+						local a = math.atan2(l[4] - l[2], l[3] - l[1])
+						local b = math.atan2(l[#l] - l[#l - 2], l[#l - 1] - l[#l - 3])
+						if math.abs(a - b) > 0.01 then job.curved = true end
+					end
+				end
+			end
+		end
+	end,
+	finish = function(job)
+		T.check(not job.early, "lines before falling at %d px/s", player.linesfrom)
+		T.check(job.strongest > 0.9, "the lines never got strong: %.2f", job.strongest)
+		T.check(not job.below, "a line wasn't above the player")
+		T.check(job.curved, "the lines never curved with the drift")
+	end,
+})
