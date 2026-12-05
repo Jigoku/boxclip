@@ -364,6 +364,30 @@ end
 
 
 
+-- Update parallax viewport offsets in texture pixels, as seen from world x, y
+-- (the camera's), the back layer drifting with time t if the background
+-- does. Camera coordinates are world units; zooming changes the visible world
+-- area, but should not change the screen-space background scale.
+function world:scrollparallax(x, y, t)
+	if not world.parallax.enabled then return end
+	for i, img in ripairs(world.parallax.layers) do
+		local depth = i / 2
+		local scroll_x = x / 5 / depth
+		local scroll_y = y / 5 / (i * 2) + img:getHeight() / 4
+		if i == #world.parallax.layers and world.parallax.drift then
+			scroll_x = scroll_x + t * 20
+		end
+
+		world.parallax.quads[i]:setViewport(
+			scroll_x,
+			scroll_y,
+			love.graphics.getWidth(),
+			love.graphics.getHeight()
+		)
+	end
+end
+
+
 function world:drawparallax()
 
 	if not world.parallax.enabled then
@@ -734,26 +758,7 @@ function world:update(dt)
 
 		world.collision = 0
 
-		-- Update parallax viewport offsets in texture pixels.  Camera coordinates
-		-- are world units; zooming changes the visible world area, but should not
-		-- change the screen-space background scale.
-		if world.parallax.enabled then
-			for i, img in ripairs(world.parallax.layers) do
-				local depth = i / 2
-				local scroll_x = camera.x / 5 / depth
-				local scroll_y = camera.y / 5 / (i * 2) + img:getHeight() / 4
-				if i == #world.parallax.layers and world.parallax.drift then
-					scroll_x = scroll_x + world.time * 20
-				end
-
-				world.parallax.quads[i]:setViewport(
-					scroll_x,
-					scroll_y,
-					love.graphics.getWidth(),
-					love.graphics.getHeight()
-				)
-			end
-		end
+		world:scrollparallax(camera.x, camera.y, world.time)
 
 		if mode == "game"  then
 			--trigger world splash/act display
