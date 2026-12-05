@@ -334,6 +334,20 @@ function platforms:drawshadow(platform)
 end
 
 
+-- the quad that tiles a platform's surface along its top: kept on the
+-- platform, and made again only when its width or surface changes
+function platforms:surfacequad(platform)
+	local surface = platforms.grass[platform.surface]
+	if not platform.surfacequad or platform.surfacequad_w ~= platform.w
+	or platform.surfacequad_n ~= platform.surface then
+		surface:setWrap("repeat", "repeat")
+		platform.surfacequad = love.graphics.newQuad(0, 0, platform.w, surface:getHeight(), surface:getDimensions())
+		platform.surfacequad_w, platform.surfacequad_n = platform.w, platform.surface
+	end
+	return platform.surfacequad
+end
+
+
 function platforms:drawsurface(platform)
 	--top surface
 	love.graphics.setColor(
@@ -343,8 +357,6 @@ function platforms:drawsurface(platform)
 		1
 	)
 
-	local quad = love.graphics.newQuad( 0,0, platform.w, platforms.grass[platform.surface]:getHeight(), platforms.grass[platform.surface]:getDimensions() )
-	platforms.grass[platform.surface]:setWrap("repeat", "repeat")
-
-	love.graphics.draw(platforms.grass[platform.surface], quad, platform.x,platform.y-platforms.grass[platform.surface]:getHeight()/2)
+	local surface = platforms.grass[platform.surface]
+	love.graphics.draw(surface, self:surfacequad(platform), platform.x, platform.y - surface:getHeight()/2)
 end
