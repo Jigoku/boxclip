@@ -498,7 +498,7 @@ end
 
 function player:invincibility()
 	if not self.invincible then
-		sound:playbgm(6)
+		sound:playbgm("sounds/music/rainbow.ogg")
 		self.invincible = true
 		self.particles.invincible:start()
 	end

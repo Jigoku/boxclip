@@ -1,5 +1,4 @@
 world.gravity = 2000
-world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "Falling platforms"
 world.mapdescription = "Platforms that sink while you stand on them, and float back up."

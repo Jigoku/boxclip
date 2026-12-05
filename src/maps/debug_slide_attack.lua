@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 14
+world.mapmusic = "sounds/music/galacticfunk.ogg"
 world.mapambient = 0
 world.maptitle = "unnamed map"
 world.mapdescription = "Debug: slide into walkers to knock them out."

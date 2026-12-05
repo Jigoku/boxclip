@@ -126,7 +126,7 @@ function portals:update(dt)
 						portal.gfx = portals.textures["goal_activated"]
 						popups:add(portal.x+portal.w/2,portal.y+portal.h/2,"LEVEL COMPLETE")
 						sound:play(sound.effects["goal"])
-						sound:playbgm(7)
+						sound:playbgm("sounds/music/level_complete.ogg")
 						console:info("world", "goal reached")
 						world:endoflevel()
 					end

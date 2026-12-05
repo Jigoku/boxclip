@@ -1,5 +1,4 @@
 world.gravity = 2000
-world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "debug: crates"
 world.mapdescription = "Debug: a big grid of crates to break, for debris and colours."

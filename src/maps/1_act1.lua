@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 12
+world.mapmusic = "sounds/music/raspberry_jam.ogg"
 world.mapambient = 4
 world.maptitle = "Sunny Hill - Act 1"
 world.mapdescription = "Rolling green hills to warm up on. Grab the coins and run for the goal."

@@ -24,7 +24,7 @@ function gameover:init()
 	self.bgscrollspeed = 25
 
 	sound:playambient(0)
-	sound:playbgm(5)
+	sound:playbgm("sounds/music/exploration.ogg")
 
 	transitions:fadein()
 

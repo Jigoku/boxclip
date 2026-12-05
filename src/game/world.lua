@@ -299,7 +299,7 @@ function world:setdefaults()
 	world.weather = nil
 
 	--default sound options
-	world.mapmusic = 0
+	world.mapmusic = nil
 	world.mapambient = 0
 
 	--default map title, and a line or two about it for the act splash

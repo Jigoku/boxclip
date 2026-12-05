@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 15
+world.mapmusic = "sounds/music/weaponchange.ogg"
 world.mapambient = 0
 world.maptitle = "Swamp - Act 3"
 world.mapdescription = "A glowing swamp at night. Mind where you land."

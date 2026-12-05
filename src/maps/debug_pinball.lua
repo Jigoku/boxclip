@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 8
+world.mapmusic = "sounds/music/fight.ogg"
 world.mapambient = 0
 world.maptitle = "unnamed map"
 world.mapdescription = "Debug: bumpers and springs."

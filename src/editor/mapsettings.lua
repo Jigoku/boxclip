@@ -138,8 +138,7 @@ function editor:settingschoice(id)
 		return "theme's (" .. (weather.themes[world.theme] or "none") .. ")"
 	end
 	if id == "music" then
-		if world.mapmusic == 0 then return "none" end
-		return world.mapmusic .. "  " .. (sound.musicnames[world.mapmusic] or "?")
+		return world.mapmusic or "none"
 	end
 	if id == "colour" then return world.colourslots[s.slot].name end
 end
@@ -174,7 +173,7 @@ function editor:settingsstep(id, d)
 		n = (n + d) % (#list + 1)
 		world.weather = list[n]
 	elseif id == "music" then
-		world.mapmusic = (world.mapmusic + d) % (#sound.music + 1)
+		world.mapmusic = sound:stepmusic(world.mapmusic, d)
 		sound:playbgm(world.mapmusic)
 	elseif id == "colour" then
 		self:settingsslot(s.slot + d)

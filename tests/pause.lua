@@ -27,7 +27,7 @@ T.job("pause without music", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
-		sound:playbgm(0)
+		sound:playbgm(nil)
 		sound:playambient(0)
 		press()
 		T.check(paused, "the pause key didn't pause")
@@ -41,7 +41,7 @@ T.job("pause with music and ambient sound", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
-		sound:playbgm(1)
+		sound:playbgm(sound.musiclist[1])
 		sound:playambient(1)
 		press()
 		T.check(paused and not sound.bgm:isPlaying() and not sound.ambient:isPlaying(),
@@ -52,7 +52,7 @@ T.job("pause with music and ambient sound", {
 			"resumed: music playing %s, ambient playing %s", tostring(sound.bgm:isPlaying()),
 			tostring(sound.ambient:isPlaying()))
 		paused = false
-		sound:playbgm(0)
+		sound:playbgm(nil)
 		sound:playambient(0)
 	end,
 })

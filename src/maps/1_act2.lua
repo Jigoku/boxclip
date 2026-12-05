@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 14
+world.mapmusic = "sounds/music/galacticfunk.ogg"
 world.mapambient = 1
 world.maptitle = "Marble Garden - Act 2"
 world.mapdescription = "Old marble ruins, half lost in the mist."

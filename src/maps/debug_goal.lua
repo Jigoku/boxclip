@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 10
+world.mapmusic = "sounds/music/happy.ogg"
 world.mapambient = 0
 world.maptitle = "debug: goal entity"
 world.mapdescription = "Debug: the goal entity."

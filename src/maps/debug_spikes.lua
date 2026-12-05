@@ -1,5 +1,4 @@
 world.gravity = 2000
-world.mapmusic = 0
 world.mapambient = 0
 world.maptitle = "Spikes enemy test"
 world.mapdescription = "Debug: spikes."

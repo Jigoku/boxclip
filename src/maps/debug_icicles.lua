@@ -1,5 +1,5 @@
 world.gravity = 2000
-world.mapmusic = 15
+world.mapmusic = "sounds/music/weaponchange.ogg"
 world.mapambient = 0
 world.maptitle = "Icicle enemy test"
 world.mapdescription = "Debug: icicles that fall when you pass under them."
