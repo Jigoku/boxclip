@@ -476,7 +476,11 @@ function world:drawsplash()
 	if debug then return end
 	-- textured background
 		love.graphics.setColor(0.2,0.2,0.2,world.splash.opacity)
-		self.splash.quad = love.graphics.newQuad( 0,0, love.graphics.getWidth(),love.graphics.getHeight(), self.splash.bg:getDimensions() )
+		-- made once; its size follows the window's
+		if not self.splash.quad then
+			self.splash.quad = love.graphics.newQuad(0, 0, 1, 1, self.splash.bg:getDimensions())
+		end
+		self.splash.quad:setViewport(0, 0, love.graphics.getWidth(), love.graphics.getHeight())
 		love.graphics.draw(self.splash.bg, self.splash.quad, 0, 0)
 
 		--box
