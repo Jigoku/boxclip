@@ -111,126 +111,6 @@ end
 editor.themes = editor:getthemes()
 
 
-editor.help = {
-	{
-		editor.binds.edittoggle,
-		"toggle editmode"
-	},
-	{
-		editor.binds.camera .. " + scroll",
-		"set camera zoom level"
-	},
-	{
-		editor.binds.up..", "..editor.binds.left..", "..editor.binds.down..", "..editor.binds.right,
-		"move"
-	},
-	{
-		"left mouse",
-		"place entity"
-	},
-	{
-		"right mouse",
-		"remove entity"
-	},
-	{
-		"mouse wheel",
-		"scroll entity type"
-	},
-	{
-		editor.binds.rotate .." + scroll",
-		"rotate entity (props: "..editor.binds.cameraboost.." for fine)"
-	},
-	{
-		editor.binds.moveup..", "..editor.binds.moveleft..", "..editor.binds.movedown..", "..editor.binds.moveright,
-		"adjust entity position"
-	},
-	{
-		editor.binds.respawn,
-		"reset camera"
-	},
-	{
-		editor.binds.showinfo,
-		"toggle entity coordinate information"
-	},
-	{
-		editor.binds.decmovedist,
-		"increase entity move distance / angle"
-	},
-	{
-		editor.binds.incmovedist,
-		"decrease entity move distance / angle"
-	},
-	{
-		editor.binds.texturesel .. " + scroll",
-		"change entity texture, or where a doorway leads"
-	},
-	{
-		editor.binds.surfacesel .. " + scroll",
-		"change platform surface (0 = none)"
-	},
-	{
-		editor.binds.musicnext  .. ", " .. editor.binds.musicprev,
-		"set world music"
-	},
-	{
-		editor.binds.themecycle,
-		"set the world theme"
-	},
-	{
-		editor.binds.entbrowser,
-		"browse entities to place"
-	},
-	{
-		editor.binds.mapsettings,
-		"map settings: title, description, theme, background, music, colours"
-	},
-	{
-		editor.binds.backgroundtoggle,
-		"toggle display of parallax background"
-	},
-	{
-		editor.binds.entcopy,
-		"copy entity to clipboard"
-	},
-	{
-		editor.binds.entpaste,
-		"paste entity from clipboard"
-	},
-	{
-		editor.binds.savemap,
-		"save the map (asks for its name)"
-	},
-	{
-		editor.binds.guidetoggle,
-		"toggle entity snapping grid"
-	},
-	{
-		editor.binds.maptoggle,
-		"toggle minimap"
-	},
-	{
-		editor.binds.helptoggle,
-		"help menu"
-	},
-	{
-		binds.screenshot,
-		"take a screenshot"
-	},
-	{
-		binds.savefolder,
-		"open local data directory"
-	},
-	{
-		binds.exit,
-		"exit to title"
-	},
-	{
-		binds.console,
-		"toggle console"
-	}
-
-}
-
 function editor:showtexmenu(textures, selected, none)
 	--make the texture browser display visible; selected is the slot
 	--marked, none shows a slot 0 for "no texture"
@@ -449,7 +329,6 @@ function editor:keypressed(key)
 		end
 		if key == self.binds.respawn then self:sendtospawn() end
 		if key == self.binds.showinfo then self.showinfo = not self.showinfo end
-		if key == self.binds.showid then self.showid = not self.showid end
 		if key == self.binds.savemap then self:opensave() end
 		if key == self.binds.mapsettings then self:opensettings() end
 
@@ -1052,45 +931,6 @@ end
 
 
 -- centred panel listing every editor key
-function editor:drawhelpmenu()
-	local c, f = ui.theme.colors, ui.theme.fonts
-	local pad = 16
-	local lh = f.body:getHeight() + 10
-	local keycol = 0
-	for _, item in ipairs(self.help) do
-		keycol = math.max(keycol, f.mono:getWidth(string.upper(item[1])) + 12)
-	end
-	local textcol = 0
-	for _, item in ipairs(self.help) do
-		textcol = math.max(textcol, f.body:getWidth(item[2]))
-	end
-
-	local w = pad * 2 + keycol + 16 + textcol
-	local header_h = 20 + f.heading:getHeight()
-	local h = math.min(love.graphics.getHeight() - 40, header_h + #self.help * lh + pad + 14)
-	local x = math.floor((love.graphics.getWidth() - w) / 2)
-	local y = math.floor((love.graphics.getHeight() - h) / 2)
-
-	ui.panel(x, y, w, h, { solid = true })
-	local top = ui.heading(x, y, w, "Editor help", nil, nil, nil, true)
-	-- kept for the close button's clicks (editor:mousepressed)
-	self.helpclose = ui.closebox(x, y, w)
-	ui.closebutton(self.helpclose, ui.over(self.helpclose, love.mouse.getPosition()))
-	-- below the title bar, if there is one
-	ui.well(x + 8, top, w - 16, y + h - top - 10)
-
-	love.graphics.setScissor(x, top + 2, w, y + h - top - 14)
-	for i, item in ipairs(self.help) do
-		local ry = top + 6 + (i - 1) * lh
-		ui.key(string.upper(item[1]), x + pad, ry, f.mono)
-		love.graphics.setFont(f.body)
-		ui.color(c.textdim)
-		love.graphics.print(item[2], x + pad + keycol + 16, ry + 2)
-	end
-	love.graphics.setScissor()
-end
-
-
 -- selectable area of an entity, as x, y, w, h
 -- must not change while an entity animates in place, or the selection
 -- box moves and hit testing changes under the cursor; types whose
@@ -1367,6 +1207,7 @@ require "editor/saveprompt"
 require "editor/mapsettings"
 require "editor/browser"
 require "editor/toolbar"
+require "editor/help"
 
 
 -- true while a window (save prompt, map settings, entity browser, help)
