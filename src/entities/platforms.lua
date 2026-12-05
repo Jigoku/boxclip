@@ -249,6 +249,8 @@ function platforms:draw()
 				love.graphics.setStencilTest()
 			end
 
+			holes:drawdepth(platform)
+
 			if wobble then love.graphics.pop() end
 
 			if editing or debug then platforms:drawdebug(platform, i) end
