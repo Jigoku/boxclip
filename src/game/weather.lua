@@ -15,8 +15,9 @@
 
 
 --[[
-	weather: snow or rain over the map, chosen by world.weather ("none",
-	"snow" or "rain"), or by the theme when the map leaves it out
+	weather: snow, rain or wisps over the map, chosen by world.weather
+	("none", "snow", "rain" or "wisps"), or by the theme when the map
+	leaves it out
 	(weather.themes). None in the editor, but while the map settings
 	form is open, to see it.
 
@@ -24,17 +25,19 @@
 	across and down), so they wrap around its edges as they fall and stay
 	spread evenly, whatever the zoom. Each has a depth: near ones are
 	bigger, brighter and faster, and move more with the camera than far
-	ones. The nearest raindrops splash on the tops of platforms in view
+	ones. The nearest raindrops splash on the tops of platforms in view.
+	Wisps are a few glowing orbs that wander slowly with faint tails, as
+	in a magical forest
 --]]
 
 weather = {}
-weather.kinds = { "none", "snow", "rain" }
+weather.kinds = { "none", "snow", "rain", "wisps" }
 -- a theme's weather, for a map that doesn't choose one
 weather.themes = { frost = "snow" }
 weather.particles = {}
 weather.kind = "none"
-weather.wind = { snow = -30, rain = -140 }
-weather.count = { snow = 300, rain = 260 }
+weather.wind = { snow = -30, rain = -140, wisps = 0 }
+weather.count = { snow = 300, rain = 260, wisps = 22 }
 -- seconds the weather takes to fade in
 weather.fadetime = 1.5
 weather.fade = 0
@@ -47,6 +50,27 @@ for i = 1, 48 do weather.splashes[i] = { t = 1, x = 0, y = 0, size = 1 } end
 weather.nextsplash = 1
 -- platform tops in view this frame, kept to save making tables
 weather.tops = {}
+
+-- the wisps' colours, and how many points their tails have
+weather.wispcolours = {
+	{ 0.72, 1, 0.5 }, { 0.5, 1, 0.82 }, { 1, 0.92, 0.55 }, { 0.68, 0.84, 1 },
+}
+weather.tail = 12
+-- seconds between a tail's points
+weather.tailstep = 0.05
+
+-- a soft round glow, white, brightest in the middle
+weather.glow = (function()
+	local size = 64
+	local data = love.image.newImageData(size, size)
+	data:mapPixel(function(x, y)
+		local dx, dy = (x + 0.5) / size * 2 - 1, (y + 0.5) / size * 2 - 1
+		local d = math.min(1, math.sqrt(dx * dx + dy * dy))
+		local a = (1 - d) ^ 2.2
+		return 1, 1, 1, a
+	end)
+	return love.graphics.newImage(data)
+end)()
 
 
 -- the part of the world in view: left, top, width, height
@@ -83,6 +107,24 @@ function weather:newparticle(kind)
 		p.phase = love.math.random() * math.pi * 2
 		p.o = 0.35 + z * 0.55
 		p.r, p.g, p.b = shade, shade, math.min(1, shade + 0.05)
+	elseif kind == "wisps" then
+		local c = self.wispcolours[love.math.random(#self.wispcolours)]
+		p.r, p.g, p.b = c[1], c[2], c[3]
+		p.radius = 2.4 + z * 2.6
+		p.glow = 44 + z * 70
+		p.o = 0.45 + z * 0.55
+		-- wandering: two slow waves each way, and a slight rise
+		p.ax, p.bx = 14 + love.math.random() * 22, 6 + love.math.random() * 12
+		p.ay, p.by = 10 + love.math.random() * 16, 4 + love.math.random() * 10
+		p.fx, p.gx = 0.15 + love.math.random() * 0.25, 0.5 + love.math.random() * 0.5
+		p.fy, p.gy = 0.2 + love.math.random() * 0.3, 0.6 + love.math.random() * 0.6
+		p.phase = love.math.random() * math.pi * 2
+		p.rise = -(3 + love.math.random() * 6) * z
+		p.pulserate = 0.8 + love.math.random() * 1.4
+		-- the tail: places in the view, newest first
+		p.tu, p.tv = {}, {}
+		for i = 1, self.tail do p.tu[i], p.tv[i] = p.u, p.v end
+		p.tailtime = 0
 	else
 		p.yvel = 650 + z * 550 + love.math.random() * 100
 		p.xvel = wind * (0.6 + z * 0.4)
@@ -148,6 +190,11 @@ function weather:update(dt)
 	local ntops = kind == "rain" and self:findtops(left, top, w, h) or 0
 	local tops = self.tops
 
+	if kind == "wisps" then
+		self:updatewisps(dt, dx, dy, w, h)
+		return
+	end
+
 	for _, p in ipairs(self.particles) do
 		local fall = p.yvel * dt
 		-- a far particle moves less with the camera than the world does
@@ -178,12 +225,82 @@ function weather:update(dt)
 end
 
 
+function weather:updatewisps(dt, dx, dy, w, h)
+	local t = self.time
+	for _, p in ipairs(self.particles) do
+		local ph = p.phase
+		local xvel = p.ax * math.sin(t * p.fx + ph) + p.bx * math.sin(t * p.gx + ph * 2.3)
+		local yvel = p.ay * math.cos(t * p.fy + ph * 1.7) + p.by * math.sin(t * p.gy + ph * 0.6) + p.rise
+		local mu = (xvel * p.z * dt - dx * p.z) / w
+		local mv = (yvel * p.z * dt - dy * p.z) / h
+		p.u, p.v = (p.u + mu) % 1, (p.v + mv) % 1
+
+		-- the tail moves with the camera, and drops a point now and then
+		local tu, tv = p.tu, p.tv
+		local cu, cv = -dx * p.z / w, -dy * p.z / h
+		for i = 1, self.tail do tu[i], tv[i] = tu[i] + cu, tv[i] + cv end
+		p.tailtime = p.tailtime + dt
+		if p.tailtime >= self.tailstep then
+			p.tailtime = p.tailtime - self.tailstep
+			for i = self.tail, 2, -1 do tu[i], tv[i] = tu[i - 1], tv[i - 1] end
+			tu[1], tv[1] = p.u, p.v
+		end
+	end
+end
+
+
+-- 0 at the view's edge, rising to 1 a little way in, so wisps that wrap
+-- around fade rather than pop
+local function edgefade(u, v)
+	local e = math.min(u, 1 - u, v, 1 - v)
+	return math.max(0, math.min(1, e / 0.08))
+end
+
+
+function weather:drawwisps(left, top, w, h)
+	love.graphics.setBlendMode("add")
+	local gw = self.glow:getWidth()
+	for _, p in ipairs(self.particles) do
+		local fade = edgefade(p.u, p.v) * self.fade
+		if fade > 0 then
+			local pulse = 0.75 + 0.25 * math.sin(self.time * p.pulserate + p.phase)
+			local x, y = left + p.u * w, top + p.v * h
+
+			-- the tail: fainter and smaller points behind; a point from
+			-- before a wrap is on the other side, so it is skipped
+			for i = 1, self.tail do
+				local du, dv = p.tu[i] - p.u, p.tv[i] - p.v
+				if math.abs(du) < 0.2 and math.abs(dv) < 0.2 then
+					local k = 1 - i / (self.tail + 1)
+					local tx, ty = left + p.tu[i] * w, top + p.tv[i] * h
+					local ts = p.glow * 0.35 * k / gw
+					love.graphics.setColor(p.r, p.g, p.b, 0.22 * k * p.o * fade)
+					love.graphics.draw(self.glow, tx, ty, 0, ts, ts, gw / 2, gw / 2)
+					love.graphics.setColor(p.r, p.g, p.b, 0.4 * k * p.o * fade)
+					love.graphics.circle("fill", tx, ty, p.radius * (0.3 + 0.5 * k), 10)
+				end
+			end
+
+			local s = p.glow * (0.85 + 0.3 * pulse) / gw
+			love.graphics.setColor(p.r, p.g, p.b, 0.75 * pulse * p.o * fade)
+			love.graphics.draw(self.glow, x, y, 0, s, s, gw / 2, gw / 2)
+			love.graphics.setColor(p.r, p.g, p.b, 0.9 * p.o * fade)
+			love.graphics.circle("fill", x, y, p.radius, 12)
+			love.graphics.setColor(1, 1, 1, 0.8 * pulse * p.o * fade)
+			love.graphics.circle("fill", x, y, p.radius * 0.5, 10)
+		end
+	end
+end
+
+
 function weather:draw()
 	if self.kind == "none" or self:current() ~= self.kind then return end
 
 	local left, top, w, h = self:view()
 	love.graphics.push("all")
-	if self.kind == "snow" then
+	if self.kind == "wisps" then
+		self:drawwisps(left, top, w, h)
+	elseif self.kind == "snow" then
 		for _, p in ipairs(self.particles) do
 			local x = left + p.u * w + math.sin(self.time * p.swayrate + p.phase) * p.sway
 			local y = top + p.v * h
