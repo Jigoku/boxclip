@@ -36,7 +36,7 @@ Preserve this structure unless asked for a broader refactor.
 - Maps are executable Lua. Treat only the built-in ones as trusted.
 - A map started from *New Map* is named `mapio.newmap` and built from `mapio.blank`, not a file; F3 asks for a name (`src/editor/saveprompt.lua`).
 - `E` opens the entity browser (`src/editor/browser.lua`): the palette (`editor.entities`) in tabs by entity list, with thumbnails drawn by each list's own draw function into empty entity lists, like `editor:placebox`. A new entity list needs a tab in `editor.browsertabs` (or it shows under Other) and a drawer in `editor.drawers`.
-- F2 opens the map settings form (`src/editor/mapsettings.lua`). A map sets `world.mapdescription` (shown on the act splash), `world:setbackground(name)` after `world:settheme`, then `world:setcolour(slot, "#rrggbb")` for each theme colour it overrides (`world.colourslots`).
+- F2 opens the map settings form (`src/editor/mapsettings.lua`). A map sets `world.mapdescription` (shown on the act splash), `world:setbackground(name)` after `world:settheme`, then `world:setcolour(slot, "#rrggbb")` for each theme colour it overrides (`world.colourslots`). `world.weather` (`"none"`, `"snow"` or `"rain"`) is saved only when set; left out, the theme picks it (`weather.themes`).
 - The editor saves to the LÖVE save directory (`~/.local/share/love/boxclip/maps/` on Linux). A saved map there can shadow the built-in map of the same name.
 - `copy_maps.sh` overwrites built-in maps with saved ones. Run it only when asked.
 
@@ -61,7 +61,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `holes`: holes cut the platforms under them and move with them, are placed by dragging in the editor, survive save and reload, and leave collisions alone.
 - `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel.
-- `weather`: snow on the frost theme keeps its flakes in view and spread out at any frame rate as the camera moves; none on other themes or in the editor.
+- `weather`: snow and rain keep their particles in view and spread out at any frame rate as the camera moves, rain splashes on platforms; none on other themes or in the editor; the weather is set in map settings and kept on save and reload.
 - `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 
 Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes. Load maps with `T.loadmap`: it skips the act splash and the fade in, so the map itself shows while a test runs.

@@ -77,6 +77,9 @@ function mapio:savemap(map)
 	fh:write("world.deadzone = ".. world.deadzone .."\n")
 	fh:write("world:settheme("..q(world.theme)..")\n")
 	fh:write("world:setbackground("..q(world.background or "mountains")..")\n")
+	if world.weather then
+		fh:write("world.weather = "..q(world.weather).."\n")
+	end
 	--the map's own colours, after the theme's, in slot order
 	for _, slot in ipairs(world.colourslots) do
 		if world.colours[slot.key] then

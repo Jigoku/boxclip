@@ -15,7 +15,8 @@
 
 --[[
 	the editor's map settings form (F2): the map's title and description
-	(shown on the act splash), theme, parallax background, music, and its
+	(shown on the act splash), theme, parallax background, weather (or the
+	theme's), music, and its
 	own theme colours, picked on a hue / lightness grid with a saturation
 	slider or typed as "#rrggbb". Changes show at once; Cancel puts back
 	what the map had when the form opened, Save keeps them (F3 then saves
@@ -36,6 +37,7 @@ editor.settingsfields = {
 	{ id = "description", kind = "text", label = "Description" },
 	{ id = "theme", kind = "choice", label = "Theme" },
 	{ id = "background", kind = "choice", label = "Background" },
+	{ id = "weather", kind = "choice", label = "Weather" },
 	{ id = "music", kind = "choice", label = "Music" },
 	{ id = "colour", kind = "choice", label = "Colour" },
 	{ id = "hex", kind = "text" },
@@ -66,6 +68,7 @@ function editor:opensettings()
 			theme = world.theme,
 			colours = table.copy(world.colours),
 			background = world.background,
+			weather = world.weather,
 			mapmusic = world.mapmusic,
 		},
 	}
@@ -90,6 +93,7 @@ function editor:cancelsettings()
 	world.colours = before.colours
 	world:settheme(world.theme)
 	world:setbackground(before.background)
+	world.weather = before.weather
 	if world.mapmusic ~= before.mapmusic then
 		world.mapmusic = before.mapmusic
 		sound:playbgm(world.mapmusic)
@@ -129,6 +133,10 @@ function editor:settingschoice(id)
 	local s = self.settings
 	if id == "theme" then return world.theme end
 	if id == "background" then return world.background end
+	if id == "weather" then
+		if world.weather then return world.weather end
+		return "theme's (" .. (weather.themes[world.theme] or "none") .. ")"
+	end
 	if id == "music" then
 		if world.mapmusic == 0 then return "none" end
 		return world.mapmusic .. "  " .. (sound.musicnames[world.mapmusic] or "?")
@@ -159,6 +167,12 @@ function editor:settingsstep(id, d)
 	elseif id == "background" then
 		local list = world.backgrounds
 		world:setbackground(list[(indexof(list, world.background) - 1 + d) % #list + 1].name)
+	elseif id == "weather" then
+		-- the theme's (nil), then each kind
+		local list = weather.kinds
+		local n = world.weather and indexof(list, world.weather) or 0
+		n = (n + d) % (#list + 1)
+		world.weather = list[n]
 	elseif id == "music" then
 		world.mapmusic = (world.mapmusic + d) % (#sound.music + 1)
 		sound:playbgm(world.mapmusic)
@@ -268,7 +282,7 @@ function editor:settingslayout()
 	local labelw = 120
 	local top = 12 + f.heading:getHeight() + 8 + 14 -- heading, rule, space
 	local gridh = 120
-	l.h = top + 6 * (rowh + gap) + gridh + 46 + 64
+	l.h = top + 7 * (rowh + gap) + gridh + 46 + 64
 	l.x = math.floor((sw - l.w) / 2)
 	l.y = math.max(8, math.floor((sh - l.h) / 2))
 
@@ -276,7 +290,7 @@ function editor:settingslayout()
 	local cw = l.w - 32 - labelw
 	l.rows = {}
 	local y = l.y + top
-	for i = 1, 6 do
+	for i = 1, 7 do
 		local field = self.settingsfields[i]
 		l.rows[field.id] = { x = cx, y = y, w = cw, h = rowh, label = field.label }
 		y = y + rowh + gap

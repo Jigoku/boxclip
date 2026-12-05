@@ -14,64 +14,86 @@
  --]]
 
 --[[
-	weather: snow on the frost theme keeps the same flakes, all in view and
-	spread over it, at any frame rate and as the camera moves; other themes
-	and the editor have none
+	weather: snow (the frost theme's, or a map's) and rain keep the same
+	particles, all in view and spread over it, at any frame rate and as
+	the camera moves; rain splashes on platforms. Other themes and the
+	editor have none. A map's weather is set in the map settings form,
+	and kept on save and reload
 --]]
 
--- how many flakes are in each quarter of the view
+-- how many particles are in each quarter of the view
 local function quarters()
 	local left, top, w, h = weather:view()
 	local q = { 0, 0, 0, 0 }
-	for _, f in ipairs(weather.particles) do
-		local x, y = left + f.u * w, top + f.v * h
+	for _, p in ipairs(weather.particles) do
+		local x, y = left + p.u * w, top + p.v * h
 		local k = (x < left + w / 2 and 1 or 2) + (y < top + h / 2 and 0 or 2)
 		q[k] = q[k] + 1
 	end
 	return q
 end
 
-for _, fps in ipairs({ 144, 60, 20 }) do
-	T.job(("snow at %dfps"):format(fps), {
+local function splashes()
+	local n = 0
+	for _, s in ipairs(weather.splashes) do
+		if s.t < 1 then n = n + 1 end
+	end
+	return n
+end
+
+-- kind: what to check; set: makes the map show it
+local function falling(kind, fps, set)
+	T.job(("%s at %dfps"):format(kind, fps), {
 		seconds = 3,
 		dt = function() return 1 / fps end,
 		setup = function(job)
 			T.loadmap("newmap.lua", "game")
-			world:settheme("frost")
-			weather.particles = {}
-			job.first = nil
+			set()
+			job.first, job.splashed = nil, 0
 		end,
 		each = function(job)
 			-- the player runs and jumps, so the camera moves
 			player.xvel = 400
 			if job.frame % 40 == 0 then player.yvel = -800 end
 			local n = #weather.particles
-			if n ~= weather.maxparticles then
-				T.fail("%d flakes, want %d", n, weather.maxparticles)
+			if weather.kind ~= kind or n ~= weather.count[kind] then
+				T.fail("%d particles of %s, want %d of %s", n, weather.kind, weather.count[kind], kind)
 				job.frames, job.seconds = job.frame, nil
 				return
 			end
 			job.first = job.first or weather.particles[1]
-			for _, f in ipairs(weather.particles) do
-				if not (f.u >= 0 and f.u < 1 and f.v >= 0 and f.v < 1) then
-					T.fail("a flake left the view (%.3f, %.3f)", f.u, f.v)
+			for _, p in ipairs(weather.particles) do
+				if not (p.u >= 0 and p.u < 1 and p.v >= 0 and p.v < 1) then
+					T.fail("a particle left the view (%.3f, %.3f)", p.u, p.v)
 					job.frames, job.seconds = job.frame, nil
 					return
 				end
 			end
+			job.splashed = math.max(job.splashed, splashes())
 		end,
 		finish = function(job)
-			T.check(weather.particles[1] == job.first, "flakes were made again while it snowed")
+			T.check(weather.particles[1] == job.first, "particles were made again while it fell")
 			local q = quarters()
 			for k = 1, 4 do
-				T.check(q[k] > weather.maxparticles * 0.15, "snow not spread over the view: %s",
+				T.check(q[k] > weather.count[kind] * 0.15, "%s not spread over the view: %s", kind,
 					T.join(q, " "))
+			end
+			if kind == "rain" then
+				T.check(job.splashed > 0, "no rain splashed on the platforms")
+			else
+				T.check(job.splashed == 0, "%d splashes in the snow", job.splashed)
 			end
 		end,
 	})
 end
 
-T.job("no snow on other themes or in the editor", {
+for _, fps in ipairs({ 144, 60, 20 }) do
+	falling("snow", fps, function() world:settheme("frost") end)
+	falling("rain", fps, function() world.weather = "rain" end)
+end
+falling("snow", 60, function() world.weather = "snow" end)
+
+T.job("no weather on other themes or in the editor", {
 	frames = 10,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
@@ -79,14 +101,56 @@ T.job("no snow on other themes or in the editor", {
 	end,
 	each = function(job)
 		if #weather.particles ~= 0 then
-			T.fail("%d flakes on the sunny theme", #weather.particles)
+			T.fail("%d particles on the sunny theme", #weather.particles)
 			job.frames = job.frame
 		end
 	end,
 	finish = function()
-		T.loadmap("newmap.lua", "editing")
+		world.weather = "none"
 		world:settheme("frost")
 		weather:update(1 / 60)
-		T.check(#weather.particles == 0, "%d flakes in the editor", #weather.particles)
+		T.check(#weather.particles == 0, "%d particles with the weather set to none", #weather.particles)
+
+		T.loadmap("newmap.lua", "editing")
+		world.weather = "rain"
+		weather:update(1 / 60)
+		T.check(#weather.particles == 0, "%d particles in the editor", #weather.particles)
+	end,
+})
+
+T.job("weather in the map settings, saved", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "editing")
+		world:settheme("frost")
+		editor:opensettings()
+		weather:update(1 / 60)
+		T.check(weather.kind == "snow", "the form doesn't show the theme's snow (%s)", weather.kind)
+		T.check(editor:settingschoice("weather"):find("theme", 1, true), "weather row shows %q",
+			editor:settingschoice("weather"))
+		-- the theme's, none, snow, rain
+		for _ = 1, 3 do editor:settingsstep("weather", 1) end
+		T.check(world.weather == "rain", "three steps on gave %s", tostring(world.weather))
+		editor:settingsstep("weather", 1)
+		T.check(world.weather == nil, "stepping past rain gave %s", tostring(world.weather))
+		editor:settingsstep("weather", -1)
+		editor:cancelsettings()
+		T.check(world.weather == nil, "cancel left the weather at %s", tostring(world.weather))
+
+		editor:opensettings()
+		editor:settingsstep("weather", -1)
+		editor:savesettings()
+		T.check(world.weather == "rain", "save left the weather at %s", tostring(world.weather))
+		mapio:savemap("test_weather.lua")
+	end,
+})
+
+T.job("weather kept on reload", {
+	frames = 2,
+	setup = function()
+		T.check(T.loadmap("test_weather.lua", "game"), "saved map did not load")
+		T.check(world.weather == "rain", "weather after reload: %s", tostring(world.weather))
+		T.loadmap("newmap.lua", "game")
+		T.check(world.weather == nil, "a new map kept the weather %s", tostring(world.weather))
 	end,
 })

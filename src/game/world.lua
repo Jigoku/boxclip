@@ -222,6 +222,9 @@ function world:setdefaults()
 	--default parallax background
 	world:setbackground("mountains")
 
+	--weather: "none", "snow" or "rain"; nil for the theme's
+	world.weather = nil
+
 	--default sound options
 	world.mapmusic = 0
 	world.mapambient = 0
@@ -767,7 +770,7 @@ end
 
 
 -- the map settings a map file sets (see mapio:savemap)
-world.mapsettings = { "gravity", "mapmusic", "mapambient", "maptitle", "mapdescription", "nextmap", "deadzone", "theme", "colours", "background" }
+world.mapsettings = { "gravity", "mapmusic", "mapambient", "maptitle", "mapdescription", "nextmap", "deadzone", "theme", "colours", "background", "weather" }
 
 
 -- go through a doorway: to its target map, or back to a map already
