@@ -8,7 +8,8 @@
 """Generate world props: supports and connections between platforms, and
 small scenery.
 
-    python3 tools/genprops.py [out dir]   (default: src/data/images/props)
+    python3 tools/genprops.py [out dir] [traps dir]
+        (default: src/data/images/props and src/data/images/traps)
 
 Needs Pillow. Drawn at SS times the size and scaled down, so edges are
 smooth; transparent pixels take the colour of their neighbours, so no dark
@@ -25,6 +26,10 @@ images every time.
     fern       a fern
     mushrooms  three red-capped mushrooms
     crystals   a cluster of crystals on a rock
+
+and the log trap seen end on, in variations (traps/log.png, log2.png ...),
+some cracked. They stay 30x30, the size the trap's collision box takes
+from log.png.
 """
 import math
 import os
@@ -33,8 +38,9 @@ import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SS = 4
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "images", "props")
+IMAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "images")
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(IMAGES, "props")
+TRAPS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(IMAGES, "traps")
 
 # light, mid, dark, outline
 WOOD = [(196, 140, 84), (156, 102, 56), (108, 66, 36), (62, 36, 20)]
@@ -143,7 +149,7 @@ class Canvas:
         img = other.img.rotate(angle, Image.BICUBIC, expand=True) if angle else other.img
         self.img.alpha_composite(img, (int(x * SS - img.width / 2), int(y * SS - img.height / 2)))
 
-    def save(self, name):
+    def save(self, name, folder=None):
         img = self.img.convert("RGBa").resize((self.w, self.h), Image.LANCZOS)
         # transparent pixels take their neighbours' colour, so filtering
         # in game doesn't blend in black
@@ -154,7 +160,7 @@ class Canvas:
         bleed.putalpha(alpha)
         clear = alpha.point(lambda v: 255 if v == 0 else 0)
         out = Image.composite(bleed, out, clear)
-        out.save(os.path.join(OUT, name + ".png"))
+        out.save(os.path.join(folder or OUT, name + ".png"))
 
 
 def bolt(cv, x, y, r=2.2, metal=IRON):
@@ -510,7 +516,91 @@ def crystals():
     cv.save("crystals")
 
 
+BARK = [(132, 88, 52), (92, 58, 34), (60, 36, 22), (36, 20, 12)]
+HEART = [(238, 196, 128), (214, 160, 92), (176, 120, 64), (120, 76, 38)]
+
+
+def crack(cv, rnd, cx, cy, angle, r0, r1, w):
+    """a jagged crack in from radius r0 to r1 along angle, w wide at
+    the edge"""
+    left, right = [], []
+    steps = 14
+    wobble = 0.0
+    for i in range(steps + 1):
+        t = i / steps
+        r = r0 + (r1 - r0) * t
+        wobble += rnd.uniform(-0.6, 0.6)
+        wobble *= 0.8
+        x, y = cx + math.cos(angle) * r, cy + math.sin(angle) * r
+        x, y = x - math.sin(angle) * wobble, y + math.cos(angle) * wobble
+        ang = angle
+        nx, ny = -math.sin(ang), math.cos(ang)
+        half = w / 2 * (1 - t) ** 1.2 + 0.15
+        left.append((x + nx * half, y + ny * half))
+        right.append((x - nx * half, y - ny * half))
+    cv.shape(lambda p: p.poly(left + right[::-1]), BARK[3])
+
+
+def log(name, seed, cracks):
+    """the log trap, end on. cracks: how many cracks the face has"""
+    rnd = random.Random(seed)
+    cv = Canvas(30, 30)
+    cx, cy = 15, 15
+    # where the pith sits, and how the rings are spaced
+    px, py = cx + rnd.uniform(-2, 2), cy + rnd.uniform(-2, 2)
+    warm = rnd.uniform(0.94, 1.04)
+    heart = [tuple(min(255, int(v * warm)) for v in c) for c in HEART]
+
+    def rough(r, bump, steps=36):
+        return [(cx + math.cos(i / steps * 2 * math.pi) * (r + rnd.uniform(-bump, bump)),
+                 cy + math.sin(i / steps * 2 * math.pi) * (r + rnd.uniform(-bump, bump))) for i in range(steps)]
+    # bark, rough at the edge and lit from the top left
+    bark = cv.mask(lambda p: p.poly(rough(14.0, 0.55)))
+    cv.shape(bark, cv.ramp([(0, BARK[0]), (0.5, BARK[1]), (1, BARK[2])], 2, 28), BARK[3], 0.6)
+    # the sapwood just inside it
+    cv.shape(lambda p: p.circle(cx, cy, 11.6), heart[2], BARK[3], 0.5)
+    face = cv.mask(lambda p: p.circle(cx, cy, 10.9))
+    # the cut face, lighter towards the pith
+    for i in range(12):
+        t = i / 11
+        r = 10.9 * (1 - t) + 0.5
+        disc = cv.mask(lambda p, r=r, t=t: p.circle(cx + (px - cx) * t, cy + (py - cy) * t, r))
+        cv.paint(ImageChops.multiply(disc, face), lerp(heart[1], heart[0], t))
+    # growth rings around the pith, a little off round
+    r, rings = rnd.uniform(1.6, 2.6), []
+    while r < 11:
+        rings.append(r)
+        r += rnd.uniform(1.4, 2.4)
+    for r in rings:
+        ph = rnd.uniform(0, 6.3)
+        t = r / 11
+        ox, oy = px + (cx - px) * t, py + (cy - py) * t
+        pts = [(ox + math.cos(i / 40 * 2 * math.pi) * (r + math.sin(i * 0.9 + ph) * 0.25),
+                oy + math.sin(i / 40 * 2 * math.pi) * (r + math.cos(i * 0.7 + ph) * 0.25))
+               for i in range(41)]
+        cv.paint(ImageChops.multiply(cv.mask(lambda p, pts=pts: p.line(pts, 0.55)), face), a(heart[3], 150))
+    cv.shape(lambda p: p.circle(px, py, 0.9), heart[3])
+    # cracks from the edge in towards the pith
+    angle = rnd.uniform(0, 2 * math.pi)
+    for _ in range(cracks):
+        tx, ty = cx + math.cos(angle) * 11.8, cy + math.sin(angle) * 11.8
+        toward = math.atan2(py - ty, px - tx)
+        crack(cv, rnd, tx, ty, toward, -0.6, rnd.uniform(6.5, 9.5), rnd.uniform(1.6, 2.2))
+        angle += rnd.uniform(1.8, 3.4)
+    # a lit rim along the top left of the face
+    rim = ImageChops.subtract(cv.mask(lambda p: p.circle(cx, cy, 11.6)), cv.mask(lambda p: p.circle(cx + 0.7, cy + 0.7, 11.4)))
+    cv.paint(rim, a(heart[0], 200))
+    cv.save(name, TRAPS)
+
+
+# the log trap's variations: name, seed, cracks
+LOGS = (("log", 11, 0), ("log2", 12, 1), ("log3", 13, 0), ("log4", 14, 2))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    os.makedirs(TRAPS, exist_ok=True)
     for make in (strut, scaffold, column, ibeam, chain, vines, bush, fern, mushrooms, crystals):
         make()
+    for name, seed, cracks in LOGS:
+        log(name, seed, cracks)

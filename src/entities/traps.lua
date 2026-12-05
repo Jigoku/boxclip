@@ -21,6 +21,23 @@ traps.textures = {
 	["brick"] = love.graphics.newImage("data/images/traps/brick.png"),
 }
 
+-- the log's variations, the same size as log.png (some cracked); each
+-- log picks one from where it is placed
+traps.logs = {
+	traps.textures["log"],
+	love.graphics.newImage("data/images/traps/log2.png"),
+	love.graphics.newImage("data/images/traps/log3.png"),
+	love.graphics.newImage("data/images/traps/log4.png"),
+}
+
+
+-- a variation for a log at x, y: the same every time the map loads,
+-- mixed so a row of logs doesn't repeat in step
+function traps:logvariant(x, y)
+	local h = math.sin(x * 12.9898 + y * 78.233) * 43758.5453
+	return math.floor((h - math.floor(h)) * #self.logs) + 1
+end
+
 table.insert(editor.entities, {"log","trap"})
 table.insert(editor.entities, {"bridge","trap"})
 table.insert(editor.entities, {"brick","trap"})
@@ -74,6 +91,7 @@ function traps:add(x,y,type)
 		mass = 800,
 		xvel = 0,
 		yvel = 0,
+		variant = type == "log" and self:logvariant(x or 0, y or 0) or nil,
 	})
 	collision:newShape(world.entities.trap[#world.entities.trap], "trap")
 
@@ -89,7 +107,7 @@ function traps:draw()
 
 			love.graphics.setColor(1,1,1,1)
 
-			local texture = self.textures[trap.type]
+			local texture = trap.variant and self.logs[trap.variant] or self.textures[trap.type]
 
 			if trap.type == "brick"  then
 				love.graphics.draw(texture, trap.x+trap.segments[1].x,trap.y+trap.segments[1].y,0, 1, 1)
