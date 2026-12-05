@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+# Copyright (C) 2015 - 2026 Ricky K. Thomson
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+"""Generate world props: supports and connections between platforms, and
+small scenery.
+
+    python3 tools/genprops.py [out dir]   (default: src/data/images/props)
+
+Needs Pillow. Drawn at SS times the size and scaled down, so edges are
+smooth; transparent pixels take the colour of their neighbours, so no dark
+fringe shows when LOVE filters them. Seeded, so a run gives the same
+images every time.
+
+    strut      a wooden brace with iron plates, for under a platform's corner
+    scaffold   a lashed wooden tower section, to hold a platform up
+    column     a stone column with a capital and a mossy base
+    ibeam      a rusty red girder with rivets, to span between platforms
+    chain      a hanging iron chain
+    vines      vines hanging from a platform's edge
+    bush       a round bush with berries
+    fern       a fern
+    mushrooms  three red-capped mushrooms
+    crystals   a cluster of crystals on a rock
+"""
+import math
+import os
+import random
+import sys
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+SS = 4
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "images", "props")
+
+# light, mid, dark, outline
+WOOD = [(196, 140, 84), (156, 102, 56), (108, 66, 36), (62, 36, 20)]
+ROPE = [(226, 204, 146), (184, 156, 98), (120, 96, 56), (82, 62, 34)]
+IRON = [(150, 158, 170), (102, 108, 122), (62, 66, 78), (30, 32, 40)]
+STONE = [(214, 208, 194), (172, 164, 150), (120, 112, 102), (68, 62, 58)]
+RUST = [(214, 104, 66), (170, 70, 44), (112, 42, 28), (58, 22, 16)]
+LEAF = [(142, 206, 82), (86, 162, 56), (46, 110, 44), (22, 58, 26)]
+CAP = [(240, 86, 70), (196, 40, 38), (128, 20, 26), (66, 10, 14)]
+STEM = [(250, 240, 214), (222, 206, 172), (170, 150, 116), (92, 78, 58)]
+GEM = [(186, 244, 255), (90, 186, 240), (44, 104, 196), (20, 38, 96)]
+
+
+def a(c, alpha):
+    return (c[0], c[1], c[2], alpha)
+
+
+def lerp(c1, c2, t):
+    return tuple(int(round(c1[i] + (c2[i] - c1[i]) * t)) for i in range(len(c1)))
+
+
+class Pen:
+    """ImageDraw in output pixels"""
+
+    def __init__(self, d):
+        self.d = d
+
+    def poly(self, pts, v=255):
+        self.d.polygon([(x * SS, y * SS) for x, y in pts], fill=v)
+
+    def ellipse(self, x0, y0, x1, y1, v=255):
+        self.d.ellipse([x0 * SS, y0 * SS, x1 * SS, y1 * SS], fill=v)
+
+    def circle(self, x, y, r, v=255):
+        self.ellipse(x - r, y - r, x + r, y + r, v)
+
+    def rect(self, x0, y0, x1, y1, v=255, r=0):
+        self.d.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS - 1, y1 * SS - 1], radius=r * SS, fill=v)
+
+    def line(self, pts, w, v=255):
+        self.d.line([(x * SS, y * SS) for x, y in pts], fill=v, width=max(1, int(w * SS)), joint="curve")
+        for x, y in (pts[0], pts[-1]):
+            self.circle(x, y, w / 2, v)
+
+    def taper(self, pts, w0, w1, v=255):
+        """a line that narrows from w0 to w1 along pts"""
+        n = len(pts) - 1
+        for i in range(n):
+            w = w0 + (w1 - w0) * i / max(1, n)
+            self.line([pts[i], pts[i + 1]], w, v)
+
+
+class Canvas:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.size = (w * SS, h * SS)
+        self.img = Image.new("RGBA", self.size, (0, 0, 0, 0))
+
+    def mask(self, fn):
+        m = Image.new("L", self.size, 0)
+        fn(Pen(ImageDraw.Draw(m)))
+        return m
+
+    def paint(self, mask, fill):
+        if isinstance(fill, tuple):
+            fill = Image.new("RGBA", self.size, a(fill, fill[3] if len(fill) > 3 else 255))
+        f = fill.copy()
+        f.putalpha(ImageChops.multiply(f.getchannel("A"), mask))
+        self.img.alpha_composite(f)
+
+    def grow(self, mask, width):
+        r = max(1, int(width * SS))
+        return mask.filter(ImageFilter.MaxFilter(2 * r + 1))
+
+    def shape(self, fn, fill, line=None, width=1.5):
+        """fill a shape over an outline; the shape's mask is returned"""
+        m = fn if isinstance(fn, Image.Image) else self.mask(fn)
+        if line:
+            self.paint(self.grow(m, width), line)
+        self.paint(m, fill)
+        return m
+
+    def cut(self, mask):
+        self.img.putalpha(ImageChops.subtract(self.img.getchannel("A"), mask))
+
+    def ramp(self, stops, p0, p1, vertical=True):
+        """a gradient over the canvas: stops are (t, colour) from p0 to p1"""
+        n = self.size[1] if vertical else self.size[0]
+        cols = []
+        for i in range(n):
+            t = ((i + 0.5) / SS - p0) / (p1 - p0)
+            t = max(0.0, min(1.0, t))
+            for j in range(len(stops) - 1):
+                (t0, c0), (t1, c1) = stops[j], stops[j + 1]
+                if t <= t1 or j == len(stops) - 2:
+                    u = 0 if t1 == t0 else max(0.0, min(1.0, (t - t0) / (t1 - t0)))
+                    cols.append(a(lerp(c0[:3], c1[:3], u), 255))
+                    break
+        strip = Image.new("RGBA", (1, n) if vertical else (n, 1))
+        strip.putdata(cols)
+        return strip.resize(self.size, Image.NEAREST)
+
+    def place(self, other, x, y, angle=0):
+        """draw another canvas centred on x, y, turned angle degrees
+        anticlockwise"""
+        img = other.img.rotate(angle, Image.BICUBIC, expand=True) if angle else other.img
+        self.img.alpha_composite(img, (int(x * SS - img.width / 2), int(y * SS - img.height / 2)))
+
+    def save(self, name):
+        img = self.img.convert("RGBa").resize((self.w, self.h), Image.LANCZOS)
+        # transparent pixels take their neighbours' colour, so filtering
+        # in game doesn't blend in black
+        blurred = Image.merge("RGBa", [c.filter(ImageFilter.GaussianBlur(3)) for c in img.split()])
+        bleed = blurred.convert("RGBA")
+        out = img.convert("RGBA")
+        alpha = out.getchannel("A")
+        bleed.putalpha(alpha)
+        clear = alpha.point(lambda v: 255 if v == 0 else 0)
+        out = Image.composite(bleed, out, clear)
+        out.save(os.path.join(OUT, name + ".png"))
+
+
+def bolt(cv, x, y, r=2.2, metal=IRON):
+    cv.shape(lambda p: p.circle(x, y, r), metal[1], metal[3], 0.8)
+    cv.shape(lambda p: p.circle(x - r * 0.3, y - r * 0.3, r * 0.45), metal[0])
+
+
+def plank(cv, x0, y0, x1, y1, rnd, along="x", wood=WOOD, knots=True):
+    """a wooden plank, shaded across its width, with grain along it"""
+    m = cv.mask(lambda p: p.rect(x0, y0, x1, y1, r=2))
+    if along == "x":
+        fill = cv.ramp([(0, wood[0]), (0.35, wood[1]), (1, wood[2])], y0, y1, True)
+    else:
+        fill = cv.ramp([(0, wood[2]), (0.3, wood[0]), (0.6, wood[1]), (1, wood[2])], x0, x1, False)
+    cv.shape(m, fill, wood[3], 1.2)
+
+    length = (x1 - x0) if along == "x" else (y1 - y0)
+    thick = (y1 - y0) if along == "x" else (x1 - x0)
+
+    def grain(p):
+        for _ in range(max(2, int(thick / 4))):
+            off = rnd.uniform(0.15, 0.85) * thick
+            ph, amp, freq = rnd.uniform(0, 6.3), rnd.uniform(0.3, 1.0), rnd.uniform(0.03, 0.08)
+            start, end = rnd.uniform(0, 0.3) * length, rnd.uniform(0.7, 1) * length
+            pts = []
+            s = start
+            while s <= end:
+                o = off + math.sin(s * freq + ph) * amp
+                pts.append((x0 + s, y0 + o) if along == "x" else (x0 + o, y0 + s))
+                s += 2
+            if len(pts) > 1:
+                p.line(pts, 0.7)
+
+    cv.paint(ImageChops.multiply(cv.mask(grain), m), a(wood[3], 110))
+    if knots and length > 60:
+        s = rnd.uniform(0.25, 0.75) * length
+        o = rnd.uniform(0.35, 0.65) * thick
+        kx, ky = (x0 + s, y0 + o) if along == "x" else (x0 + o, y0 + s)
+        kw, kh = (4, 2.2) if along == "x" else (2.2, 4)
+        cv.shape(lambda p: p.ellipse(kx - kw, ky - kh, kx + kw, ky + kh), wood[2], a(wood[3], 200), 0.6)
+
+
+def strut():
+    rnd = random.Random(1)
+    beam = Canvas(168, 26)
+    plank(beam, 2, 3, 166, 23, rnd)
+    for x in (4, 146):
+        beam.shape(lambda p, x=x: p.rect(x, 1, x + 18, 25, r=2),
+                   beam.ramp([(0, IRON[0]), (1, IRON[2])], 1, 25), IRON[3], 1.2)
+        bolt(beam, x + 6, 8)
+        bolt(beam, x + 12, 18)
+    cv = Canvas(132, 132)
+    cv.place(beam, 66, 66, 45)
+    cv.save("strut")
+
+
+def scaffold():
+    rnd = random.Random(2)
+    cv = Canvas(112, 224)
+    # cross braces, behind
+    for top, bot in ((30, 112), (124, 200)):
+        for (xa, ya), (xb, yb) in (((22, top), (90, bot)), ((90, top), (22, bot))):
+            cv.shape(lambda p: p.line([(xa, ya), (xb, yb)], 7), WOOD[2], WOOD[3], 1.2)
+            cv.shape(lambda p: p.line([(xa, ya - 1.5), (xb, yb - 1.5)], 2), a(WOOD[1], 200))
+    # poles
+    for x in (8, 90):
+        plank(cv, x, 0, x + 14, 224, rnd, along="y")
+        cv.shape(lambda p, x=x: p.ellipse(x, 0, x + 14, 6), WOOD[1], WOOD[3], 1)
+        cv.shape(lambda p, x=x: p.ellipse(x + 3, 1.5, x + 11, 4.5), WOOD[2])
+    # cross beams
+    for y in (18, 112, 200):
+        plank(cv, 2, y, 110, y + 13, rnd)
+    # rope lashings where they meet
+    for x in (8, 90):
+        for y in (18, 112, 200):
+            for k in range(3):
+                yy = y - 2 + k * 6
+                cv.shape(lambda p, yy=yy: p.line([(x - 1, yy + 3), (x + 15, yy)], 3.2),
+                         ROPE[0], ROPE[3], 0.8)
+    cv.save("scaffold")
+
+
+def column():
+    rnd = random.Random(3)
+    cv = Canvas(84, 244)
+    across = [(0, STONE[2]), (0.3, STONE[0]), (0.55, STONE[1]), (1, STONE[2])]
+    # shaft
+    shaft = cv.mask(lambda p: p.poly([(18, 32), (66, 32), (64, 210), (20, 210)]))
+    cv.shape(shaft, cv.ramp(across, 18, 66, False), STONE[3], 1.4)
+
+    def flutes(p):
+        for x in range(25, 62, 7):
+            p.line([(x, 36), (x - 0.1 * (x - 42) / 20, 206)], 1.4)
+    cv.paint(ImageChops.multiply(cv.mask(flutes), shaft), a(STONE[3], 120))
+
+    def lit(p):
+        for x in range(25, 62, 7):
+            p.line([(x + 1.6, 36), (x + 1.6, 206)], 0.8)
+    cv.paint(ImageChops.multiply(cv.mask(lit), shaft), a(STONE[0], 150))
+    # a crack down the shaft
+    pts, x, y = [], 50.0, 70.0
+    while y < 150:
+        pts.append((x, y))
+        x += rnd.uniform(-3, 3)
+        y += rnd.uniform(5, 10)
+    cv.paint(ImageChops.multiply(cv.mask(lambda p: p.line(pts, 1)), shaft), a(STONE[3], 200))
+    # capital
+    cv.shape(lambda p: p.poly([(8, 16), (76, 16), (66, 34), (18, 34)]),
+             cv.ramp([(0, STONE[0]), (1, STONE[2])], 16, 34), STONE[3], 1.4)
+    cv.shape(lambda p: p.rect(2, 2, 82, 18, r=2), cv.ramp(across, 2, 82, False), STONE[3], 1.4)
+    cv.shape(lambda p: p.rect(4, 3, 80, 6), a(STONE[0], 180))
+    # base
+    cv.shape(lambda p: p.rect(10, 206, 74, 222, r=7), cv.ramp(across, 10, 74, False), STONE[3], 1.4)
+    cv.shape(lambda p: p.rect(3, 220, 81, 242, r=2), cv.ramp(across, 3, 81, False), STONE[3], 1.4)
+    # moss on the base and the capital
+    for x0, x1, y in ((4, 46, 221), (50, 80, 221), (20, 40, 207), (6, 30, 3)):
+        def moss(p, x0=x0, x1=x1, y=y):
+            x = x0
+            while x < x1:
+                r = rnd.uniform(2, 4)
+                p.circle(x, y + rnd.uniform(-0.5, 1.5), r)
+                x += r * 1.2
+        cv.shape(moss, LEAF[1], LEAF[3], 0.8)
+    cv.save("column")
+
+
+def ibeam():
+    rnd = random.Random(4)
+    cv = Canvas(264, 42)
+    # web, with round holes to make it lighter
+    cv.shape(lambda p: p.rect(2, 8, 262, 34), cv.ramp([(0, RUST[2]), (1, RUST[1])], 8, 34), RUST[3], 1.2)
+    holes = cv.mask(lambda p: [p.circle(x, 21, 7) for x in range(32, 240, 40)])
+    rims = cv.grow(holes, 1.4)
+    cv.paint(rims, RUST[3])
+    cv.cut(holes)
+    # flanges
+    for y0, y1 in ((1, 10), (32, 41)):
+        cv.shape(lambda p, y0=y0, y1=y1: p.rect(1, y0, 263, y1, r=1.5),
+                 cv.ramp([(0, RUST[0]), (1, RUST[2])], y0, y1), RUST[3], 1.2)
+        cv.shape(lambda p, y0=y0: p.rect(3, y0 + 1.2, 261, y0 + 2.6), a(RUST[0], 160))
+    # rivets, and rust running down from them
+    for x in range(12, 258, 16):
+        for y in (5.5, 36.5):
+            if y < 20 and rnd.random() < 0.4:
+                ln = rnd.uniform(6, 14)
+                cv.paint(cv.mask(lambda p, x=x, y=y, ln=ln: p.line([(x, y + 3), (x + rnd.uniform(-1, 1), y + 3 + ln)], 2)),
+                         (120, 60, 20, 90))
+            bolt(cv, x, y, 1.8, RUST)
+    cv.save("ibeam")
+
+
+def chain():
+    cv = Canvas(30, 224)
+    # the plate it hangs from
+    cv.shape(lambda p: p.rect(3, 0, 27, 10, r=2), cv.ramp([(0, IRON[0]), (1, IRON[2])], 0, 10), IRON[3], 1.2)
+    bolt(cv, 8, 5, 1.8)
+    bolt(cv, 22, 5, 1.8)
+    across = [(0, IRON[2]), (0.3, IRON[0]), (1, IRON[2])]
+    links = [(8 + i * 17, i % 2) for i in range(12)]
+    # edge-on links behind, rings in front
+    for y, kind in links:
+        if kind:
+            cv.shape(lambda p, y=y: p.rect(12, y, 18, y + 26, r=3), cv.ramp(across, 12, 18, False), IRON[3], 1)
+    for y, kind in links:
+        if not kind:
+            ring = cv.mask(lambda p, y=y: p.ellipse(5, y, 25, y + 26))
+            hole = cv.mask(lambda p, y=y: p.ellipse(10.5, y + 5.5, 19.5, y + 20.5))
+            cv.shape(ImageChops.subtract(ring, hole), cv.ramp(across, 5, 25, False), IRON[3], 1)
+            # the hole's own edge, and a glint
+            cv.paint(ImageChops.subtract(cv.grow(hole, 1), hole), IRON[3])
+            cv.cut(hole)
+            cv.shape(lambda p, y=y: p.line([(8, y + 9), (9.5, y + 5)], 1.4), a(IRON[0], 220))
+    cv.save("chain")
+
+
+def leaf(p, x, y, angle, length, width):
+    """a pointed leaf from x, y towards angle (radians)"""
+    dx, dy = math.cos(angle), math.sin(angle)
+    nx, ny = -dy, dx
+    left, right = [], []
+    for i in range(13):
+        t = i / 12
+        w = math.sin(math.pi * t) ** 0.8 * width / 2
+        cx, cy = x + dx * length * t, y + dy * length * t
+        left.append((cx + nx * w, cy + ny * w))
+        right.append((cx - nx * w, cy - ny * w))
+    p.poly(left + right[::-1])
+
+
+def vines():
+    rnd = random.Random(6)
+    cv = Canvas(72, 204)
+    for sx, length, ph, shade in ((18, 196, 0.0, 0), (50, 150, 2.0, 1), (34, 108, 4.0, 2)):
+        pts = []
+        for i in range(int(length / 3) + 1):
+            y = i * 3
+            pts.append((sx + math.sin(y * 0.045 + ph) * 7 * min(1, y / 30), y))
+        cv.shape(lambda p, pts=pts: p.taper(pts, 3.6, 1.4), LEAF[2], LEAF[3], 1)
+        # leaves, alternating sides, smaller towards the tip
+        for i in range(4, len(pts) - 2, 4):
+            x, y = pts[i]
+            side = 1 if (i // 4) % 2 else -1
+            size = 1 - 0.5 * i / len(pts)
+            ang = math.pi / 2 - side * rnd.uniform(0.7, 1.2)
+            colour = LEAF[shade % 2] if rnd.random() < 0.7 else LEAF[0]
+            cv.shape(lambda p, x=x, y=y, ang=ang, size=size: leaf(p, x, y, ang, 15 * size, 8 * size),
+                     colour, LEAF[3], 0.9)
+            ex, ey = x + math.cos(ang) * 10 * size, y + math.sin(ang) * 10 * size
+            cv.paint(cv.mask(lambda p, x=x, y=y, ex=ex, ey=ey: p.line([(x, y), (ex, ey)], 0.7)), a(LEAF[2], 200))
+        # a curl at the tip
+        tx, ty = pts[-1]
+        cv.shape(lambda p, tx=tx, ty=ty: p.line([(tx + 3 * math.cos(t / 3), ty + 3 * math.sin(t / 3) - 3)
+                                                  for t in range(0, 19)], 1.2), LEAF[2], LEAF[3], 0.6)
+    cv.save("vines")
+
+
+def bush():
+    rnd = random.Random(7)
+    cv = Canvas(152, 92)
+    clumps = [(26, 66, 22), (126, 66, 22), (50, 46, 28), (102, 46, 28), (76, 34, 30),
+              (40, 70, 20), (112, 70, 20), (76, 64, 26)]
+    union = cv.mask(lambda p: [p.circle(x, y, r) for x, y, r in clumps])
+    floor = cv.mask(lambda p: p.rect(0, 0, 152, 90))
+    union = ImageChops.multiply(union, floor)
+    cv.paint(cv.grow(union, 1.6), LEAF[3])
+    body = cv.ramp([(0, LEAF[0]), (0.5, LEAF[1]), (1, LEAF[2])], 4, 90)
+    for x, y, r in clumps:
+        m = ImageChops.multiply(cv.mask(lambda p, x=x, y=y, r=r: p.circle(x, y, r)), floor)
+        cv.paint(ImageChops.subtract(cv.grow(m, 1.0), m), a(LEAF[3], 170))
+        cv.paint(m, body)
+        # light on the clump's top left
+        cv.paint(ImageChops.multiply(cv.mask(lambda p, x=x, y=y, r=r: p.circle(x - r * 0.3, y - r * 0.35, r * 0.5)), m),
+                 a(LEAF[0], 120))
+    # leaf marks
+    for _ in range(40):
+        x, y = rnd.uniform(14, 138), rnd.uniform(14, 84)
+        if union.getpixel((int(x * SS), int(y * SS))) > 200:
+            cv.paint(cv.mask(lambda p, x=x, y=y: p.line([(x, y), (x + rnd.uniform(-3, 3), y + 3)], 1)),
+                     a(LEAF[2], 150))
+    # berries
+    for x, y in ((44, 40), (96, 30), (108, 60), (64, 70), (30, 62), (82, 50), (122, 74)):
+        cv.shape(lambda p, x=x, y=y: p.circle(x, y, 3.2), CAP[1], CAP[3], 0.8)
+        cv.shape(lambda p, x=x, y=y: p.circle(x - 1, y - 1, 1.1), (255, 220, 210))
+    cv.save("bush")
+
+
+def fern():
+    rnd = random.Random(8)
+    cv = Canvas(124, 104)
+    bx, by = 62, 103
+    fronds = [(-150, 52, 2), (-30, 52, 2), (-122, 70, 1), (-58, 70, 1), (-98, 84, 0), (-80, 76, 0), (-168, 38, 1), (-12, 38, 1)]
+    for deg, length, shade in fronds:
+        ang = math.radians(deg)
+        pts = []
+        for i in range(25):
+            t = i / 24
+            # arches up, then bends down at the tip
+            x = bx + math.cos(ang) * length * t
+            y = by + math.sin(ang) * length * t + (t ** 2.5) * length * 0.3
+            pts.append((x, y))
+        colour = (LEAF[2], LEAF[1], LEAF[0])[2 - shade]
+        for i in range(2, len(pts) - 1):
+            x, y = pts[i]
+            px, py = pts[i - 1]
+            d = math.atan2(y - py, x - px)
+            size = (1 - i / len(pts)) * 9 + 2
+            for side in (-1, 1):
+                la = d + side * 1.15
+                cv.shape(lambda p, x=x, y=y, la=la, size=size: leaf(p, x, y, la, size, size * 0.45),
+                         colour, LEAF[3], 0.7)
+        cv.shape(lambda p, pts=pts: p.taper(pts, 2.2, 0.8), LEAF[2], LEAF[3], 0.6)
+    cv.save("fern")
+
+
+def mushroom(cv, x, base, cw, ch, sw, sh, rnd):
+    top = base - sh
+    # stem, a little wider at the bottom
+    cv.shape(lambda p: p.poly([(x - sw * 0.4, top), (x + sw * 0.4, top), (x + sw * 0.55, base), (x - sw * 0.55, base)]),
+             cv.ramp([(0, STEM[2]), (0.35, STEM[0]), (1, STEM[2])], x - sw / 2, x + sw / 2, False), STEM[3], 1)
+    # gills under the cap
+    cv.shape(lambda p: p.ellipse(x - cw / 2 + 2, top - ch * 0.25, x + cw / 2 - 2, top + ch * 0.25), STEM[2], STEM[3], 1)
+    # the cap: a dome over a flat rim
+    dome = cv.mask(lambda p: p.ellipse(x - cw / 2, top - ch, x + cw / 2, top + ch * 0.9))
+    flat = cv.mask(lambda p: p.rect(0, 0, cv.w, top + 0.5))
+    cap = ImageChops.multiply(dome, flat)
+    cv.shape(cap, cv.ramp([(0, CAP[0]), (1, CAP[2])], top - ch, top), CAP[3], 1.2)
+    cv.paint(ImageChops.multiply(cv.mask(lambda p: p.ellipse(x - cw * 0.32, top - ch * 0.85, x, top - ch * 0.45)), cap),
+             (255, 150, 130, 110))
+    # spots
+    for _ in range(int(cw / 6)):
+        sx = x + rnd.uniform(-0.38, 0.38) * cw
+        sy = top - rnd.uniform(0.25, 0.8) * ch
+        r = rnd.uniform(1.5, 3.2) * cw / 40
+        spot = ImageChops.multiply(cv.mask(lambda p, sx=sx, sy=sy, r=r: p.ellipse(sx - r, sy - r * 0.8, sx + r, sy + r * 0.8)), cap)
+        cv.paint(spot, (255, 246, 232))
+
+
+def mushrooms():
+    rnd = random.Random(9)
+    cv = Canvas(92, 72)
+    mushroom(cv, 22, 70, 30, 16, 9, 22, rnd)
+    mushroom(cv, 76, 70, 22, 11, 7, 14, rnd)
+    mushroom(cv, 50, 71, 46, 24, 13, 34, rnd)
+    # grass at the foot
+    for x in range(6, 88, 5):
+        h = rnd.uniform(5, 11)
+        cv.shape(lambda p, x=x, h=h: leaf(p, x, 72, -math.pi / 2 + rnd.uniform(-0.4, 0.4), h, 2.6),
+                 LEAF[rnd.randint(0, 1)], LEAF[3], 0.6)
+    cv.save("mushrooms")
+
+
+def crystal(cv, bx, by, deg, length, width):
+    ang = math.radians(deg)
+    dx, dy = math.cos(ang), math.sin(ang)
+    nx, ny = -dy, dx
+
+    def at(s, o):
+        return (bx + dx * s + nx * o, by + dy * s + ny * o)
+    w = width / 2
+    body = length - width * 0.9
+    tip = at(length, 0)
+    left = [at(0, -w), at(body, -w), tip, at(body, 0), at(0, 0)]
+    right = [at(0, 0), at(body, 0), tip, at(body, w), at(0, w)]
+    whole = cv.mask(lambda p: p.poly([at(0, -w), at(body, -w), tip, at(body, w), at(0, w)]))
+    cv.paint(cv.grow(whole, 1.3), GEM[3])
+    cv.paint(cv.mask(lambda p: p.poly(left)), GEM[0])
+    cv.paint(cv.mask(lambda p: p.poly(right)), GEM[2])
+    # the tip's faces, a shade off their sides
+    cv.paint(cv.mask(lambda p: p.poly([at(body, -w), tip, at(body, 0)])), (226, 252, 255))
+    cv.paint(cv.mask(lambda p: p.poly([at(body, 0), tip, at(body, w)])), GEM[1])
+    cv.paint(cv.mask(lambda p: p.line([at(2, -w * 0.5), at(body - 2, -w * 0.5)], 1.2)), (255, 255, 255, 170))
+
+
+def sparkle(cv, x, y, r):
+    cv.paint(cv.mask(lambda p: p.poly([(x - r, y), (x - r * 0.18, y - r * 0.18), (x, y - r), (x + r * 0.18, y - r * 0.18),
+                                       (x + r, y), (x + r * 0.18, y + r * 0.18), (x, y + r), (x - r * 0.18, y + r * 0.18)])),
+             (255, 255, 255, 235))
+
+
+def crystals():
+    cv = Canvas(92, 92)
+    # back to front
+    for bx, by, deg, length, width in ((30, 76, -120, 44, 14), (62, 76, -60, 48, 15), (46, 78, -92, 66, 18),
+                                       (20, 82, -150, 26, 10), (72, 82, -28, 26, 10), (40, 82, -105, 30, 11),
+                                       (56, 82, -78, 34, 12)):
+        crystal(cv, bx, by, deg, length, width)
+    # the rock they grow from
+    rock = cv.mask(lambda p: p.poly([(8, 90), (14, 80), (30, 74), (50, 72), (70, 75), (84, 82), (88, 90)]))
+    cv.shape(rock, cv.ramp([(0, STONE[1]), (1, STONE[2])], 72, 90), STONE[3], 1.3)
+    cv.paint(cv.mask(lambda p: p.line([(18, 80), (32, 76), (50, 75)], 1.4)), a(STONE[0], 200))
+    sparkle(cv, 41, 26, 5)
+    sparkle(cv, 70, 46, 3.5)
+    cv.save("crystals")
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for make in (strut, scaffold, column, ibeam, chain, vines, bush, fern, mushrooms, crystals):
+        make()
