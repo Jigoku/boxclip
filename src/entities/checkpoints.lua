@@ -17,7 +17,15 @@ checkpoints = {}
 
 checkpoints.texture = love.graphics.newImage("data/images/checkpoints/crystal.png")
 
-table.insert(editor.entities, {"checkpoint", "checkpoint"})
+entities:register("checkpoint", checkpoints, {
+	draworder = 60, updateorder = 50, saveorder = 60,
+	tab = "Markers",
+	mmap = {0, 1, 1, 1},
+	save = function(e)
+		return "checkpoints:add("..math.round(e.x)..","..math.round(e.y)..")"
+	end,
+})
+entities:palette("checkpoint", "checkpoint", { place = function(x, y) checkpoints:add(x, y) end })
 
 
 function checkpoints:add(x,y)

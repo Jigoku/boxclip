@@ -22,6 +22,22 @@ enemies = {}
 enemies.types = {}
 enemies.textures = {}
 
+entities:register("enemy", enemies, {
+	draworder = 110, updateorder = 110, saveorder = 70,
+	tab = "Enemies",
+	mmap = {1, 0.19, 0.19, 1},
+	save = function(e)
+		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..","..mapio.quote(e.type)..")"
+	end,
+})
+
+
+-- an enemy type's fixed selectable area, if it has one (see editor:bounds)
+function enemies:selectbounds(e)
+	local def = self.types[e.type]
+	if def and def.selectbounds then return def:selectbounds(e) end
+end
+
 
 -- register an enemy type; called by each file in entities/enemies/
 -- opts.hidden keeps the type out of the editor palette
@@ -29,7 +45,10 @@ function enemies:register(name, def, opts)
 	assert(not self.types[name], "duplicate enemy type: " .. name)
 	self.types[name] = def
 	if not (opts and opts.hidden) then
-		table.insert(editor.entities, {name, "enemy"})
+		-- movespeed/movedist shouldn't be hardcoded here
+		entities:palette(name, "enemy", {
+			place = function(x, y) enemies:add(x, y, 100, 100, editor.entdir, name) end,
+		})
 	end
 	return def
 end

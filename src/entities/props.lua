@@ -16,6 +16,22 @@
 props = {}
 props.path = "data/images/props/"
 
+entities:register("prop", props, {
+	draworder = 20, saveorder = 80,
+	tab = "Props",
+	save = function(e)
+		return "props:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir..","..tostring(e.flip)..","..mapio.quote(e.type)..","..e.angle..")"
+	end,
+	-- props are only drawn, so they turn freely, by a step a wheel notch
+	-- (a fine one with cameraboost held)
+	rotate = function(e, notches)
+		local step = love.keyboard.isDown(editor.binds.cameraboost)
+			and editor.rotatestepfine or editor.rotatestep
+		props:setangle(e, e.angle + notches * step, true)
+		return true
+	end,
+})
+
 props.list = {}
 for _,prop in ipairs(love.filesystem.getDirectoryItems(props.path)) do
 	--possibly merge this into shared function ....
@@ -25,7 +41,9 @@ for _,prop in ipairs(love.filesystem.getDirectoryItems(props.path)) do
 	table.insert(props.list, name)
 	--insert into editor menu
 	--files without an extension (eg; LICENSE) and folders are not entities
-	if name then table.insert(editor.entities, {name, "prop"}) end
+	if name then
+		entities:palette(name, "prop", { place = function(x, y) props:add(x, y, editor.entdir, false, name) end })
+	end
 end
 
 --load the textures

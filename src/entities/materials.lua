@@ -18,7 +18,17 @@ materials.death = love.graphics.newImage("data/images/materials/death.png")
 materials.death:setWrap("repeat","repeat")
 
 
-table.insert(editor.entities, {"death", "material"})
+entities:register("material", materials, {
+	draworder = 130, updateorder = 30, saveorder = 130,
+	tab = "Hazards",
+	save = function(e)
+		return "materials:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..","..mapio.quote(e.type)..")"
+	end,
+})
+entities:palette("death", "material", {
+	drag = function(x, y, w, h) materials:add(x, y, w, h, "death") end,
+	thumbarea = { 120, 60 },
+})
 
 function materials:add(x,y,w,h,t)
 	table.insert(world.entities.material, {

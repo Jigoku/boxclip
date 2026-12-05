@@ -16,6 +16,136 @@
 entities = {}
 local path = "entities/"
 
+--[[
+	The entity registry: everything the world, the map saver and the editor
+	know about an entity list, given by the file that defines it, so a new
+	entity type needs no change outside its own file.
+
+	entities:register(list, module, def) adds world.entities[list], an
+	entity list kept by module (eg; "coin", coins). def:
+		group        the group its entities carry (default: list)
+		draworder    when world:draw calls module:draw(); drawn later is
+		             picked first in the editor
+		updateorder  when world:update calls module:update(dt), if it has
+		             one; beforeplayer: updated before the player
+		saveorder    when a map's entities of this list are saved, each as
+		             the line save(e) returns (a call that adds it again)
+		tab          the browser tab its palette entries go in
+		mmap         its colour on the editor's minimap, or a function(e)
+		             returning one
+		reset()      called when the world's entities are cleared
+	and optional editor hooks, each given the entity:
+		texture(e, dy)    the mouse wheel; return true if handled
+		surface(e, dy)    the surface wheel; return true if handled
+		rotate(e, notches) return true if handled (else the four ways)
+		select(e)         it was selected
+		paste(e)          a copy of it was pasted
+	module:selectbounds(e) may give its fixed selectable area (editor:bounds)
+
+	entities:palette(name, list, opts) adds a type to the editor's palette
+	(editor.entities), placed into world.entities[list]. opts:
+		place(x, y)        placed by a click at x, y
+		drag(x, y, w, h)   or dragged out to size
+		thumbarea          { w, h } dragged out for its thumbnail
+		thumbsetup()       adds what its thumbnail shows it with
+--]]
+
+entities.lists = {}   -- list name -> def
+entities.groups = {}  -- group -> def
+
+-- the registered lists with field key, ordered by it
+local function ordered(key)
+	local defs = {}
+	for _, def in pairs(entities.lists) do
+		if def[key] then defs[#defs + 1] = def end
+	end
+	table.sort(defs, function(a, b) return a[key] < b[key] end)
+	return defs
+end
+
+
+
+-- the lists in draw, update and save order, and the order the editor
+-- picks from: drawn on top first
+function entities:sort()
+	self.drawn = ordered("draworder")
+	self.saved = ordered("saveorder")
+	self.updated = {}
+	for _, def in ipairs(ordered("updateorder")) do
+		if def.module.update then table.insert(self.updated, def) end
+	end
+	editor.entorder = {}
+	for i = #self.drawn, 1, -1 do
+		table.insert(editor.entorder, self.drawn[i].list)
+	end
+end
+
+
+
+function entities:register(list, module, def)
+	assert(not self.lists[list], "duplicate entity list: " .. list)
+	def.list = list
+	def.module = module
+	def.group = def.group or list
+	self.lists[list] = def
+	self.groups[def.group] = def
+	self:sort()
+	return def
+end
+
+
+function entities:palette(name, list, opts)
+	local entry = opts or {}
+	entry[1], entry[2] = name, list
+	table.insert(editor.entities, entry)
+	return entry
+end
+
+
+-- the definition of the list entity e belongs to, by its group
+function entities:owner(e)
+	return self.groups[e.group]
+end
+
+
+-- empty entity lists for a new map, as world.entities; what a list
+-- keeps besides its entities is cleared too (reset)
+function entities:newlists()
+	local t = {}
+	for list, def in pairs(self.lists) do
+		t[list] = {}
+		if def.reset then def.reset() end
+	end
+	return t
+end
+
+
+function entities:draw()
+	for _, def in ipairs(self.drawn) do
+		def.module:draw()
+	end
+end
+
+
+-- the lists updated before the player (before true), or after it
+function entities:update(dt, before)
+	for _, def in ipairs(self.updated) do
+		if (def.beforeplayer or false) == before then
+			def.module:update(dt)
+		end
+	end
+end
+
+
+-- write each entity as a line of a map file
+function entities:save(fh)
+	for _, def in ipairs(self.saved) do
+		for _, e in ipairs(world.entities[def.list]) do
+			fh:write(def.save(e) .. "\n")
+		end
+	end
+end
+
 
 local files = love.filesystem.getDirectoryItems(path)
 table.sort(files)
@@ -47,55 +177,6 @@ for i, file in ipairs(enemyfiles) do
 		require(enemypath .. m)
 	end
 end
-
-
--- entity priority for selection / hover mouse
--- TODO should be moved to entities/init.lua
-editor.entorder = {
-	"tip",
-	"material",
-	"hole",
-	"trap",
-	"enemy",
-	"pickup",
-	"coin",
-	"portal",
-	"crate",
-	"checkpoint",
-	"bumper",
-	"spring",
-	"platform",
-	"prop",
-	"decal"
- }
- 
---entities which are draggable (size placement)
--- TODO should be moved to entities/init.lua
-editor.draggable = {
-	"platform", "platform_b", "platform_x", "platform_y", "platform_f", "platform_fb",
-	"decal",
-	"death",
-	"hole"
-} 
- 
-
-
---[[
-	TODO, read functions from each module, merge into entities tables...
-
-	editor()
-	draw()
-	update()
-
-	function entities:update(dt)
-		for _, e in ipairs(entities) do
-			entities.update()
-		end
-	end
-
-	//etc......
---]]
-
 
 
 return entities

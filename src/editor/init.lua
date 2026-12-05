@@ -93,13 +93,9 @@ editor.musicmenufadespeed = 5
 editor.musicmenutimer = 0
 editor.musicmenuduration = 4
 
---placable entities, shown in the entity browser (editor/browser.lua)
---these are defined at top of entities/*.lua
+--placable entities, shown in the entity browser (editor/browser.lua);
+--each entity file adds its own with entities:palette (entities/init.lua)
 editor.entities = {}
-
--- optional selection bounds per entity group, eg; editor.boundsowners.tip = tips
--- an owner may define :selectbounds(e) returning x, y, w, h (see editor:bounds)
-editor.boundsowners = {}
 
 
 -- allow themes to be added by simply placing a theme.lua file
@@ -255,30 +251,9 @@ end
 
 function editor:settexture(dy)
 	local list, _, e = self:selected()
+	local def = list and entities.lists[list]
 
-	if list == "platform" then
-		--update the texture value
-		self.texturesel = math.max(1,math.min(#platforms.textures,self.texturesel - dy))
-		self:showtexmenu(platforms.textures, self.texturesel)
-		--TODO, change platforms to polygons, shouldn't need this function when fixed
-		platforms:settexture(e,self.texturesel)
-
-	elseif list == "decal" then
-		self.texturesel = math.max(1,math.min(#decals.textures,self.texturesel - dy))
-		self:showtexmenu(decals.textures, self.texturesel)
-		e.texture = self.texturesel
-
-	elseif list == "portal" and e.type == "doorway" then
-		self:setdoortarget(e, dy)
-
-	--[[
-	elseif list == "crate" then
-		self:showtexmenu(crates.textures)
-		self.texturesel = math.max(1,math.min(#self.texlist,self.texturesel - dy))
-		e.texture = self.texturesel
-	--]]
-
-	else
+	if not (def and def.texture and def.texture(e, dy)) then
 		--empty list
 		self.texturesel = 1
 		self:showtexmenu({ nil }, self.texturesel)
@@ -313,12 +288,9 @@ end
 -- the grass (or snow, ...) along a platform's top; 0 for none
 function editor:setsurface(dy)
 	local list, _, e = self:selected()
+	local def = list and entities.lists[list]
 
-	if list == "platform" then
-		self.surfacesel = math.max(0,math.min(#platforms.grass,e.surface - dy))
-		self:showtexmenu(platforms.grass, self.surfacesel, true)
-		e.surface = self.surfacesel
-	else
+	if not (def and def.surface and def.surface(e, dy)) then
 		self:showtexmenu({ nil }, 1)
 	end
 end
@@ -701,10 +673,8 @@ function editor:mousereleased(x,y,button)
 	self.dragging = false
 
 	if button == 1 then
-		for _,entity in pairs(self.draggable) do
-			if self.entities[self.entsel][1] == entity then
-				self:placedraggable(self.mouse.pressed.x, self.mouse.pressed.y, self.mouse.released.x, self.mouse.released.y)
-			end
+		if self:isdraggable() then
+			self:placedraggable(self.mouse.pressed.x, self.mouse.pressed.y, self.mouse.released.x, self.mouse.released.y)
 		end
 
 		if self.mouse.pressed.x == self.mouse.released.x
@@ -738,56 +708,8 @@ end
 
 -- place one of the selected palette type (not a dragged out one) at x, y
 function editor:place(x, y)
-	local selection = self.entities[self.entsel][1]
-	if selection == "spawn" then
-		self:removeall("portal", "spawn")
-		portals:add(x,y,"spawn")
-	end
-	if selection == "goal" then
-		self:removeall("portal", "goal")
-		portals:add(x,y,"goal")
-	end
-	if selection == "doorway" then
-		portals:add(x,y,"doorway",portals.back)
-	end
-
-	for i,ent in pairs(self.entities) do
-		if ent[1] == selection then
-			if ent[2] == "prop" then
-				props:add(x,y,self.entdir,false,ent[1])
-			elseif
-				ent[2] == "crate" then
-				crates:add(x,y,"gem")
-			elseif
-				ent[2] == "pickup" then
-				pickups:add(x,y,ent[1])
-			elseif
-				ent[2] == "coin" then
-				coins:add(x,y)
-			elseif
-				ent[2] == "checkpoint" then
-				checkpoints:add(x,y)
-			elseif
-				ent[2] == "trap" then
-				traps:add(x,y,ent[1],ent[1] == "log" and traps:newvariant() or nil)
-			elseif
-				ent[2] == "spring" then
-				springs:add(x,y,self.entdir,ent[1])
-			elseif
-				ent[2] == "bumper" then
-				bumpers:add(x,y)
-			elseif
-				ent[2] == "tip" then
-				tips:add(x,y,"this is a multi line text test to see how everything can fit nicely in the frame")
-			elseif
-				ent[2] == "enemy" then
-				-- movespeed/movedist shouldn't be hardcoded here
-				enemies:add(x,y,100,100,self.entdir,ent[1])
-			end
-		end
-	end
-
-	if selection == "platform_s" then platforms:add(x,y,100,20,false,false,false,1.5,0,true,0,self.texturesel,self.surfacesel) end
+	local entry = self.entities[self.entsel]
+	if entry.place then entry.place(x, y) end
 end
 
 
@@ -861,24 +783,8 @@ function editor:placedraggable(x1,y1,x2,y2)
 
 	-- this function is used for placing entities which
 	-- can be dragged/resized when placing
-	local ent = self.entities[self.entsel][1]
-
-	local x, y, w, h = self:dragarea(x1, y1, x2, y2)
-
-	--place the platform
-	-- TODO should be moved to entities/init.lua as function
-	if ent == "platform" then platforms:add(x,y,w,h,true,false,false,0,0,false,0,self.texturesel,self.surfacesel) end
-	if ent == "platform_b" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel,self.surfacesel) end
-	if ent == "platform_x" then platforms:add(x,y,w,h,false,true,false,100,200,false,0,self.texturesel,self.surfacesel) end
-	if ent == "platform_y" then platforms:add(x,y,w,h,false,false,true,100,200,false,0,self.texturesel,self.surfacesel) end
-	if ent == "platform_f" then platforms:add(x,y,w,h,true,false,false,0,0,false,0,self.texturesel,self.surfacesel,true) end
-	if ent == "platform_fb" then platforms:add(x,y,w,h,false,false,false,0,0,false,0,self.texturesel,self.surfacesel,true) end
-
-	if ent == "decal" then decals:add(x,y,w,h,100,1) end
-
-	if ent == "death" then materials:add(x,y,w,h,"death") end
-
-	if ent == "hole" then holes:add(x,y,w,h) end
+	local entry = self.entities[self.entsel]
+	if entry.drag then entry.drag(self:dragarea(x1, y1, x2, y2)) end
 end
 
 
@@ -1081,23 +987,17 @@ end
 
 -- true if the selected palette type is dragged out to size when placed
 function editor:isdraggable()
-	local name = self.entities[self.entsel][1]
-	for _, entity in ipairs(self.draggable) do
-		if entity == name then return true end
-	end
-	return false
+	return self.entities[self.entsel].drag ~= nil
 end
 
 
 function editor:drawselbox()
 	if self.drawsel and not self.is_selected then
 		--outline of the area being dragged out, for draggable types
-		for _,entity in ipairs(self.draggable) do
-			if self.entities[self.entsel][1] == entity then
-				love.graphics.setColor(0,1,1,1)
-				love.graphics.rectangle("line",
-					self:dragarea(self.mouse.pressed.x, self.mouse.pressed.y, self.mouse.x, self.mouse.y))
-			end
+		if self:isdraggable() then
+			love.graphics.setColor(0,1,1,1)
+			love.graphics.rectangle("line",
+				self:dragarea(self.mouse.pressed.x, self.mouse.pressed.y, self.mouse.x, self.mouse.y))
 		end
 
 	elseif not self.is_selected and not self.dragging and not self:modal() and not self:isdraggable() then
@@ -1180,14 +1080,11 @@ end
 -- box moves and hit testing changes under the cursor; types whose
 -- position or size animates define :selectbounds(e) to return a fixed area
 function editor:bounds(e)
-	local owner
-	if e.group == "enemy" then
-		owner = enemies.types[e.type]
-	else
-		owner = self.boundsowners[e.group]
-	end
+	local def = entities:owner(e)
+	local owner = def and def.module
 	if owner and owner.selectbounds then
-		return owner:selectbounds(e)
+		local x, y, w, h = owner:selectbounds(e)
+		if x then return x, y, w, h end
 	end
 
 	if e.movex then
@@ -1243,12 +1140,8 @@ function editor:selection()
 					self.selbox = { x = bx, y = by, w = bw, h = bh }
 					self.mouse.cur = 2 -- selection cursor
 
-					-- update texture selection (platforms only for now)
-					-- temporary, until other entities use numeric texture id slot
-					-- otherwise enemy texture = nil and causes crashing
-					if e.group == "platform" then
-						self.texturesel = e.texture
-					end
+					local def = entities.lists[list]
+					if def and def.select then def.select(e) end
 					return
 				end
 			end
@@ -1304,13 +1197,10 @@ function editor:rotate(dy)
 	-- dy wheel notches (a fast wheel gives more than one)
 	local notches = math.floor(dy + 0.5)
 
-	if e.group == "prop" then
-		-- props are only drawn, so they turn freely
-		local step = love.keyboard.isDown(self.binds.cameraboost)
-			and self.rotatestepfine or self.rotatestep
-		props:setangle(e, e.angle + notches * step, true)
+	local def = entities:owner(e)
+	if def and def.rotate and def.rotate(e, notches) then
 		self:syncentity(e)
-		console:debug("editor", "%s#%d rotated angle=%s", e.group, n, e.angle)
+		console:debug("editor", "%s#%d rotated angle=%s", e.group, n, tostring(e.angle))
 		self:clearsel()
 		return
 	end
@@ -1357,27 +1247,14 @@ function editor:paste()
 	p.shape_h = nil
 	if p.xorigin then p.xorigin = p.x end
 	if p.yorigin then p.yorigin = p.y end
-	-- a pasted log is a new one, so it picks its own variation
-	if p.group == "trap" and p.variant then p.variant = traps:newvariant() end
+	local def = entities.lists[self.clipboardlist]
+	if def and def.paste then def.paste(p) end
 
 	local list = world.entities[self.clipboardlist]
 	table.insert(list, p)
 	if p.w and p.h then collision:newShape(p, p.group) end
 	console:debug("editor", "pasted %s#%d", self.clipboardlist, #list)
 end
-
-
--- minimap colours, in drawing order. TODO define a mmap colour for each
--- entity in its own file, so that editor does not name entity lists
-editor.mmapcolours = {
-	{ "crate",      {0, 1, 1, 1} },
-	{ "enemy",      {1, 0.19, 0.19, 1} },
-	{ "pickup",     {0.58, 1, 0.58, 1} },
-	{ "checkpoint", {0, 1, 1, 1} },
-	{ "spring",     {1, 0.11, 1, 1} },
-	{ "bumper",     {1, 0.58, 0, 1} },
-	{ "trap",       {1, 1, 1, 1} },
-}
 
 
 function editor:drawmmap()
@@ -1394,20 +1271,15 @@ function editor:drawmmap()
 			e.w * scale, e.h * scale)
 	end
 
-	-- platforms in front of the player, and behind (theme colours)
-	for _, platform in ipairs(world.entities.platform) do
-		if platform.clip then
-			love.graphics.setColor(platform_r, platform_g, platform_b, 1)
-		else
-			love.graphics.setColor(platform_behind_r, platform_behind_g, platform_behind_b, 1)
-		end
-		rect("fill", platform)
-	end
-
-	for _, entry in ipairs(self.mmapcolours) do
-		love.graphics.setColor(entry[2])
-		for _, e in ipairs(world.entities[entry[1]]) do
-			rect("fill", e)
+	-- each list with a minimap colour (entities:register), in drawing order
+	for _, def in ipairs(entities.drawn) do
+		local colour = def.mmap
+		if colour then
+			if type(colour) == "table" then love.graphics.setColor(colour) end
+			for _, e in ipairs(world.entities[def.list]) do
+				if type(colour) == "function" then love.graphics.setColor(colour(e)) end
+				rect("fill", e)
+			end
 		end
 	end
 

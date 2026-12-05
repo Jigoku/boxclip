@@ -49,6 +49,8 @@ end
 local function q(s)
 	return string.format("%q", tostring(s))
 end
+-- for the entities' save lines (entities:register)
+mapio.quote = q
 
 
 function mapio:savemap(map)
@@ -88,54 +90,8 @@ function mapio:savemap(map)
 	end
 
 
-	--this is getting stupid, change how this is saved...
-
-	for _, e in ipairs(world.entities.platform) do
-		fh:write("platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..e.movespeed..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..","..e.surface..","..tostring(e.fall)..")\n")
-	end
-	for _, e in ipairs(world.entities.hole) do
-		fh:write("holes:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..")\n")
-	end
-	for _, e in ipairs(world.entities.pickup) do
-		fh:write("pickups:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
-	end
-	for _, e in ipairs(world.entities.coin) do
-		fh:write("coins:add("..math.round(e.x)..","..math.round(e.y)..")\n")
-	end
-	for _, e in ipairs(world.entities.crate) do
-		fh:write("crates:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
-	end
-	for _, e in ipairs(world.entities.checkpoint) do
-		fh:write("checkpoints:add("..math.round(e.x)..","..math.round(e.y)..")\n")
-	end
-	for _, e in ipairs(world.entities.enemy) do
-		fh:write("enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..","..q(e.type)..")\n")
-	end
-	for _, e in ipairs(world.entities.prop) do
-		fh:write("props:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir..","..tostring(e.flip)..","..q(e.type)..","..e.angle..")\n")
-	end
-	for _, e in ipairs(world.entities.spring) do
-		fh:write("springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ","..q(e.type)..")\n")
-	end
-	for _, e in ipairs(world.entities.portal) do
-		local target = e.target and ","..q(e.target) or ""
-		fh:write("portals:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..target..")\n")
-	end
-	for _, e in ipairs(world.entities.decal) do
-		fh:write("decals:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..",".. e.scrollspeed..","..e.texture..")\n")
-	end
-	for _, e in ipairs(world.entities.bumper) do
-		fh:write("bumpers:add("..math.round(e.x)..","..math.round(e.y)..")\n")
-	end
-	for _, e in ipairs(world.entities.material) do
-		fh:write("materials:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..","..q(e.type)..")\n")
-	end
-	for _, e in ipairs(world.entities.trap) do
-		fh:write("traps:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..(e.variant and ","..e.variant or "")..")\n")
-	end
-	for _, e in ipairs(world.entities.tip) do
-		fh:write("tips:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..q(e.text)..")\n")
-	end
+	--each entity as a call that adds it again (entities:register)
+	entities:save(fh)
 
 	if fh:close() then
 		console:info("map", "saved %s/%s", self.path, filename)

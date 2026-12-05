@@ -18,7 +18,17 @@ crates = {}
 crates.textures = textures:load("data/images/crates/")
 
 
-table.insert(editor.entities, {"crate", "crate"})
+entities:register("crate", crates, {
+	draworder = 70, updateorder = 90, saveorder = 50,
+	tab = "Pickups",
+	mmap = {0, 1, 1, 1},
+	-- a broken crate's pieces go with the map
+	reset = function() crates:cleardebris() end,
+	save = function(e)
+		return "crates:add("..math.round(e.x)..","..math.round(e.y)..","..mapio.quote(e.type)..")"
+	end,
+})
+entities:palette("crate", "crate", { place = function(x, y) crates:add(x, y, "gem") end })
 
 
 -- a number from 0 to 1 for a place, the same every time

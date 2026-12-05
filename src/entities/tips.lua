@@ -15,7 +15,18 @@
 
 tips = {}
 
-table.insert(editor.entities, {"tip", "tip"})
+entities:register("tip", tips, {
+	draworder = 150, updateorder = 120, saveorder = 150,
+	tab = "Markers",
+	save = function(e)
+		return "tips:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..mapio.quote(e.text)..")"
+	end,
+})
+entities:palette("tip", "tip", {
+	place = function(x, y)
+		tips:add(x,y,"this is a multi line text test to see how everything can fit nicely in the frame")
+	end,
+})
 
 function tips:add(x,y,text)
 
@@ -45,7 +56,6 @@ end
 
 
 -- editor selection: the placed position, not the bobbing one
-editor.boundsowners.tip = tips
 function tips:selectbounds(tip)
 	return tip.xorigin, tip.yorigin, tip.w, tip.h
 end

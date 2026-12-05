@@ -417,22 +417,8 @@ function world:draw()
 
 	love.graphics.setColor(1,1,1,1)
 
-	decals:draw()
-	props:draw()
-
-	platforms:draw()
-	springs:draw()
-	bumpers:draw()
-	checkpoints:draw()
-	crates:draw()
-	portals:draw()
-	coins:draw()
-	pickups:draw()
-	enemies:draw()
-	traps:draw()
-	materials:draw()
-	holes:draw()
-	tips:draw()
+	-- each entity list, in its draw order (entities:register)
+	entities:draw()
 
 	player:draw()
 
@@ -670,27 +656,7 @@ function world:reset()
 	--clear all entities from the world
 	--reinitialise default tables
 
-	world.entities = {
-		--maybe these should be swapped around
-		--then use group name for entity info (editor)
-		["material"] = {group = "materials"},
-		["trap"] = {group = "traps"},
-		["enemy"] = {group = "enemies"},
-		["pickup"] = {group = "pickups"},
-		["coin"] = {group = "coins"},
-		["portal"] = {group = "portals"},
-		["crate"] = {group = "crates"},
-		["checkpoint"] = {group = "checkpoints"},
-		["bumper"] = {group = "bumpers"},
-		["spring"] = {group = "springs"},
-		["platform"] = {group = "platform"},
-		["hole"] = {group = "hole"},
-		["prop"] = {group = "props"},
-		["decal"] = {group = "decals"},
-		["tip"] = {group = "tips"}
-
-	}
-	crates:cleardebris()
+	world.entities = entities:newlists()
 end
 
 
@@ -760,19 +726,10 @@ function world:update(dt)
 		weather:update(dt)
 		physics:world(dt)
 		popups:update(dt)
-		platforms:update(dt)
+		-- each entity list, in its update order (entities:register)
+		entities:update(dt, true)
 		player:update(dt)
-		decals:update(dt)
-		materials:update(dt)
-		portals:update(dt)
-		checkpoints:update(dt)
-		springs:update(dt)
-		coins:update(dt)
-		pickups:update(dt)
-		crates:update(dt)
-		bumpers:update(dt)
-		enemies:update(dt)
-		tips:update(dt)
+		entities:update(dt, false)
 
 		world.collision = 0
 

@@ -1118,3 +1118,59 @@ T.job("help window", {
 		editor.entsel = 1
 	end,
 })
+
+
+-- a new entity type given only by its own registration (as an entity
+-- file would) is in the browser, placed, picked, drawn, updated, saved
+-- and loaded again, with no change to the editor, world or map saver
+T.job("a new entity type needs only its own registration", {
+	frames = 3,
+	setup = function(job)
+		local kind = { drawn = 0, updated = 0 }
+		testkinds = kind -- global, as its save line calls it
+		function kind:add(x, y)
+			table.insert(world.entities.testkind, { x = x, y = y, w = 30, h = 30, group = "testkind" })
+		end
+		function kind:draw() self.drawn = self.drawn + 1 end
+		function kind:update() self.updated = self.updated + 1 end
+		entities:register("testkind", kind, {
+			draworder = 1000, updateorder = 1000, saveorder = 1000,
+			tab = "Tests",
+			save = function(e) return "testkinds:add(" .. e.x .. "," .. e.y .. ")" end,
+		})
+		entities:palette("testkind", "testkind", { place = function(x, y) kind:add(x, y) end })
+		job.kind = kind
+		job.n = #editor.entities
+
+		T.loadmap("newmap.lua", "editing")
+		local intab
+		for _, tab in ipairs(editor:browsertablist()) do
+			for _, n in ipairs(tab.items) do
+				if n == job.n then intab = tab.name end
+			end
+		end
+		T.check(intab == "Tests", "the new type is in tab %s, not its own", tostring(intab))
+		T.check(editor.entorder[1] == "testkind", "drawn last but not picked first: %s", editor.entorder[1])
+
+		editor.entsel = job.n
+		editor.is_selected = false
+		editor:place(70000, -70000)
+		T.check(#world.entities.testkind == 1, "%d placed, want 1", #world.entities.testkind)
+		kind.drawn, kind.updated = 0, 0
+	end,
+	finish = function(job)
+		local kind = job.kind
+		T.check(kind.drawn > 0 and kind.updated > 0, "drawn %d and updated %d times", kind.drawn, kind.updated)
+		mapio:savemap("test_testkind.lua")
+		T.check(T.loadmap("test_testkind.lua", "editing"), "saved map did not load")
+		local e = world.entities.testkind[1]
+		T.check(#world.entities.testkind == 1 and e.x == 70000 and e.y == -70000, "not kept on save and reload")
+
+		-- unregister it, for the jobs after
+		entities.lists.testkind, entities.groups.testkind = nil, nil
+		table.remove(editor.entities, job.n)
+		editor.entsel = 1
+		entities:sort()
+		testkinds = nil
+	end,
+})

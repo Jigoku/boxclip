@@ -33,7 +33,21 @@ holes.floor = 0.6       -- brightness of the bottom wall (it faces the light)
 holes.side = 0.4        -- brightness of the right wall
 holes.edge = 0.35       -- alpha of the dark line where the walls end
 
-table.insert(editor.entities, {"hole", "hole"})
+entities:register("hole", holes, {
+	draworder = 140, saveorder = 20,
+	tab = "Platforms",
+	save = function(e)
+		return "holes:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..")"
+	end,
+})
+entities:palette("hole", "hole", {
+	drag = function(x, y, w, h) holes:add(x, y, w, h) end,
+	thumbarea = { 60, 36 },
+	-- a hole shows in the platform it cuts
+	thumbsetup = function()
+		platforms:add(-30, -20, 120, 76, true, false, false, 0, 0, false, 0, editor.texturesel, editor.surfacesel)
+	end,
+})
 
 
 function holes:add(x,y,w,h)

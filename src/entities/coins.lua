@@ -22,7 +22,15 @@ coins.textures = {
 	["shine" ] = textures:load("data/images/coin/shine/" ),
 }
 
-table.insert(editor.entities, {"coin", "coin"})
+entities:register("coin", coins, {
+	group = "coins",
+	draworder = 90, updateorder = 70, saveorder = 40,
+	tab = "Pickups",
+	save = function(e)
+		return "coins:add("..math.round(e.x)..","..math.round(e.y)..")"
+	end,
+})
+entities:palette("coin", "coin", { place = function(x, y) coins:add(x, y) end })
 
 -- fixed bounds: the largest animation frame. Frames differ in width
 -- (the rotate animation), so the bounds must not follow the frame,

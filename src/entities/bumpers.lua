@@ -20,7 +20,15 @@ bumpers.maxscale = 1.5
 bumpers.textures = textures:load("data/images/bumpers/")
 
 
-table.insert(editor.entities, {"bumper", "bumper"})
+entities:register("bumper", bumpers, {
+	draworder = 50, updateorder = 100, saveorder = 120,
+	tab = "Bouncy",
+	mmap = {1, 0.58, 0, 1},
+	save = function(e)
+		return "bumpers:add("..math.round(e.x)..","..math.round(e.y)..")"
+	end,
+})
+entities:palette("bumper", "bumper", { place = function(x, y) bumpers:add(x, y) end })
 
 
 function bumpers:add(x,y)

@@ -25,7 +25,7 @@ Preserve this structure unless asked for a broader refactor.
 - `src/game/world.lua` owns world, map, player, theme and camera state.
 - `src/ui/` holds the shared UI look (`ui.theme`), stateless widgets (`ui.panel`, `ui.header`, `ui.heading`, `ui.chips`, `ui.keyvalue`, `ui.toast`, `ui.tooltip`, and form widgets: `ui.field`, `ui.stepper`, `ui.button`, `ui.tabs`, `ui.colourgrid`), `ui.list` (selection, scrolling, animated cursor) and `ui.grid`, its grid of tiles. Build any UI from these, with colours and fonts from `ui.theme`, so it matches the title screen. The look is the world's own (`src/ui/world.lua`): panels are platforms in `ui.theme.material`'s texture and surface, content goes in a `ui.well`, keys are crates and tabs are signposts. The editor draws with `ui.theme.materials.editor` (dark grey, no surface). The console sets `ui.flat` for the plain flat look, and debug overlays pass `flat = true` to `ui.panel`.
 - `src/game/collision.lua` wraps HC. Overlap tests are deliberately plain AABB to avoid allocating in hot paths.
-- Every `.lua` file in `src/entities/` and `src/entities/enemies/` is loaded automatically.
+- Every `.lua` file in `src/entities/` and `src/entities/enemies/` is loaded automatically. Each entity file registers itself in `src/entities/init.lua`: `entities:register(list, module, def)` for its `world.entities` list (draw, update and save order, its save line, browser tab, minimap colour, editor hooks for the wheel, rotate, select and paste), and `entities:palette(name, list, opts)` for each type the editor places (`place(x, y)` on a click, or `drag(x, y, w, h)` when dragged out). The world, `mapio` and the editor read these, so a new entity type needs no change outside its own file. Enemy types register with `enemies:register`.
 - Shadowed globals: `src/main.lua` sets `debug = false` (the Lua debug library is unavailable) and `src/tools.lua` replaces `table.concat` with a list merge.
 - `src/game/HC/` and `src/game/STALKER-X/` are submodules. Do not edit, replace or bypass them without asking.
 
@@ -35,7 +35,7 @@ Preserve this structure unless asked for a broader refactor.
 - If you change entity properties, constructors or `add` signatures, update `src/mapio.lua` and the affected maps in `src/maps/`. Existing maps must still load.
 - Maps are executable Lua. Treat only the built-in ones as trusted.
 - A map started from *New Map* is named `mapio.newmap` and built from `mapio.blank`, not a file; F3 asks for a name (`src/editor/saveprompt.lua`).
-- `E` opens the entity browser (`src/editor/browser.lua`): the palette (`editor.entities`) in tabs by entity list, with thumbnails drawn by each list's own draw function into empty entity lists, like `editor:placebox`. A new entity list needs a tab in `editor.browsertabs` (or it shows under Other) and a drawer in `editor.drawers`.
+- `E` opens the entity browser (`src/editor/browser.lua`): the palette (`editor.entities`) in tabs by entity list, with thumbnails drawn by each list's own draw function into empty entity lists, like `editor:placebox`. An entity list names its tab when it registers; `editor.browsertabs` only orders the tabs (a list with no tab shows under Other).
 - F2 opens the map settings form (`src/editor/mapsettings.lua`). A map sets `world.mapdescription` (shown on the act splash), `world:setbackground(name)` after `world:settheme`, then `world:setcolour(slot, "#rrggbb")` for each theme colour it overrides (`world.colourslots`). `world.weather` (`"none"`, `"snow"`, `"rain"` or `"wisps"`) is saved only when set; left out, the theme picks it (`weather.themes`).
 - The editor saves to the LÖVE save directory (`~/.local/share/love/boxclip/maps/` on Linux). A saved map there can shadow the built-in map of the same name.
 - `copy_maps.sh` overwrites built-in maps with saved ones. Run it only when asked.
@@ -52,7 +52,7 @@ Preserve this structure unless asked for a broader refactor.
 There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appends `tests/common.lua` and a test to a temporary copy of `src/`, runs it in LÖVE with its own save identity (`boxclip_test`), and prints only `[test]` lines; it exits non-zero on failure. It needs a display (use `xvfb-run` when headless). `SRC=<dir>` runs against another source tree, eg; to confirm a new test fails on the old code.
 
 - `regression`: every map in game and editor mode, palette enemies, map save and reload, broken maps.
-- `editor`: editor input, selection and placement, the save prompt, map settings, entity browser and thumbnails, the help window.
+- `editor`: editor input, selection and placement, the save prompt, map settings, entity browser and thumbnails, the help window; a new entity type works from its own registration alone.
 - `editor_bounds`: selection areas stay fixed while entities animate.
 - `paste`: editor copy and paste of every entity type.
 - `wall`: the player stays idle against walls at any frame rate.

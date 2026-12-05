@@ -46,9 +46,22 @@ function traps:newvariant()
 	return love.math.random(#self.logs)
 end
 
-table.insert(editor.entities, {"log","trap"})
-table.insert(editor.entities, {"bridge","trap"})
-table.insert(editor.entities, {"brick","trap"})
+entities:register("trap", traps, {
+	draworder = 120, saveorder = 140,
+	tab = "Hazards",
+	mmap = {1, 1, 1, 1},
+	save = function(e)
+		return "traps:add("..math.round(e.x)..","..math.round(e.y)..","..mapio.quote(e.type)..(e.variant and ","..e.variant or "")..")"
+	end,
+	-- a pasted log is a new one, so it picks its own variation
+	paste = function(e)
+		if e.variant then e.variant = traps:newvariant() end
+	end,
+})
+-- a placed log picks a variation
+entities:palette("log", "trap", { place = function(x, y) traps:add(x, y, "log", traps:newvariant()) end })
+entities:palette("bridge", "trap", { place = function(x, y) traps:add(x, y, "bridge") end })
+entities:palette("brick", "trap", { place = function(x, y) traps:add(x, y, "brick") end })
 
 
 

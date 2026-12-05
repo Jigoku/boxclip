@@ -22,23 +22,9 @@
 editor.thumbsize = 96   -- thumbnails are square, this many pixels
 editor.thumbs = {}      -- palette index -> canvas, drawn on first use
 
--- the module that draws each entity list, by list name, in the order
--- world:draw draws them
-editor.drawers = {
-	{ "decal", "decals" }, { "prop", "props" }, { "platform", "platforms" },
-	{ "spring", "springs" }, { "bumper", "bumpers" }, { "checkpoint", "checkpoints" },
-	{ "crate", "crates" }, { "portal", "portals" }, { "coin", "coins" },
-	{ "pickup", "pickups" }, { "enemy", "enemies" }, { "trap", "traps" },
-	{ "material", "materials" }, { "hole", "holes" }, { "tip", "tips" },
-}
-
--- the area a draggable type is dragged out to for its thumbnail
-editor.thumbareas = {
-	decal = { 160, 120 },
-	death = { 120, 60 },
-	hole = { 60, 36 },
-}
-editor.thumbarea = { 160, 48 } -- platforms
+-- the area a draggable type is dragged out to for its thumbnail, unless
+-- its palette entry gives one (thumbarea)
+editor.thumbarea = { 160, 48 }
 
 
 -- the box of the pixels drawn on a canvas, as x, y, w, h; nil if none
@@ -99,10 +85,11 @@ function editor:drawthumb(canvas, lists, inedit, x, y, w, h, maxscale)
 	love.graphics.translate(ox, oy)
 	love.graphics.scale(s)
 	local ok, err = true, nil
-	for _, d in ipairs(self.drawers) do
-		if ok and #lists[d[1]] > 0 then
+	-- each list by its own module, in the order world:draw draws them
+	for _, def in ipairs(entities.drawn) do
+		if ok and #lists[def.list] > 0 then
 			love.graphics.setColor(1, 1, 1, 1)
-			ok, err = pcall(_G[d[2]].draw, _G[d[2]])
+			ok, err = pcall(def.module.draw, def.module)
 		end
 	end
 	love.graphics.pop()
@@ -184,11 +171,9 @@ function editor:thumbnail(n)
 	world.entities = empty
 	local placed, err = pcall(function()
 		if self:isdraggable() then
-			local area = self.thumbareas[entry[1]] or self.thumbarea
-			if entry[1] == "hole" then
-				-- a hole shows in the platform it cuts
-				platforms:add(-30, -20, 120, 76, true, false, false, 0, 0, false, 0, self.texturesel, self.surfacesel)
-			end
+			local area = entry.thumbarea or self.thumbarea
+			-- what it shows with, eg; a hole in the platform it cuts
+			if entry.thumbsetup then entry.thumbsetup() end
 			self:placedraggable(0, 0, area[1], area[2])
 		else
 			self:place(0, 0)
@@ -235,16 +220,11 @@ end
 
 editor.browser = nil   -- the window's state while it is open
 
--- tabs, and the entity lists whose palette entries go in each; an entry
--- of any other list goes in "Other"
+-- the order of the tabs; each entity list names its tab (entities:register).
+-- A tab not named here comes after these, and an entry of a list with
+-- no tab goes in "Other"
 editor.browsertabs = {
-	{ name = "Platforms", lists = { "platform", "hole" } },
-	{ name = "Pickups", lists = { "coin", "pickup", "crate" } },
-	{ name = "Enemies", lists = { "enemy" } },
-	{ name = "Props", lists = { "prop", "decal" } },
-	{ name = "Bouncy", lists = { "spring", "bumper" } },
-	{ name = "Hazards", lists = { "trap", "material" } },
-	{ name = "Markers", lists = { "portal", "checkpoint", "tip" } },
+	"Platforms", "Pickups", "Enemies", "Props", "Bouncy", "Hazards", "Markers",
 }
 
 editor.browserhints = {
@@ -256,24 +236,29 @@ editor.browserhints = {
 
 -- the tabs that have entries, each { name, items = palette indexes }
 function editor:browsertablist()
-	local tabs, placed = {}, {}
-	for _, def in ipairs(self.browsertabs) do
-		local tab = { name = def.name, items = {} }
-		for n, entry in ipairs(self.entities) do
-			for _, list in ipairs(def.lists) do
-				if entry[2] == list and not placed[n] then
-					tab.items[#tab.items + 1] = n
-					placed[n] = true
-				end
-			end
+	local tabs, byname = {}, {}
+	local function tab(name)
+		if not byname[name] then
+			byname[name] = { name = name, items = {} }
 		end
-		if #tab.items > 0 then tabs[#tabs + 1] = tab end
+		return byname[name]
 	end
-	local other = { name = "Other", items = {} }
-	for n in ipairs(self.entities) do
-		if not placed[n] then other.items[#other.items + 1] = n end
+	for _, name in ipairs(self.browsertabs) do tabs[#tabs + 1] = tab(name) end
+	-- palette entries in order, each in its list's tab
+	local extra = {}
+	for n, entry in ipairs(self.entities) do
+		local def = entities.lists[entry[2]]
+		local name = def and def.tab or "Other"
+		if not byname[name] and name ~= "Other" then extra[#extra + 1] = name end
+		local t = tab(name)
+		t.items[#t.items + 1] = n
 	end
-	if #other.items > 0 then tabs[#tabs + 1] = other end
+	for _, name in ipairs(extra) do tabs[#tabs + 1] = byname[name] end
+	tabs[#tabs + 1] = tab("Other")
+	-- only the tabs that have entries
+	for i = #tabs, 1, -1 do
+		if #tabs[i].items == 0 then table.remove(tabs, i) end
+	end
 	return tabs
 end
 

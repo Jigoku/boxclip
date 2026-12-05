@@ -20,12 +20,37 @@ portals.textures = {
 	["goal_activated"] = love.graphics.newImage("data/images/portals/goal_activated.png"),
 }
 
-table.insert(editor.entities, {"spawn", "portal"})
-table.insert(editor.entities, {"goal", "portal"})
-table.insert(editor.entities, {"doorway", "portal"})
+entities:register("portal", portals, {
+	draworder = 80, updateorder = 40, saveorder = 100,
+	tab = "Markers",
+	save = function(e)
+		local target = e.target and ","..mapio.quote(e.target) or ""
+		return "portals:add("..math.round(e.x)..","..math.round(e.y)..","..mapio.quote(e.type)..target..")"
+	end,
+	-- the wheel steps a doorway through where it can lead
+	texture = function(e, dy)
+		if e.type ~= "doorway" then return false end
+		editor:setdoortarget(e, dy)
+		return true
+	end,
+})
+-- a map has one spawn and one goal: placing one moves it
+entities:palette("spawn", "portal", {
+	place = function(x, y)
+		editor:removeall("portal", "spawn")
+		portals:add(x, y, "spawn")
+	end,
+})
+entities:palette("goal", "portal", {
+	place = function(x, y)
+		editor:removeall("portal", "goal")
+		portals:add(x, y, "goal")
+	end,
+})
 
 -- a doorway's target that returns to the map the player came from
 portals.back = "back"
+entities:palette("doorway", "portal", { place = function(x, y) portals:add(x, y, "doorway", portals.back) end })
 
 -- a doorway's size: wide and tall enough to stand the player in
 portals.doorw = 80

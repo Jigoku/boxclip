@@ -16,12 +16,22 @@
 springs = {}
 
 springs.path = "data/images/springs/"
+entities:register("spring", springs, {
+	draworder = 40, updateorder = 60, saveorder = 90,
+	tab = "Bouncy",
+	mmap = {1, 0.11, 1, 1},
+	save = function(e)
+		return "springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ","..mapio.quote(e.type)..")"
+	end,
+})
 springs.list = {}
 for _,spring in ipairs(love.filesystem.getDirectoryItems(springs.path)) do
 	local name = spring:match("^(.+)%..+$")
 	table.insert(springs.list, name)
 	--files without an extension (eg; LICENSE) and folders are not entities
-	if name then table.insert(editor.entities, {name, "spring"}) end
+	if name then
+		entities:palette(name, "spring", { place = function(x, y) springs:add(x, y, editor.entdir, name) end })
+	end
 end
 
 springs.textures = textures:load(springs.path)

@@ -18,6 +18,15 @@ pickups = {}
 pickups.magnet_power = 200
 pickups.path = "data/images/pickups/"
 
+entities:register("pickup", pickups, {
+	draworder = 100, updateorder = 80, saveorder = 30,
+	tab = "Pickups",
+	mmap = {0.58, 1, 0.58, 1},
+	save = function(e)
+		return "pickups:add("..math.round(e.x)..","..math.round(e.y)..","..mapio.quote(e.type)..")"
+	end,
+})
+
 pickups.list = {}
 for _,pickup in ipairs(love.filesystem.getDirectoryItems(pickups.path)) do
 	--possibly merge this into shared function ....
@@ -27,7 +36,9 @@ for _,pickup in ipairs(love.filesystem.getDirectoryItems(pickups.path)) do
 	table.insert(pickups.list, name)
 	--insert into editor menu
 	--files without an extension (eg; LICENSE) and folders are not entities
-	if name then table.insert(editor.entities, {name, "pickup"}) end
+	if name then
+		entities:palette(name, "pickup", { place = function(x, y) pickups:add(x, y, name) end })
+	end
 end
 
 --load the textures

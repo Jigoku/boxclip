@@ -28,11 +28,58 @@ for _,texture in pairs(platforms.textures) do
 	texture:setWrap("repeat", "repeat")
 end
 
-table.insert(editor.entities, {"platform", "platform"})
-table.insert(editor.entities, {"platform_b", "platform"})
-table.insert(editor.entities, {"platform_x", "platform"})
-table.insert(editor.entities, {"platform_y", "platform"})
-table.insert(editor.entities, {"platform_s", "platform"})
+entities:register("platform", platforms, {
+	draworder = 30, updateorder = 10, beforeplayer = true, saveorder = 10,
+	tab = "Platforms",
+	-- the theme's colours for those in front of the player, and behind
+	mmap = function(e)
+		if e.clip then return platform_r, platform_g, platform_b, 1 end
+		return platform_behind_r, platform_behind_g, platform_behind_b, 1
+	end,
+	save = function(e)
+		return "platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..e.movespeed..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..","..e.surface..","..tostring(e.fall)..")"
+	end,
+	-- the wheel steps through the textures, the surface wheel the
+	-- surfaces (0 for none); new platforms take the last chosen
+	texture = function(e, dy)
+		editor.texturesel = math.max(1,math.min(#platforms.textures,editor.texturesel - dy))
+		editor:showtexmenu(platforms.textures, editor.texturesel)
+		--TODO, change platforms to polygons, shouldn't need this function when fixed
+		platforms:settexture(e,editor.texturesel)
+		return true
+	end,
+	surface = function(e, dy)
+		editor.surfacesel = math.max(0,math.min(#platforms.grass,e.surface - dy))
+		editor:showtexmenu(platforms.grass, editor.surfacesel, true)
+		e.surface = editor.surfacesel
+		return true
+	end,
+	select = function(e)
+		editor.texturesel = e.texture
+	end,
+})
+
+-- platforms dragged out to size: clip (solid), movex, movey, movespeed,
+-- movedist, fall
+local function dragged(name, clip, movex, movey, movespeed, movedist, fall)
+	entities:palette(name, "platform", {
+		drag = function(x, y, w, h)
+			platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,false,0,editor.texturesel,editor.surfacesel,fall)
+		end,
+		thumbarea = { 160, 48 },
+	})
+end
+
+dragged("platform", true, false, false, 0, 0)
+dragged("platform_b", false, false, false, 0, 0)
+dragged("platform_x", false, true, false, 100, 200)
+dragged("platform_y", false, false, true, 100, 200)
+-- a swinging platform, placed by a click at its pivot
+entities:palette("platform_s", "platform", {
+	place = function(x, y)
+		platforms:add(x,y,100,20,false,false,false,1.5,0,true,0,editor.texturesel,editor.surfacesel)
+	end,
+})
 -- falling platforms (fall = true): once the player stands on one it shakes
 -- for falldelay seconds, then sinks, speeding up to fallspeed, until the
 -- player leaves or a platform below catches it; then it floats back up to
@@ -43,8 +90,8 @@ platforms.fallaccel = 500  -- px/s per second
 platforms.risespeed = 75   -- px/s
 platforms.wobble = 1.5     -- px, side to side while shaking
 
-table.insert(editor.entities, {"platform_f", "platform"})
-table.insert(editor.entities, {"platform_fb", "platform"})
+dragged("platform_f", true, false, false, 0, 0, true)
+dragged("platform_fb", false, false, false, 0, 0, true)
 
 function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleorigin,texture,surface,fall)
 

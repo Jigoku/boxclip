@@ -28,7 +28,24 @@ for _,texture in pairs(decals.textures) do
 	texture:setWrap("repeat", "repeat")
 end
 
-table.insert(editor.entities, {"decal", "decal"})
+entities:register("decal", decals, {
+	draworder = 10, updateorder = 20, saveorder = 110,
+	tab = "Props",
+	save = function(e)
+		return "decals:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..",".. e.scrollspeed..","..e.texture..")"
+	end,
+	-- the wheel steps through the textures
+	texture = function(e, dy)
+		editor.texturesel = math.max(1,math.min(#decals.textures,editor.texturesel - dy))
+		editor:showtexmenu(decals.textures, editor.texturesel)
+		e.texture = editor.texturesel
+		return true
+	end,
+})
+entities:palette("decal", "decal", {
+	drag = function(x, y, w, h) decals:add(x,y,w,h,100,1) end,
+	thumbarea = { 160, 120 },
+})
 
 
 function decals:add(x,y,w,h,scrollspeed,texture)
