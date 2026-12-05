@@ -60,8 +60,18 @@ title.mainmenu = {
 		sound:play(sound.effects["start"])
 	end },
 	{ "Game Options", hint = "Input, sound and graphics", select=function() title:open(title.optionsmenu) end },
+	{ "About", hint = "Who made it, and where it lives", select=function() title:open(title.aboutmenu) end },
 	{ "Quit", hint = "Leave Boxclip", select=function() love.event.quit() end }
 }
+title.aboutmenu = {
+	label = "About",
+	-- above the rows: the game and who made it, the GitHub mark and a link
+	-- to the project's page
+	credits = { "Boxclip v" .. version .. build, "by " .. author },
+	content = function(area) title:drawabout(area) end,
+	{ "Back", hint = "Return to the title", back = true, select=function() title:back() end },
+}
+title.github = love.graphics.newImage("data/images/ui/github.png")
 title.optionsmenu = {
 	label = "Options",
 	subtitle = "Tune the engine",
@@ -247,7 +257,18 @@ function title:layout()
 
 	local header = self:headerheight()
 	local footer = 58
-	self.menu:geometry(panel.x + 28, panel.y + header, panel.w - 56, panel.h - header - footer, 52, 8)
+	local area = { x = panel.x + 28, y = panel.y + header, w = panel.w - 56, h = panel.h - header - footer }
+	self.wellarea = area
+	self.contentarea = nil
+	if self.activemenu and self.activemenu.content then
+		-- the rows at the bottom of the well, the menu's content above them
+		local n = #self.activemenu
+		local rows = n * 52 + (n - 1) * 8
+		self.menu:geometry(area.x, area.y + area.h - rows, area.w, rows, 52, 8)
+		self.contentarea = { x = area.x, y = area.y, w = area.w, h = area.h - rows - 8 }
+	else
+		self.menu:geometry(area.x, area.y, area.w, area.h, 52, 8)
+	end
 
 	self.panel = panel
 	return panel
@@ -274,6 +295,45 @@ function title:drawheader(x, y)
 		love.graphics.setFont(self.subtitlefont)
 		ui.shadowprint(self.activemenu.subtitle, x + 29, y + 24 + self.labelfont:getHeight(), c.subtitleworld)
 	end
+end
+
+
+-- About's content, centred in area: the game and who made it, the
+-- GitHub mark, and the project's page as a link (opened by a click;
+-- brighter under the pointer)
+function title:drawabout(area)
+	local c, f = ui.theme.colors, ui.theme.fonts
+	local s = 72
+	local text = homepage:gsub("^https://", "")
+	local font = fonts.large
+	local credits = self.aboutmenu.credits
+	local creditsh = font:getHeight() + 4 + fonts.menu:getHeight() + 28
+	local h = creditsh + s + 16 + font:getHeight() + 8 + f.body:getHeight()
+	local cx = area.x + area.w / 2
+	local y = math.floor(area.y + (area.h - h) / 2)
+
+	love.graphics.setFont(font)
+	ui.shadowprint(credits[1], area.x, y, c.text, nil, area.w, "center")
+	love.graphics.setFont(fonts.menu)
+	ui.shadowprint(credits[2], area.x, y + font:getHeight() + 4, c.subtitleworld, nil, area.w, "center")
+	y = y + creditsh
+
+	love.graphics.setColor(1, 1, 1, 0.92 * ui.alpha)
+	love.graphics.draw(self.github, math.floor(cx - s / 2), y, 0, s / self.github:getWidth(), s / self.github:getHeight())
+	y = y + s + 16
+
+	local tw = font:getWidth(text)
+	self.link = { x = math.floor(cx - tw / 2), y = y, w = tw, h = font:getHeight(), url = homepage }
+	local hovered = self.pointer.active and ui.over(self.link, self.pointer.x, self.pointer.y)
+	love.graphics.setFont(font)
+	local colour = hovered and c.text or c.value
+	ui.shadowprint(text, self.link.x, y, colour)
+	ui.color(colour)
+	love.graphics.rectangle("fill", self.link.x, y + font:getHeight() + 1, tw, 2)
+	y = y + font:getHeight() + 8
+
+	love.graphics.setFont(f.body)
+	ui.shadowprint("Source code, issues and releases", area.x, y, c.subtitleworld, nil, area.w, "center")
 end
 
 
@@ -393,6 +453,12 @@ function title:mousepressed(x, y, button)
 	end
 	if button ~= 1 or transitions.active or console.active then return end
 
+	-- a link in the menu's content (About)
+	if self.contentarea and self.link and ui.over(self.link, x, y) then
+		love.system.openURL(self.link.url)
+		return
+	end
+
 	local i = self.menu:hit(x, y)
 	local side = i and self.menu:choiceside(i, x)
 	if side then
@@ -458,14 +524,15 @@ function title:draw()
 	ui.panel(panel.x, panel.y, panel.w, panel.h)
 	self:drawheader(panel.x, panel.y)
 	-- the menu, in a well in the panel
-	local m = self.menu
-	ui.well(m.x - 12, m.y - 12, m.w + 24, m.h + 24)
+	local a = self.wellarea
+	ui.well(a.x - 12, a.y - 12, a.w + 24, a.h + 24)
+	if self.contentarea then self.activemenu.content(self.contentarea) end
 	self.menu:draw()
 	ui.chips(self.hints, panel.x + 22, panel.y + panel.h - 42, panel.w - 40)
 
 	love.graphics.setFont(ui.theme.fonts.small)
 	ui.color(ui.theme.colors.textfaint)
-	love.graphics.printf("v" .. version .. build .. "  ·  " .. author, 16, h - 28, w - 32, "left")
+	love.graphics.printf("v" .. version .. build, 16, h - 28, w - 32, "left")
 
 	-- the game's own pointer, as in the editor (the system one is hidden)
 	if self.pointer.active and love.window.hasMouseFocus() then
