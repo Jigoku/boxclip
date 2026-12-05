@@ -84,6 +84,7 @@ function love.load(args)
 	runoptions(true)
 	console:init()
 
+	require("config")
 	require("joystick")
 	require("tools")
 	require("mapio")

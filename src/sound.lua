@@ -16,8 +16,8 @@
 sound = {}
 
 sound.enabled = true -- false mutes everything (-m, or the mute key)
-sound.volume = 80    -- master volume, 0 - 100; set in Options > Sound
-sound.settings = "sound.txt" -- in the save directory
+sound.volume = 80    -- master volume, 0 - 100; set in Options > Sound, kept
+                     -- in game.cfg (config.lua)
 
 function sound:init()
 	self:load()
@@ -38,8 +38,7 @@ end
 
 
 function sound:load()
-	local text = love.filesystem.read(self.settings)
-	local volume = text and tonumber(text:match("volume=(%d+)"))
+	local volume = tonumber(config:get("volume"))
 	if volume then
 		self.volume = math.max(0, math.min(100, volume))
 	end
@@ -47,10 +46,7 @@ end
 
 
 function sound:save()
-	local ok, err = love.filesystem.write(self.settings, "volume=" .. self.volume .. "\n")
-	if not ok then
-		console:error("sound", "failed to save %s: %s", self.settings, tostring(err))
-	end
+	config:set("volume", self.volume)
 end
 
 
