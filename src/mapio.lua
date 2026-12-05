@@ -197,23 +197,6 @@ function mapio:loadmap(mapname)
 	return false
 end
 
---[[ broken
-function mapio:getmaptitle(map)
-	local filename = "maps/"..map
-	local fh = love.filesystem.newFile(filename)
-
-	if not fh:open("r") then
-		local errortitle = "Error"
-		local errormessage = "Unable to read the map '"..filename.."'\n"..
-		love.window.showMessageBox(errortitle, errormessage, "error")
-	end
-
-	local file = fh:read()
-	local key = string.match(file, "^world.maptitle = .*")
-	fh:close()
-
-end
---]]
 
 function mapio:getmaps()
 	-- built-in maps and saved ones together; a saved map replaces a
