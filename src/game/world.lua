@@ -18,6 +18,12 @@ world.splash = {}
 
 world.state = {} --world.entities on checkpoint
 
+-- maps left through a doorway, latest last: each as it was left, to go
+-- back to (see world:enterdoor); emptied by the title screen
+world.stack = {}
+-- the doorway the player went into this update, if any
+world.door = nil
+
 
 --setup parallaxed background scene
 world.parallax = {}
@@ -116,6 +122,8 @@ function world:setdefaults()
 	--default map to load on finish
 	--either mapname.lua or title
 	world.nextmap = "title"
+
+	world.door = nil
 end
 
 
@@ -324,7 +332,8 @@ function world:drawscoreboard()
 
 	ui.panel(x, y, w, h, { solid = true, alpha = sb.opacity })
 	ui.alpha = sb.opacity
-	ui.header(x, y, "Goal reached", sb.title, "Next map in " .. math.ceil(sb.timer) .. "s")
+	local next = #world.stack > 0 and "Going back in " or "Next map in "
+	ui.header(x, y, "Goal reached", sb.title, next .. math.ceil(sb.timer) .. "s")
 	ui.alpha = 1
 	ui.rule(x + 28, y + 124, w - 56, sb.opacity)
 	ui.keyvalue(rows, x + 28, y + 140, w - 56, f.subtitle, sb.opacity)
@@ -602,10 +611,16 @@ function world:update(dt)
 				world.scoreboard.opacity = math.min(1, world.scoreboard.opacity+world.scoreboard.fadespeed*dt)
 				world.scoreboard.timer = math.max(0, world.scoreboard.timer - dt)
 				if world.scoreboard.timer <= 0 then
+					--a room entered through a doorway goes back to its map
+					if world:leavedoor() then return end
 					if world.nextmap == "title" then title:init() return end
 					world.map = world.nextmap
 					world:init("game")
 				end
+			elseif world.door then
+				local door = world.door
+				world.door = nil
+				if world:enterdoor(door) then return end
 			else
 				--check for activated "goal" entity
 				for _,p in ipairs(world.entities.portal) do
@@ -634,6 +649,111 @@ function world:resize(w, h)
 	for i, img in ripairs(world.parallax.layers) do
 		world.parallax.quads[i]:setViewport(0, 0, w, img:getHeight())
 	end
+end
+
+
+-- the map settings a map file sets (see mapio:savemap)
+world.mapsettings = { "gravity", "mapmusic", "mapambient", "maptitle", "nextmap", "deadzone", "theme" }
+
+
+-- go through a doorway: to its target map, or back to a map already
+-- left through a doorway. The map being left is kept as it is, to come
+-- back to. Score, gems, lives and time carry over. False if it leads
+-- nowhere.
+function world:enterdoor(door)
+	local target = door.target
+	if target == portals.back then
+		if #self.stack == 0 then
+			console:warn("world", "doorway leads back, but no map was left to go back to")
+			return false
+		end
+		return self:leavedoor()
+	end
+
+	-- a map already left: go back to it, as it was
+	for i = #self.stack, 1, -1 do
+		if self.stack[i].map == target then
+			return self:leavedoor(i)
+		end
+	end
+
+	if not target or not love.filesystem.getInfo("maps/" .. target) then
+		console:warn("world", "doorway leads to a missing map: %s", tostring(target))
+		return false
+	end
+
+	local left = {
+		map = self.map,
+		entities = self.entities,
+		state = self.state,
+		time = self.time,
+		spawnX = player.spawnX,
+		spawnY = player.spawnY,
+		--where the player stands when back: in front of the doorway
+		x = door.x + door.w/2 - player.w/2,
+		y = door.y + door.h - player.h,
+		settings = {},
+	}
+	for _, k in ipairs(self.mapsettings) do left.settings[k] = self[k] end
+
+	local score, gems, lives = player.score, player.gems, player.lives
+	table.insert(self.stack, left)
+	console:info("world", "doorway %s -> %s", self.map, target)
+
+	self.map = target
+	self:init("game")
+	if mode ~= "game" then
+		--the map failed to load, and the title is showing
+		return true
+	end
+
+	--no act splash for a room: just fade in
+	self.splash.active = false
+	self.splash.opacity = 0
+	player.score, player.gems, player.lives = score, gems, lives
+	self.time = left.time
+	self:savestate()
+	sound:play(sound.effects["creek"])
+	return true
+end
+
+
+-- go back to the map last left through a doorway (or to stack entry i,
+-- dropping the ones above it), as it was left. False if there is none.
+function world:leavedoor(i)
+	i = i or #self.stack
+	local left = self.stack[i]
+	if not left then return false end
+	for n = #self.stack, i, -1 do table.remove(self.stack, n) end
+
+	console:info("world", "doorway %s -> %s", self.map, left.map)
+
+	mode = "game"
+	paused = false
+	self.complete = false
+	self.door = nil
+	self.splash.active = false
+	self.splash.opacity = 0
+
+	self.map = left.map
+	for _, k in ipairs(self.mapsettings) do self[k] = left.settings[k] end
+	self:settheme(self.theme)
+	self.entities = left.entities
+	self.state = left.state
+	collision:rebuild()
+
+	--what was collected away counts as kept, as at a checkpoint
+	self.score = player.score
+	self.gems = player.gems
+
+	--respawn in front of the doorway, keeping the map's checkpoint
+	player.spawnX, player.spawnY = left.x, left.y
+	player:respawn()
+	player.spawnX, player.spawnY = left.spawnX, left.spawnY
+
+	transitions:fadein()
+	sound:play(sound.effects["creek"])
+	return true
 end
 
 

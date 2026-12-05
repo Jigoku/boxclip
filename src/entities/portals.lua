@@ -22,9 +22,22 @@ portals.textures = {
 
 table.insert(editor.entities, {"spawn", "portal"})
 table.insert(editor.entities, {"goal", "portal"})
+table.insert(editor.entities, {"doorway", "portal"})
+
+-- a doorway's target that returns to the map the player came from
+portals.back = "back"
+
+-- a doorway's size: wide and tall enough to stand the player in
+portals.doorw = 80
+portals.doorh = 120
+
+-- up was held last update; a doorway is entered when up is pressed
+portals.upheld = false
 
 
-function portals:add(x,y,type)
+-- target is only used by a doorway: the map file it leads to (eg;
+-- "bonus.lua"), or portals.back
+function portals:add(x,y,type,target)
 	if type == "spawn" then
 		table.insert(world.entities.portal, {
 			--dimensions
@@ -49,6 +62,19 @@ function portals:add(x,y,type)
 			type = type,
 			activated = false,
 		})
+
+	elseif type == "doorway" then
+		table.insert(world.entities.portal, {
+			--dimensions
+			x = x or 0,
+			y = y or 0,
+			w = self.doorw,
+			h = self.doorh,
+			--properties
+			group = "portal",
+			type = type,
+			target = target or self.back,
+		})
 	end
 
 end
@@ -56,6 +82,14 @@ end
 
 function portals:update(dt)
 	if mode == "editing" then return end
+
+	-- up pressed this update, not held from before (eg; from going
+	-- through the last doorway)
+	local up = input:held("up")
+	local enter = up and not self.upheld
+	self.upheld = up
+	enter = enter and player.alive and not world.complete
+
 	for _, portal in ipairs(world.entities.portal) do
 		if world:inview(portal) then
 			if collision:check(player.x,player.y,player.w,player.h,
@@ -71,6 +105,10 @@ function portals:update(dt)
 						console:info("world", "goal reached")
 						world:endoflevel()
 					end
+
+				elseif portal.type == "doorway" and enter then
+					-- taken by world:update once this update is done
+					world.door = portal
 				end
 
 			end
@@ -86,7 +124,10 @@ function portals:draw()
 		if world:inview(portal) then
 		count = count + 1
 
-			if portal.type == "goal" then
+			if portal.type == "doorway" then
+				self:drawdoorway(portal)
+
+			elseif portal.type == "goal" then
 				love.graphics.setColor(1,1,1,1)
 
 				love.graphics.draw(self.textures[portal.type], portal.x, portal.y, 0,1,1)
@@ -107,6 +148,41 @@ function portals:draw()
 		end
 	end
 	world.portals = count
+end
+
+
+function portals:drawdoorway(portal)
+	local x, y, w, h = portal.x, portal.y, portal.w, portal.h
+	local r = w / 2 - 8
+
+	--frame, in the theme's platform colour
+	love.graphics.setColor(platform_r*0.6, platform_g*0.6, platform_b*0.6, 1)
+	love.graphics.rectangle("fill", x, y + r + 8, w, h - r - 8)
+	love.graphics.arc("fill", x + w/2, y + r + 8, r + 8, math.pi, math.pi*2)
+
+	--dark opening
+	love.graphics.setColor(0.06, 0.05, 0.08, 1)
+	love.graphics.rectangle("fill", x + 8, y + r + 8, w - 16, h - r - 8)
+	love.graphics.arc("fill", x + w/2, y + r + 8, r, math.pi, math.pi*2)
+
+	--step
+	love.graphics.setColor(platform_top_r, platform_top_g, platform_top_b, 1)
+	love.graphics.rectangle("fill", x - 4, y + h - 6, w + 8, 6)
+
+	if mode == "editing" then
+		--where it leads
+		love.graphics.setFont(fonts.default)
+		love.graphics.setColor(1, 1, 1, 1)
+		local text = portal.target == self.back and "(back)" or portal.target:gsub("%.lua$", "")
+		love.graphics.printf(text, x - 40, y + h/2 - 6, w + 80, "center")
+
+	elseif collision:check(player.x,player.y,player.w,player.h, x,y,w,h) then
+		--the player can go in: an arrow above the doorway
+		local bob = math.sin(love.timer.getTime() * 6) * 4
+		local cx, ty = x + w/2, y - 26 + bob
+		love.graphics.setColor(1, 1, 1, 0.9)
+		love.graphics.polygon("fill", cx, ty, cx + 12, ty + 14, cx - 12, ty + 14)
+	end
 end
 
 
