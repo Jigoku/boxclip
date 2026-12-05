@@ -32,29 +32,28 @@ end
 props.textures = textures:load(props.path)
 
 
-function props:add(x,y,dir,flip,type)
+-- angle is the rotation in degrees (0-360, clockwise). Maps saved before
+-- props could rotate freely leave it out, and only give dir, a quarter
+-- turn 0,1,2,3 = up,right,down,left
+function props:add(x,y,dir,flip,type,angle)
 
 	for i,prop in ipairs(props.list) do
 		--maybe better way to do this?
 		--loop over entity.list, find matching name
 		-- then only insert when a match is found
 		if prop == type then
-			local w,h
-			if dir == 0 or dir == 2 then
-				w = self.textures[i]:getWidth()
-				h = self.textures[i]:getHeight()
+			if angle == nil then
+				angle = (dir or 0) * 90
+				-- quarter turns were drawn mirrored on the other axis
+				-- when flipped, which is the same as half a turn more
+				if flip and (dir == 1 or dir == 3) then
+					angle = angle + 180
 				end
-			if dir == 3 or dir == 1 then
-				w = self.textures[i]:getHeight()
-				h = self.textures[i]:getWidth()
 			end
 
-			table.insert(world.entities.prop, {
+			local p = {
 				x = x or 0,
 				y = y or 0,
-				w = w,
-				h = h,
-				dir = dir,
 				flip = flip,
 				slot = i,
 				group = "prop",
@@ -62,10 +61,39 @@ function props:add(x,y,dir,flip,type)
 
 				editor_canrotate = true,
 				editor_canflip = true
-			})
+			}
+			props:setangle(p, angle, false)
+			table.insert(world.entities.prop, p)
 			return
 		end
 	end
+end
+
+
+-- set the rotation of a prop, in degrees. w and h become the box around
+-- the rotated texture. With keepcentre the prop turns about the middle
+-- of its box, otherwise x,y stay the top left corner
+function props:setangle(prop, angle, keepcentre)
+	-- whole degrees, 0-359
+	angle = math.floor(angle + 0.5) % 360
+
+	local texture = self.textures[prop.slot]
+	local tw, th = texture:getWidth(), texture:getHeight()
+	local r = math.rad(angle)
+	local c, s = math.abs(math.cos(r)), math.abs(math.sin(r))
+	local w = math.floor(tw * c + th * s + 0.5)
+	local h = math.floor(tw * s + th * c + 0.5)
+
+	if keepcentre and prop.w and prop.h then
+		prop.x = prop.x + (prop.w - w) / 2
+		prop.y = prop.y + (prop.h - h) / 2
+	end
+
+	prop.angle = angle
+	prop.w = w
+	prop.h = h
+	-- nearest quarter turn, for maps and code that only know dir
+	prop.dir = math.floor(angle / 90 + 0.5) % 4
 end
 
 
@@ -98,15 +126,17 @@ function props:draw()
 
 			local texture = props.textures[prop.slot]
 
-			if prop.dir == 1 then
-				love.graphics.draw(texture, prop.x, prop.y, math.rad(90),1,(prop.flip and -1 or 1),0,(prop.flip and 0 or prop.w))
-			elseif prop.dir == 2 then
-				love.graphics.draw(texture, prop.x, prop.y, 0,(prop.flip and 1 or -1),-1,(prop.flip and 0 or prop.w),prop.h)
-			elseif prop.dir == 3 then
-				love.graphics.draw(texture, prop.x, prop.y, math.rad(-90),1,(prop.flip and -1 or 1),prop.h,(prop.flip and prop.w or 0))
-			else
-				love.graphics.draw(texture, prop.x, prop.y, 0,(prop.flip and -1 or 1),1,(prop.flip and prop.w or 0),0,0)
-			end
+			-- turn about the middle of the box, so the texture fills it
+			love.graphics.draw(
+				texture,
+				prop.x + prop.w / 2,
+				prop.y + prop.h / 2,
+				math.rad(prop.angle),
+				(prop.flip and -1 or 1),
+				1,
+				texture:getWidth() / 2,
+				texture:getHeight() / 2
+			)
 
 			if editing or debug then
 				props:drawdebug(prop, i)
