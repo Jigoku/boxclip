@@ -63,7 +63,7 @@ T.job("open and back", {
 	frames = 30,
 	setup = function()
 		start()
-		press("down"); press("down")
+		press("down"); press("down"); press("down")
 		press("return")
 		T.check(title.activemenu == title.optionsmenu, "enter on Game Options did not open options")
 		T.check(selected() == "Keyboard/Input", "options opens on %s", tostring(selected()))
@@ -109,10 +109,10 @@ T.job("pointer hover and click", {
 		local panel_w = math.min(560, math.max(360, w * 0.46))
 		local panel_h = math.min(h - 96, math.max(420, h * 0.72))
 		local x = math.floor((w - panel_w) / 2) + panel_w / 2
-		local y = math.floor((h - panel_h) / 2) + 118 + 2 * 60 + 26 -- row 3
+		local y = math.floor((h - panel_h) / 2) + 118 + 3 * 60 + 26 -- row 4
 		title:mousemoved(x, y)
 		if job.frame == 10 then
-			T.check(selected() == "Game Options", "hover did not select row 3: %s", tostring(selected()))
+			T.check(selected() == "Game Options", "hover did not select row 4: %s", tostring(selected()))
 			title:mousepressed(x, y, 1)
 			T.check(title.activemenu == title.optionsmenu, "click on Game Options did not open options")
 		end
@@ -184,9 +184,9 @@ T.job("pointer rests, keys win", {
 			T.check(not title.pointer.active, "a key did not deactivate the pointer")
 		elseif job.frame == 20 then
 			T.check(selected() == "Edit Map", "resting pointer took the selection back: %s", tostring(selected()))
-			title:mousemoved(rowpos(3))
+			title:mousemoved(rowpos(4))
 		elseif job.frame == 25 then
-			T.check(selected() == "Game Options", "moved pointer did not select row 3: %s", tostring(selected()))
+			T.check(selected() == "Game Options", "moved pointer did not select row 4: %s", tostring(selected()))
 		end
 	end,
 })
@@ -260,5 +260,29 @@ T.job("saved maps tagged", {
 			T.check(tags["tutorial.lua"] == false, "mode %d: built-in map tag %s", mode, tostring(tags["tutorial.lua"]))
 		end
 		love.filesystem.remove("maps/zz_saved.lua")
+	end,
+})
+
+
+-- "New Map" opens the editor on a new, unsaved map
+T.job("new map", {
+	seconds = 3,
+	setup = function()
+		start()
+		for _, item in ipairs(title.activemenu) do
+			if item[1] == "New Map" then item.select() end
+		end
+		T.check(transitions.active, "New Map did not start the fade to the editor")
+	end,
+	each = function(job)
+		if mode == "editing" then
+			T.check(world.map == mapio.newmap, "editing %s, want a new map", world.map)
+			T.check(#world.entities.platform == 1, "%d platforms on the new map", #world.entities.platform)
+			job.seconds = nil
+			job.frames = job.frame
+		end
+	end,
+	finish = function()
+		T.check(mode == "editing", "still in %s after New Map", mode)
 	end,
 })

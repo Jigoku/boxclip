@@ -55,6 +55,11 @@ title.mainmenu = {
 	subtitle = "Alpha preview",
 	{ "Play Map", hint = "Start a level", select=function() title:open(title:listmaps(0)) end },
 	{ "Edit Map", hint = "Open the map editor", select=function() title:open(title:listmaps(1)) end },
+	{ "New Map", hint = "Start a map in the editor", select=function()
+		world.map = mapio.newmap
+		transitions:fadeoutmode("editing")
+		sound:play(sound.effects["start"])
+	end },
 	{ "Game Options", hint = "Input, sound and graphics", select=function() title:open(title.optionsmenu) end },
 	{ "Quit", hint = "Leave Boxclip", select=function() love.event.quit() end }
 }

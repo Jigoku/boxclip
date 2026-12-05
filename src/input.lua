@@ -71,6 +71,10 @@ function love.keypressed(key)
 	if console.active then
 		console:keypressed(key)
 		return
+	elseif mode == "editing" and editor.prompt then
+		--the save prompt takes every key while it is open
+		editor:promptkey(key)
+		return
 	else
 		if key == binds.console then
 			console:toggle()

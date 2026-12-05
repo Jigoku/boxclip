@@ -198,7 +198,7 @@ editor.help = {
 	},
 	{
 		editor.binds.savemap,
-		"save the map"
+		"save the map (asks for its name)"
 	},
 	{
 		editor.binds.guidetoggle,
@@ -310,6 +310,8 @@ function editor:update(dt)
 	else
 		world:update(dt)
 	end
+
+	self:updatesave(dt)
 
 	--update active entity selection
 	self:selection()
@@ -451,7 +453,7 @@ function editor:keypressed(key)
 		if key == self.binds.respawn then self:sendtospawn() end
 		if key == self.binds.showinfo then self.showinfo = not self.showinfo end
 		if key == self.binds.showid then self.showid = not self.showid end
-		if key == self.binds.savemap then mapio:savemap(world.map) end
+		if key == self.binds.savemap then self:opensave() end
 
 		if key == self.binds.musicprev then
 			if world.mapmusic == 0 then
@@ -504,7 +506,7 @@ end
 
 
 function editor:checkkeys(dt)
-	if console.active then return end
+	if console.active or self.prompt then return end
 
 	local multiplier = 1
 	if love.keyboard.isDown(self.binds.cameraboost) then
@@ -567,6 +569,7 @@ end
 
 
 function editor:wheelmoved(dx, dy)
+	if self.prompt then return end
     if love.keyboard.isDown(self.binds.camera) then
 		--camera zoom
 		self:zoom(dy)
@@ -632,7 +635,7 @@ function editor:mouseworld(x, y)
 end
 
 function editor:mousepressed(x,y,button)
-	if not editing then return end
+	if not editing or self.prompt then return end
 
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.pressed.x = self:snap(world_x)
@@ -645,7 +648,7 @@ end
 
 function editor:mousereleased(x,y,button)
 	--check if we have selected a draggable entity, then place if necessary
-	if not editing then return end
+	if not editing or self.prompt then return end
 
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.released.x = self:snap(world_x)
@@ -977,7 +980,7 @@ function editor:draw()
 
 	if self.showhelpmenu then self:drawhelpmenu() end
 
-
+	self:drawsaveprompt()
 end
 
 
@@ -1415,3 +1418,6 @@ function editor:mousemoved(x,y,dx,dy)
 	end
 
 end
+
+
+require "editor/saveprompt"

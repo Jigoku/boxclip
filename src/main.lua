@@ -207,6 +207,10 @@ end
 
 
 function love.textinput(t)
-	console:textinput(t)
+	if mode == "editing" and editor.prompt then
+		editor:prompttext(t)
+	else
+		console:textinput(t)
+	end
 end
 

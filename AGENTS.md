@@ -34,6 +34,7 @@ Preserve this structure unless asked for a broader refactor.
 - `src/mapio.lua` saves maps as Lua statements that call entity `add` methods.
 - If you change entity properties, constructors or `add` signatures, update `src/mapio.lua` and the affected maps in `src/maps/`. Existing maps must still load.
 - Maps are executable Lua. Treat only the built-in ones as trusted.
+- A map started from *New Map* is named `mapio.newmap` and built from `mapio.blank`, not a file; F3 asks for a name (`src/editor/saveprompt.lua`).
 - The editor saves to the LÖVE save directory (`~/.local/share/love/boxclip/maps/` on Linux). A saved map there can shadow the built-in map of the same name.
 - `copy_maps.sh` overwrites built-in maps with saved ones. Run it only when asked.
 

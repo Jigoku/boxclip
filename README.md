@@ -44,7 +44,7 @@ Only want to play? Get a [release build](https://github.com/Jigoku/boxclip/relea
 | Fullscreen | `F5` | |
 | Screenshot | `F12` | |
 
-**Editor:** choose *Edit Map* on the title screen. Press `H` for the full list of editor keys, and `F1` to switch between editing and playing.
+**Editor:** choose *Edit Map* on the title screen, or *New Map* to start from an empty one. Press `H` for the full list of editor keys, `F1` to switch between editing and playing, and `F3` to save the map under a name you choose.
 
 See the [Wiki](https://github.com/Jigoku/boxclip/wiki) for more help with the game and editor.
 

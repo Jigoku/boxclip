@@ -37,6 +37,7 @@ local function scene(name, opts)
 	T.job("screen " .. name, {
 		frames = frames,
 		setup = opts.setup,
+		finish = opts.finish,
 		each = function(job)
 			if opts.each then opts.each(job) end
 			if job.frame == frames then
@@ -257,6 +258,18 @@ scene("editor_place", {
 		editor.mouse.rawx, editor.mouse.rawy = x, y
 	end,
 	crop = { 312, 0, 400, 300 },
+})
+
+-- the save prompt on a new map, over a name that is taken
+scene("editor_save", {
+	setup = function()
+		titlescreen()
+		T.loadmap(mapio.newmap, "editing")
+		editor.paused = true
+		editor:opensave()
+		editor.prompt.name = "tutorial"
+	end,
+	finish = function() editor:closesave() end,
 })
 
 scene("editor_help", {

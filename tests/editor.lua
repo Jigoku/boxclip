@@ -601,3 +601,80 @@ T.job("placement outline", {
 		point(-90000, -90000)
 	end,
 })
+
+
+-- "New Map" makes a spawn on one platform, without reading a file
+T.job("new map", {
+	frames = 30,
+	setup = function()
+		T.check(T.loadmap(mapio.newmap, "editing"), "new map did not load in the editor")
+		T.check(#world.entities.platform == 1, "%d platforms, want 1", #world.entities.platform)
+		local spawn = world.entities.portal[1]
+		T.check(spawn and spawn.type == "spawn", "no spawn")
+		local p = world.entities.platform[1]
+		T.check(spawn and spawn.y + spawn.h == p.y, "spawn is not on the platform")
+		T.check(not mapio:savemap(mapio.newmap), "saved a new map without a name")
+		T.check(not love.filesystem.getInfo("maps/" .. mapio.newmap), "a file was written for the unnamed map")
+	end,
+})
+
+
+-- F3 asks for a name, filled in; keys and typing go to the prompt only
+T.job("save prompt", {
+	frames = 30,
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		love.keypressed(editor.binds.savemap)
+		T.check(editor.prompt, "F3 did not open the save prompt")
+		if not editor.prompt then return end
+		T.check(editor.prompt.name == "map1", "suggested %q, want map1", editor.prompt.name)
+		T.check(input.override ~= nil, "the player's actions are not held off")
+
+		-- typing: only plain file name characters, backspace
+		love.textinput("_a b/c.d")
+		T.check(editor.prompt.name == "map1_abcd", "typed name %q", editor.prompt.name)
+		love.keypressed("backspace")
+		T.check(editor.prompt.name == "map1_abc", "after backspace %q", editor.prompt.name)
+
+		-- editor keys and clicks don't reach the editor
+		local count = #world.entities.platform
+		love.keypressed(editor.binds.delete)
+		editor:mousepressed(400, 300, 1)
+		editor:mousereleased(400, 300, 1)
+		editor.entsel = 1
+		T.check(#world.entities.platform == count, "editor input went through the prompt")
+
+		-- Esc cancels, and stays in the editor
+		love.keypressed("escape")
+		T.check(not editor.prompt and mode == "editing", "Esc: prompt %s, mode %s", tostring(editor.prompt), mode)
+		T.check(input.override == nil, "input override left on after cancelling")
+		T.check(world.map == mapio.newmap, "cancelling renamed the map: %s", world.map)
+
+		-- Enter saves under the typed name, and goes on with that file
+		love.keypressed(editor.binds.savemap)
+		editor.prompt.name = ""
+		love.textinput("test_saved")
+		love.keypressed("return")
+		T.check(not editor.prompt, "Enter did not close the prompt")
+		T.check(world.map == "test_saved.lua", "map is now %s", world.map)
+		T.check(mapio:issaved("test_saved.lua"), "test_saved.lua was not saved")
+		T.check(editor.saved, "no saved toast")
+
+		-- F3 again: the current name, no warning for saving over itself
+		love.keypressed(editor.binds.savemap)
+		T.check(editor.prompt.name == "test_saved", "second save suggested %q", editor.prompt.name)
+		T.check(editor:promptwarning() == nil, "warning when saving over itself: %s", tostring(editor:promptwarning()))
+		editor.prompt.name = "tutorial"
+		T.check(editor:promptwarning(), "no warning for a built-in map's name")
+		love.filesystem.write("maps/test_other.lua", love.filesystem.read("maps/test_saved.lua"))
+		editor.prompt.name = "test_other"
+		T.check(editor:promptwarning(), "no warning for another saved map's name")
+		-- an empty name is not saved
+		editor.prompt.name = ""
+		love.keypressed("return")
+		T.check(editor.prompt, "Enter with no name closed the prompt")
+		love.keypressed("escape")
+		love.filesystem.remove("maps/test_other.lua")
+		love.filesystem.remove("maps/test_saved.lua")
+	end,
+})

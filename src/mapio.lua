@@ -52,6 +52,10 @@ end
 
 
 function mapio:savemap(map)
+	if map == self.newmap then
+		console:warn("map", "a new map needs a name to be saved (F3 in the editor)")
+		return false
+	end
 
 	local filename = "maps/"..map
 	local fh = love.filesystem.newFile(filename)
@@ -120,12 +124,37 @@ function mapio:savemap(map)
 
 	if fh:close() then
 		console:info("map", "saved %s/%s", self.path, filename)
+		return true
 	end
+	return false
 end
 
 
+-- the name of a map started from "New Map" and not saved yet; it is made
+-- from mapio.blank rather than read from a file
+mapio.newmap = "(new map)"
+
+-- a spawn on one platform
+mapio.blank = [[
+world.gravity = 2000
+world.mapmusic = 0
+world.mapambient = 0
+world.maptitle = "unnamed map"
+world.nextmap = "title"
+world.deadzone = 2000
+world:settheme("sunny")
+platforms:add(-300,0,600,80,true,false,false,0,0,false,0,1,2)
+portals:add(-player.w/2,-player.h,"spawn")
+]]
+
+
 function mapio:loadmap(mapname)
-	local loaded, chunk, err = pcall(love.filesystem.load, "maps/".. mapname)
+	local loaded, chunk, err
+	if mapname == self.newmap then
+		loaded, chunk, err = true, loadstring(self.blank, "=" .. mapname)
+	else
+		loaded, chunk, err = pcall(love.filesystem.load, "maps/".. mapname)
+	end
 	if not loaded then chunk, err = nil, chunk end
 
 	if chunk then
