@@ -60,7 +60,7 @@ end
 local function titlescreen()
 	if console.active then console:toggle() end
 	fps = nil
-	if editor then editor.showhelpmenu = false end
+	if editor then editor.showhelpmenu, editor.paused = false, false end
 	title.splash = false
 	title.pulse = 0
 	title:init()
@@ -244,5 +244,19 @@ scene("gameover", {
 		player.score = 1250
 		gameover:init()
 		transitions.active, transitions.state_fadein, transitions.fade = false, false, 0
+	end,
+})
+
+
+-- the editor's minimap alone (no fps box, whose numbers change every run;
+-- the world paused, as moving enemies differ slightly between runs), for
+-- comparing old and new minimap drawing pixel for pixel
+scene("editor_minimap", {
+	crop = {640, 480, 384, 288},
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "editing")
+		editor.showmmap = true
+		editor.paused = true -- entities hold still
 	end,
 })
