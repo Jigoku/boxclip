@@ -98,7 +98,7 @@ function love.keypressed(key)
 	elseif mode == "gameover" then gameover:keypressed(key)
 	elseif mode == "game" then
 		if key == binds.pause then
-			if paused then love.audio.play(sound.music[world.mapmusic]) else love.audio.pause(sound.music[world.mapmusic]) end
+			if paused then sound:resumemap() else sound:pausemap() end
 			paused = not paused
 			sound:play(sound.effects["beep"])
 		end

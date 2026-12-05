@@ -142,6 +142,20 @@ function sound:playambient(id)
 end
 
 
+-- pause or resume the map's music and ambient sound, those playing (a
+-- map without them has none)
+function sound:pausemap()
+	if self.bgm then self.bgm:pause() end
+	if self.ambient then self.ambient:pause() end
+end
+
+
+function sound:resumemap()
+	if self.bgm then self.bgm:play() end
+	if self.ambient then self.ambient:play() end
+end
+
+
 function sound:play(fx)
 	-- sound restarts each time this is called
 	fx:stop()
