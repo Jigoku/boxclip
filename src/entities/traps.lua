@@ -21,8 +21,9 @@ traps.textures = {
 	["brick"] = love.graphics.newImage("data/images/traps/brick.png"),
 }
 
--- the log's variations, the same size as log.png (some cracked); each
--- log picks one from where it is placed
+-- the log's variations, the same size as log.png (some cracked). The
+-- editor picks one at random for each log it places or pastes, and maps
+-- save it
 traps.logs = {
 	traps.textures["log"],
 	love.graphics.newImage("data/images/traps/log2.png"),
@@ -31,11 +32,18 @@ traps.logs = {
 }
 
 
--- a variation for a log at x, y: the same every time the map loads,
--- mixed so a row of logs doesn't repeat in step
+-- a variation for a log at x, y, for maps saved before logs had one:
+-- the same every time the map loads, mixed so a row of logs doesn't
+-- repeat in step
 function traps:logvariant(x, y)
 	local h = math.sin(x * 12.9898 + y * 78.233) * 43758.5453
 	return math.floor((h - math.floor(h)) * #self.logs) + 1
+end
+
+
+-- a random variation, for a newly placed log
+function traps:newvariant()
+	return love.math.random(#self.logs)
 end
 
 table.insert(editor.entities, {"log","trap"})
@@ -44,7 +52,8 @@ table.insert(editor.entities, {"brick","trap"})
 
 
 
-function traps:add(x,y,type)
+-- variant: which of traps.logs a log draws (from its position if left out)
+function traps:add(x,y,type,variant)
 
 	if type == "brick" then
 		table.insert(world.entities.trap, {
@@ -91,7 +100,7 @@ function traps:add(x,y,type)
 		mass = 800,
 		xvel = 0,
 		yvel = 0,
-		variant = type == "log" and self:logvariant(x or 0, y or 0) or nil,
+		variant = type == "log" and (self.logs[variant] and variant or self:logvariant(x or 0, y or 0)) or nil,
 	})
 	collision:newShape(world.entities.trap[#world.entities.trap], "trap")
 

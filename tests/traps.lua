@@ -284,3 +284,70 @@ T.job("debug_platform_f.lua can be finished", {
 		T.check(world.complete, "the goal was not reached")
 	end,
 })
+
+
+-- log variations: the editor picks one for each log it places or pastes
+-- (a pasted log isn't stuck with its original's), and saving keeps them
+local saved
+
+local function chooselog()
+	for i, ent in ipairs(editor.entities) do
+		if ent[1] == "log" then editor.entsel = i return end
+	end
+	T.fail("no log in the entity menu")
+end
+
+local function variations(logs)
+	local seen, n = {}, 0
+	for _, t in ipairs(logs) do
+		if not seen[t.variant] then seen[t.variant], n = true, n + 1 end
+	end
+	return n
+end
+
+T.job("log variations on placing and pasting", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "editing")
+		chooselog()
+		-- placed in one spot: the variation can't come from where it is
+		local placed = {}
+		for _ = 1, 24 do
+			editor:place(300, -300)
+			placed[#placed + 1] = world.entities.trap[#world.entities.trap]
+		end
+		T.check(variations(placed) > 1, "24 logs placed all drew variation %s", tostring(placed[1].variant))
+
+		local pasted = {}
+		editor:clearsel()
+		editor.clipboard, editor.clipboardlist = placed[1], "trap"
+		for i = 1, 24 do
+			editor.mouse.x, editor.mouse.y = 400 + i * 30, -300
+			editor:paste()
+			pasted[#pasted + 1] = world.entities.trap[#world.entities.trap]
+		end
+		T.check(variations(pasted) > 1, "24 pasted logs all drew variation %s", tostring(pasted[1].variant))
+
+		for _, t in ipairs(world.entities.trap) do
+			T.check(traps.logs[t.variant], "a log has no variation (%s)", tostring(t.variant))
+		end
+		saved = {}
+		for i, t in ipairs(world.entities.trap) do saved[i] = t.variant end
+		mapio:savemap("test_logs.lua")
+	end,
+})
+
+T.job("log variations kept on save and reload", {
+	frames = 2,
+	setup = function()
+		T.check(T.loadmap("test_logs.lua", "editing"), "saved map did not load")
+		local logs = world.entities.trap
+		T.check(#logs == #saved, "%d logs after reload, saved %d", #logs, #saved)
+		for i, t in ipairs(logs) do
+			if t.variant ~= saved[i] then
+				T.fail("log %d drew variation %s after reload, saved %s", i, tostring(t.variant), tostring(saved[i]))
+				break
+			end
+		end
+	end,
+})

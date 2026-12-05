@@ -57,7 +57,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `paste`: editor copy and paste of every entity type.
 - `wall`: the player stays idle against walls at any frame rate.
 - `fall`: long falls land on thin platforms, crates and logs at any frame rate, within `physics.maxfall`.
-- `traps`: fallen logs and bridges come back once their spot is out of view; bricks stay broken; falling platforms (`platform_f`, `platform_fb`) sink, carry the player, get caught and float back; `debug_platform_f.lua` can be finished.
+- `traps`: fallen logs and bridges come back once their spot is out of view; bricks stay broken; falling platforms (`platform_f`, `platform_fb`) sink, carry the player, get caught and float back; `debug_platform_f.lua` can be finished; placed and pasted logs pick a variation, kept on save and reload.
 - `holes`: holes cut the platforms under them and move with them, are placed by dragging in the editor, survive save and reload, and leave collisions alone.
 - `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel.

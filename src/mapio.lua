@@ -128,7 +128,7 @@ function mapio:savemap(map)
 		fh:write("materials:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..","..q(e.type)..")\n")
 	end
 	for _, e in ipairs(world.entities.trap) do
-		fh:write("traps:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..")\n")
+		fh:write("traps:add("..math.round(e.x)..","..math.round(e.y)..","..q(e.type)..(e.variant and ","..e.variant or "")..")\n")
 	end
 	for _, e in ipairs(world.entities.tip) do
 		fh:write("tips:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..q(e.text)..")\n")

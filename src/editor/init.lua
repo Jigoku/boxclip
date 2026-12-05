@@ -774,7 +774,7 @@ function editor:place(x, y)
 				checkpoints:add(x,y)
 			elseif
 				ent[2] == "trap" then
-				traps:add(x,y,ent[1])
+				traps:add(x,y,ent[1],ent[1] == "log" and traps:newvariant() or nil)
 			elseif
 				ent[2] == "spring" then
 				springs:add(x,y,self.entdir,ent[1])
@@ -1362,6 +1362,8 @@ function editor:paste()
 	p.shape_h = nil
 	if p.xorigin then p.xorigin = p.x end
 	if p.yorigin then p.yorigin = p.y end
+	-- a pasted log is a new one, so it picks its own variation
+	if p.group == "trap" and p.variant then p.variant = traps:newvariant() end
 
 	local list = world.entities[self.clipboardlist]
 	table.insert(list, p)
