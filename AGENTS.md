@@ -62,6 +62,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel; choosing the gamepad in use (Options > Input) by key or its arrows, kept, and moved on when plugged in or out.
 - `pause`: the pause key pauses and resumes the game, its music and ambient sound, on maps with and without them.
+- `springs`: each kind throws the player the way it faces; a fired spring's pad shoots out, wobbles back and settles at any frame rate; still in the editor; kinds in palette order.
 - `debris`: a broken crate's pieces land on platforms and crates at any frame rate, settle and fade out; a new map has none; crates vary in colour and texture by where they are.
 - `turret`: turrets stay put, sweep idle, track the player in range and shoot them close up at any frame rate; not through platforms, behind them or in the editor; a jump breaks one; their direction is kept on save and reload.
 - `weather`: snow, rain and wisps keep their particles in view and spread out at any frame rate as the camera moves, rain splashes on platforms; none on other themes or in the editor; the weather is set in map settings and kept on save and reload; stars come out in a dark sky (`world:starlight`).
@@ -81,6 +82,7 @@ Write new tests with the `T.job` API described at the top of `tests/common.lua`.
    - `src/game/weather.lua`: `weather`.
    - `src/sound.lua`, pausing in `src/input.lua`: `pause`.
    - The turret (`src/entities/enemies/turret.lua`): `turret`, plus `regression`.
+   - Springs (`src/entities/springs.lua`): `springs`, plus `regression`.
    - Crate breaking and debris (`src/entities/crates.lua`): `debris`.
    - `src/ui/`, `src/console.lua`, other drawing: `screens` with `SCENES=` set to the affected scenes.
 3. Run the game and check for errors.

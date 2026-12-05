@@ -15,7 +15,45 @@
 
 springs = {}
 
+--[[
+	Springs: a pad on a coil, standing on a surface, facing dir (0,1,2,3:
+	up, right, down, left). The player touching one is thrown the way it
+	faces, and the pad shoots out, stretching the coil, then wobbles back.
+	The images are made by tools/gensprings.py: the whole spring at rest
+	(its size and palette thumbnail), and the parts it is drawn from
+--]]
+
 springs.path = "data/images/springs/"
+
+-- the kinds, in palette order: how hard each throws (px/s)
+springs.kinds = {
+	{ name = "spring_s", vel = 1200 },
+	{ name = "spring_m", vel = 1500 },
+	{ name = "spring_l", vel = 1800 },
+}
+
+-- the parts, placed as in the whole image at rest (60x30, standing up):
+-- the pad along the top, the coil from coiltop to coilbottom, the base
+-- along the bottom
+springs.coil = love.graphics.newImage(springs.path .. "parts/coil.png")
+springs.base = love.graphics.newImage(springs.path .. "parts/base.png")
+springs.coiltop, springs.coilbottom = 11, 25
+
+-- the pad's stretch as it fires: out to reach (px per 100 px/s it
+-- throws) in rise seconds, then a wobble back, settled after settle
+springs.reach = 1 / 75
+springs.rise = 0.06
+springs.settle = 0.7
+springs.wobble = 26   -- radians a second
+springs.damping = 6
+
+springs.byname = {}
+for _, kind in ipairs(springs.kinds) do
+	kind.image = love.graphics.newImage(springs.path .. kind.name .. ".png")
+	kind.pad = love.graphics.newImage(springs.path .. "parts/pad_" .. kind.name:sub(-1) .. ".png")
+	springs.byname[kind.name] = kind
+end
+
 entities:register("spring", springs, {
 	draworder = 40, updateorder = 60, saveorder = 90,
 	tab = "Bouncy",
@@ -24,71 +62,71 @@ entities:register("spring", springs, {
 		return "springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ","..mapio.quote(e.type)..")"
 	end,
 })
-springs.list = {}
-for _,spring in ipairs(love.filesystem.getDirectoryItems(springs.path)) do
-	local name = spring:match("^(.+)%..+$")
-	table.insert(springs.list, name)
-	--files without an extension (eg; LICENSE) and folders are not entities
-	if name then
-		entities:palette(name, "spring", { place = function(x, y) springs:add(x, y, editor.entdir, name) end })
-	end
+for _, kind in ipairs(springs.kinds) do
+	entities:palette(kind.name, "spring", {
+		place = function(x, y) springs:add(x, y, editor.entdir, kind.name) end,
+	})
 end
 
-springs.textures = textures:load(springs.path)
 
 function springs:add(x,y,dir,type)
-	for i,spring in ipairs(springs.list) do
-		if spring == type then
-			local vel
-			if type == "spring_s" then
-				vel = 1200
-			elseif type == "spring_m" then
-				vel = 1500
-			elseif type == "spring_l" then
-				vel = 1800
-			end
-
-			local w,h
-
-			if dir == 0 or dir == 2 then
-				w = self.textures[i]:getWidth()
-				h = self.textures[i]:getHeight()
-			end
-			if dir == 3 or dir == 1 then
-				w = self.textures[i]:getHeight()
-				h = self.textures[i]:getWidth()
-			end
-
-			table.insert(world.entities.spring, {
-				--dimensions
-				x = x or 0,
-				y = y or 0,
-				w = w,
-				h = h,
-
-				--properties
-				group = "spring",
-				slot = i,
-				type = type,
-				vel = vel,
-				dir = dir,
-
-				editor_canrotate = true,
-			})
-			return
-		end
+	local kind = self.byname[type]
+	if not kind then
+		console:warn("spring", "unknown type %q", tostring(type))
+		return
 	end
+	dir = dir or 0
 
+	-- on its side (dir 1 or 3), its width and height swap
+	local w, h = kind.image:getWidth(), kind.image:getHeight()
+	if dir == 1 or dir == 3 then w, h = h, w end
+
+	table.insert(world.entities.spring, {
+		--dimensions
+		x = x or 0,
+		y = y or 0,
+		w = w,
+		h = h,
+
+		--properties
+		group = "spring",
+		type = type,
+		vel = kind.vel,
+		dir = dir,
+		-- seconds since it fired, while it moves; nil at rest
+		fired = nil,
+
+		editor_canrotate = true,
+	})
+end
+
+
+-- how far the pad is out from rest, in px (less than 0 pushed in)
+function springs:stretch(spring)
+	local t = spring.fired
+	if not t then return 0 end
+	local reach = spring.vel * self.reach
+	if t < self.rise then
+		return reach * t / self.rise
+	end
+	t = t - self.rise
+	return reach * math.exp(-t * self.damping) * math.cos(t * self.wobble)
 end
 
 
 function springs:update(dt)
 	if editing then return end
 	for _, spring in ipairs(world.entities.spring) do
+		if spring.fired then
+			spring.fired = spring.fired + dt
+			if spring.fired >= self.settle then spring.fired = nil end
+		end
+
 		if world:inview(spring) then
 			if collision:check(player.x,player.y,player.w,player.h,
 				spring.x, spring.y,spring.w,spring.h) then
 				player.jumping = true
+				spring.fired = 0
 				joystick:vibrate(1,1,0.25)
 				sound:play(sound.effects["spring"])
 				if spring.dir == 0 then
@@ -120,27 +158,41 @@ function springs:draw()
 	for i, spring in ipairs(world.entities.spring) do
 		if world:inview(spring) then
 			count = count +1
-			love.graphics.setColor(1,1,1,1)
-
-			local texture = self.textures[spring.slot]
-			if spring.dir == 1 then
-				love.graphics.draw(texture, spring.x, spring.y, math.rad(90),1,(spring.flip and -1 or 1),0,(spring.flip and 0 or spring.w))
-			elseif spring.dir == 2 then
-				love.graphics.draw(texture, spring.x, spring.y, 0,(spring.flip and 1 or -1),-1,(spring.flip and 0 or spring.w),spring.h)
-			elseif spring.dir == 3 then
-				love.graphics.draw(texture, spring.x, spring.y, math.rad(-90),1,(spring.flip and -1 or 1),spring.h,(spring.flip and spring.w or 0))
-			else
-				love.graphics.draw(texture, spring.x, spring.y, 0,(spring.flip and -1 or 1),1,(spring.flip and spring.w or 0),0,0)
-			end
+			self:drawspring(spring)
 
 			if editing or debug then
 				springs:drawdebug(spring, i)
 			end
-
 		end
 	end
 
 	world.springs = count
+end
+
+
+-- one spring from its parts, turned the way it faces, its pad out by its
+-- stretch and the coil stretched to meet it
+function springs:drawspring(spring)
+	local kind = self.byname[spring.type]
+	local W, H = kind.image:getWidth(), kind.image:getHeight()
+	local out = self:stretch(spring)
+
+	love.graphics.push()
+	-- the frame of the image standing up, centred on the spring
+	love.graphics.translate(spring.x + spring.w / 2, spring.y + spring.h / 2)
+	love.graphics.rotate(spring.dir * math.pi / 2)
+	if spring.flip then love.graphics.scale(-1, 1) end
+	love.graphics.translate(-W / 2, -H / 2)
+	love.graphics.setColor(1,1,1,1)
+
+	local base, coil = self.base, self.coil
+	local rest = self.coilbottom - self.coiltop
+	local length = math.max(rest * 0.4, rest + out)
+	love.graphics.draw(coil, (W - coil:getWidth()) / 2, self.coilbottom - length, 0, 1, length / rest)
+	love.graphics.draw(base, (W - base:getWidth()) / 2, H - base:getHeight())
+	love.graphics.draw(kind.pad, 0, -out)
+
+	love.graphics.pop()
 end
 
 
