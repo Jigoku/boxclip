@@ -16,8 +16,9 @@
 --[[
 	the editor's save prompt (F3): asks for the map's file name, filled in
 	with the current one (or a free "mapN" for a new map). While it is
-	open it takes every key and typed character (see input.lua), and the
-	player's actions are held off through input.override.
+	open it takes every key and typed character (see input.lua), the
+	player's actions are held off through input.override, and the pointer
+	does not hover or select in the world under it.
 --]]
 
 editor.prompt = nil       -- { name = "..." } while the prompt is open
@@ -35,12 +36,15 @@ function editor:opensave()
 	if file == mapio.newmap then file = self:freename() end
 	self.prompt = { name = file:gsub("%.lua$", "") }
 	input.override = {}
+	-- text input is off unless the console is open (see console.lua)
+	love.keyboard.setTextInput(true)
 end
 
 
 function editor:closesave()
 	self.prompt = nil
 	input.override = nil
+	love.keyboard.setTextInput(console.active)
 end
 
 

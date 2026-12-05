@@ -313,8 +313,8 @@ function editor:update(dt)
 
 	self:updatesave(dt)
 
-	--update active entity selection
-	self:selection()
+	--update active entity selection (not under the save prompt)
+	if not self.prompt then self:selection() end
 
 	--adjust mmap scale
 	self.mmapscale = camera.scale/4
@@ -1033,7 +1033,7 @@ function editor:drawselbox()
 			end
 		end
 
-	elseif not self.is_selected and not self.dragging and not self:isdraggable() then
+	elseif not self.is_selected and not self.dragging and not self.prompt and not self:isdraggable() then
 		--outline of what a click would place
 		local x, y, w, h = self:placebox()
 		if x then
@@ -1394,7 +1394,7 @@ function editor:mouse_move_entity()
 end
 
 function editor:mousemoved(x,y,dx,dy)
-	if not editing then return end
+	if not editing or self.prompt then return end
 
 	self.mouse.old_pos.x = self.mouse.x
 	self.mouse.old_pos.y = self.mouse.y

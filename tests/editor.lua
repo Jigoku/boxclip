@@ -629,6 +629,16 @@ T.job("save prompt", {
 		if not editor.prompt then return end
 		T.check(editor.prompt.name == "map1", "suggested %q, want map1", editor.prompt.name)
 		T.check(input.override ~= nil, "the player's actions are not held off")
+		T.check(love.keyboard.hasTextInput(), "text input is off, so typing does nothing")
+
+		-- the pointer does not hover or select in the world under the prompt
+		editor:clearsel()
+		local p = world.entities.platform[1]
+		local sx, sy = camera:toCameraCoords(p.x + p.w / 2, p.y + p.h / 2)
+		editor:mousemoved(sx, sy, 1, 1)
+		point(p.x + p.w / 2, p.y + p.h / 2)
+		editor:update(1 / 60)
+		T.check(not editor.is_selected, "the platform under the prompt was hovered")
 
 		-- typing: only plain file name characters, backspace
 		love.textinput("_a b/c.d")
@@ -648,6 +658,7 @@ T.job("save prompt", {
 		love.keypressed("escape")
 		T.check(not editor.prompt and mode == "editing", "Esc: prompt %s, mode %s", tostring(editor.prompt), mode)
 		T.check(input.override == nil, "input override left on after cancelling")
+		T.check(not love.keyboard.hasTextInput(), "text input left on after cancelling")
 		T.check(world.map == mapio.newmap, "cancelling renamed the map: %s", world.map)
 
 		-- Enter saves under the typed name, and goes on with that file
