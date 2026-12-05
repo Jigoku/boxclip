@@ -16,7 +16,10 @@
 
 --[[
 	traps: a log or bridge that fell comes back once its spot is out of
-	view, so backtracking never leaves a gap (issue #71); bricks stay broken
+	view, so backtracking never leaves a gap (issue #71); bricks stay broken.
+	falling platforms (issue #77): shake, sink with the player on, are
+	caught by a platform below, float back up, and come back from out of
+	view
 --]]
 
 local function setup(kind)
@@ -94,5 +97,120 @@ T.job("brick stays broken", {
 	end,
 	finish = function(job)
 		T.check(job.away, "the brick never fell away")
+	end,
+})
+
+
+-- a map with only what a job adds; the player starts above x, y
+local function emptymap(x, y)
+	T.loadmap("newmap.lua", "game")
+	for _, group in pairs(world.entities) do
+		for i = #group, 1, -1 do table.remove(group, i) end
+	end
+	world.deadzone = 100000
+	player.x, player.y = x, y - player.h - 40
+	player.newX, player.newY, player.xvel, player.yvel = player.x, player.y, 0, 0
+end
+
+for _, fps in ipairs({ 144, 60, 30 }) do
+	T.job("falling platform at " .. fps .. "fps", {
+		seconds = 12,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			emptymap(100, 0)
+			platforms:add(0, 0, 300, 40, true, false, false, 0, 0, false, 0, 1, 2, true)
+			platforms:add(-300, 300, 700, 40, true, false, false, 0, 0, false, 0, 1, 2)
+			job.f, job.catcher = world.entities.platform[1], world.entities.platform[2]
+			job.offs = 0
+		end,
+		each = function(job)
+			local f, t = job.f, job.t
+			if not job.landed then
+				if player.carried then job.landed = t end
+			elseif not job.sank then
+				if f.sink > 0 then
+					job.sank = t
+					local delay = t - job.landed
+					T.check(delay >= platforms.falldelay - 0.02 and delay <= platforms.falldelay + 2 / fps + 0.02,
+						"sank %.3fs after landing, want %.2fs", delay, platforms.falldelay)
+				else
+					T.check(f.y == 0, "moved before the delay: y=%.1f", f.y)
+				end
+			elseif not job.caught then
+				-- riding it down: the player stays on it every frame
+				if not player.carried then job.offs = job.offs + 1 end
+				T.check(math.abs(player.y + player.h - f.y) < 2,
+					"player %.1fpx from the top while riding", player.y + player.h - f.y)
+				if f.y == job.catcher.y - f.h then
+					job.caught = t
+					T.check(job.offs == 0, "the player came off it on %d frames while it sank", job.offs)
+				end
+				T.check(t - job.sank < 3, "never caught (y=%.1f)", f.y)
+			elseif not job.left then
+				T.check(f.y == job.catcher.y - f.h and f.sink == 0, "did not stay on the catcher: y=%.1f", f.y)
+				if t - job.caught > 0.5 then
+					-- step off onto the catcher, still in view
+					player.x = job.catcher.x + 20
+					player.newX = player.x
+					job.left = t
+					job.lefty = f.y
+				end
+			elseif not job.home then
+				if f.y == f.yorigin then
+					job.home = t
+					local want = job.lefty / platforms.risespeed
+					T.check(t - job.left > want * 0.8, "back in %.2fs, too fast to be floating (want ~%.1fs)", t - job.left, want)
+					job.seconds = nil
+					job.frames = job.frame
+				end
+			end
+		end,
+		finish = function(job)
+			T.check(job.landed, "the player never landed on it")
+			T.check(job.sank, "it never sank")
+			T.check(job.caught, "the catcher never caught it")
+			T.check(job.home, "it did not float back up (y=%.1f)", job.f.y)
+		end,
+	})
+end
+
+-- ridden out of view, it is back at its start once the player is far away
+T.job("falling platform comes back", {
+	seconds = 8,
+	setup = function(job)
+		emptymap(100, 0)
+		platforms:add(0, 0, 300, 40, false, false, false, 0, 0, false, 0, 1, 2, true)
+		job.f = world.entities.platform[1]
+	end,
+	each = function(job)
+		local f = job.f
+		if not job.away and f.y > 1500 then
+			-- jump off far away, with nothing below
+			player.x, player.y = player.x + 6000, player.y - 400
+			player.newX, player.newY, player.yvel = player.x, player.y, 0
+			job.away = job.frame
+		elseif job.away and job.frame == job.away + 10 then
+			T.check(f.y == f.yorigin, "not back at its start: y=%.1f", f.y)
+			job.seconds = nil
+			job.frames = job.frame
+		end
+	end,
+	finish = function(job)
+		T.check(job.away, "never sank out of view (y=%.1f)", job.f.y)
+	end,
+})
+
+-- only the player sets it off
+T.job("falling platform ignores others", {
+	seconds = 2,
+	setup = function(job)
+		emptymap(-3000, 0)
+		platforms:add(0, 0, 300, 40, true, false, false, 0, 0, false, 0, 1, 2, true)
+		job.f = world.entities.platform[1]
+		crates:add(100, -200, "gem")
+		coins:add(200, -100)
+	end,
+	finish = function(job)
+		T.check(job.f.y == 0 and job.f.shaking == 0, "set off without the player: y=%.1f", job.f.y)
 	end,
 })

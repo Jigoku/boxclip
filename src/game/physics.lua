@@ -352,6 +352,7 @@ function physics:platforms(object, dt)
 			if collision:top(object,platform) then
 				object.carried = true
 				platform.carrying = true
+				if platform.fall and object.group == "players" then platform.ridden = true end
 
 				if platform.clip then
 					object.candrop = false

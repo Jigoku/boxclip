@@ -33,6 +33,16 @@ table.insert(editor.entities, {"platform_b", "platform"})
 table.insert(editor.entities, {"platform_x", "platform"})
 table.insert(editor.entities, {"platform_y", "platform"})
 table.insert(editor.entities, {"platform_s", "platform"})
+-- falling platforms (fall = true): once the player stands on one it shakes
+-- for falldelay seconds, then sinks, speeding up to fallspeed, until the
+-- player leaves or a platform below catches it; then it floats back up to
+-- where it started at risespeed
+platforms.falldelay = 0.5
+platforms.fallspeed = 250  -- px/s
+platforms.fallaccel = 500  -- px/s per second
+platforms.risespeed = 75   -- px/s
+platforms.wobble = 1.5     -- px, side to side while shaking
+
 table.insert(editor.entities, {"platform_f", "platform"})
 table.insert(editor.entities, {"platform_fb", "platform"})
 
@@ -61,6 +71,9 @@ function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleor
 
 		--falling platforms: sink while the player stands on them
 		fall = fall or false,
+		ridden = false,  -- the player stood on it in the last update
+		shaking = 0,     -- seconds the player has been on it, up to falldelay
+		sink = 0,        -- px/s it is sinking at
 
 		--swing platforms
 		swing = swing or false,
@@ -106,9 +119,58 @@ function platforms:update(dt)
 		if platform.movex then physics:movex(platform, dt) end
 		if platform.movey then physics:movey(platform, dt) end
 		if platform.swing then physics:swing(platform, dt) end
+		if platform.fall then self:fall(platform, dt) end
 
 		physics:update(platform)
 	end
+end
+
+
+-- a falling platform's movement this update (see platforms.falldelay)
+function platforms:fall(platform, dt)
+	local ridden = platform.ridden
+	platform.ridden = false
+	if mode ~= "game" then return end
+
+	local y = platform.y
+	if ridden then
+		if platform.shaking < self.falldelay then
+			if platform.shaking == 0 then sound:play(sound.effects["creek"]) end
+			platform.shaking = platform.shaking + dt
+		else
+			platform.sink = math.min(self.fallspeed, platform.sink + self.fallaccel * dt)
+			y = y + platform.sink * dt
+
+			-- caught by a platform below: rest on its top
+			for _, other in ipairs(world.entities.platform) do
+				if other ~= platform
+				and platform.x < other.x + other.w and other.x < platform.x + platform.w
+				and platform.y + platform.h <= other.y + 1 and y + platform.h > other.y then
+					y = other.y - platform.h
+					platform.sink = 0
+				end
+			end
+		end
+	else
+		platform.shaking = 0
+		platform.sink = 0
+		if y > platform.yorigin then
+			-- out of view, with its start out of view too: back at once,
+			-- so it never pops in on screen; otherwise float back up
+			platform.origin = platform.origin or { x = platform.xorigin, w = platform.w, h = platform.h }
+			platform.origin.y = platform.yorigin
+			if not world:inview(platform) and not world:inview(platform.origin) then
+				y = platform.yorigin
+			else
+				y = math.max(platform.yorigin, y - self.risespeed * dt)
+			end
+		end
+	end
+	-- the player standing on it moves with it, before their own update
+	if ridden and y ~= platform.y and not player.jumping then
+		player.y = player.y + (y - platform.y)
+	end
+	platform.newY = y
 end
 
 
@@ -132,7 +194,7 @@ function platforms:draw()
 
 			--apply world pallete/theme colors to platform mesh on the fly
 			for i,v in ipairs(platform.verts) do
-				if platform.movex or platform.movey then
+				if platform.movex or platform.movey or platform.fall then
 					v[5] =	platform_move_r
 					v[6] =	platform_move_g
 					v[7] =	platform_move_b
@@ -155,6 +217,14 @@ function platforms:draw()
 
 			love.graphics.setColor(1,1,1,1)
 
+			-- a falling platform shakes before it sinks
+			local wobble = platform.fall and platform.shaking > 0 and platform.sink == 0
+				and platform.shaking < self.falldelay
+			if wobble then
+				love.graphics.push()
+				love.graphics.translate(love.math.random(-self.wobble, self.wobble), 0)
+			end
+
 			-- platform rounded corners
 			local function stencil()
 				love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h, self.radius, self.radius)
@@ -176,6 +246,8 @@ function platforms:draw()
 				self:drawsurface(platform)
 				love.graphics.setStencilTest()
 			end
+
+			if wobble then love.graphics.pop() end
 
 			if editing or debug then platforms:drawdebug(platform, i) end
 
