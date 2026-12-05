@@ -55,6 +55,7 @@ editor.drawsel = false			--draw selection area
 editor.gridscale = 1			--grid mode; 0 disables the overlay
 editor.gridscalemax = 5
 editor.gridunit = 10			--world units between snap points
+editor.gridfadepx = { 3, 8 }	--grid lines this close on screen: hidden, fully shown
 editor.floatspeed = 1000		--editing floatspeed
 editor.floatspeedboost = 2.0    --floatspeed multiplier
 editor.maxcamerascale = 6		--maximum zoom
@@ -566,6 +567,16 @@ function editor:snapsize()
 	return self.gridscale * self.gridunit
 end
 
+-- how visible the grid is, 0 - 1: it fades out as zooming out brings its
+-- lines closer than gridfadepx[2] pixels apart, and is gone (not drawn)
+-- at gridfadepx[1]
+function editor:gridfade()
+	local apart = self:snapsize() * camera.scale
+	local low, high = self.gridfadepx[1], self.gridfadepx[2]
+	return math.max(0, math.min(1, (apart - low) / (high - low)))
+end
+
+
 function editor:snap(value)
 	local size = self:snapsize()
 	if size <= 0 then return value end
@@ -752,9 +763,10 @@ function editor:drawgrid()
 	local top = camera.y - love.graphics.getHeight() / (2 * camera.scale)
 	local bottom = camera.y + love.graphics.getHeight() / (2 * camera.scale)
 	local size = self:snapsize()
+	local fade = self:gridfade()
 
-	if size > 0 then
-		love.graphics.setColor(1, 1, 1, 0.09)
+	if size > 0 and fade > 0 then
+		love.graphics.setColor(1, 1, 1, 0.09 * fade)
 		local first_x = math.floor(left / size) * size
 		for x = first_x, right, size do
 			love.graphics.line(x, top, x, bottom)

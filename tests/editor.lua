@@ -422,3 +422,38 @@ T.job("nudge", {
 		editor.gridscale = 1
 	end,
 })
+
+
+-- zoomed out, the grid fades as its lines close up on screen, and is not
+-- drawn at all once they are gridfadepx[1] apart; normal zoom is unchanged
+T.job("grid fade", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local scale = camera.scale
+		local low, high = editor.gridfadepx[1], editor.gridfadepx[2]
+		editor.gridscale = 1
+		local size = editor:snapsize()
+
+		local function at(zoom)
+			camera.scale = zoom
+			return editor:gridfade()
+		end
+		T.check(at(1) == 1, "zoom 1: grid fade %s, want fully shown", at(1))
+		T.check(at(high / size) == 1, "lines %dpx apart: fade %s, want 1", high, at(high / size))
+		local mid = at((low + high) / 2 / size)
+		T.check(mid > 0 and mid < 1, "lines %.1fpx apart: fade %s, want between 0 and 1", (low + high) / 2, mid)
+		T.check(at(low / size) == 0, "lines %dpx apart: fade %s, want 0", low, at(low / size))
+		T.check(at(0.5) < at(1) and at(0.4) < at(0.5), "fade does not fall as the camera zooms out")
+
+		-- fully faded: only the pointer's crosshair (2 lines) is drawn
+		camera.scale = editor.mincamerascale
+		local lines, line = 0, love.graphics.line
+		love.graphics.line = function() lines = lines + 1 end
+		editor:drawgrid()
+		love.graphics.line = line
+		T.check(lines == 2, "zoom %s: %d lines drawn, want only the 2 crosshair lines", camera.scale, lines)
+
+		camera.scale = scale
+	end,
+})
