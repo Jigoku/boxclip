@@ -75,7 +75,10 @@ title.optionsmenu = {
 title.inputmenu = {
 	label = "Input",
 	subtitle = "Controllers",
-	{ "Joystick: " .. joystick:getName(), hint = "First connected device", disabled = true, select=function() return end },
+	-- the pad in use; Enter or right steps to the next connected, left back
+	{ "Joystick", choice = { get = function() return joystick:getName() end },
+		select = function() joystick:cycle(1) title:joystickchanged() end,
+		step = function(steps) joystick:cycle(steps) title:joystickchanged() return true end },
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
 }
 
@@ -99,6 +102,19 @@ title.soundmenu = {
 	{ "Output: system default", hint = "Choosing a device needs LOVE 12", disabled = true },
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
 }
+
+-- show the pad in use on the input menu, after it changes
+function title:joystickchanged()
+	local item = self.inputmenu[1]
+	local n = #joystick.pads
+	if n == 0 then
+		item.hint, item.disabled = "None connected", true
+	else
+		item.hint = n == 1 and "1 connected" or n .. " connected"
+		item.disabled = false
+	end
+end
+title:joystickchanged()
 
 title.activemenu = title.mainmenu -- set the default menu to show
 title.menu:setitems(title.activemenu)
@@ -174,7 +190,13 @@ end
 
 -- change the selected slider row by a number of steps
 function title:adjust(steps)
-	if ui.list.adjust(self.activemenu[self.menu.selected], steps) then
+	local item = self.activemenu[self.menu.selected]
+	-- an item that steps through choices (the joystick)
+	if item and item.step and not item.disabled then
+		if item.step(steps) then sound:play(sound.effects["blip"]) end
+		return
+	end
+	if ui.list.adjust(item, steps) then
 		sound:play(sound.effects["blip"])
 		sound:save()
 	end
@@ -344,7 +366,12 @@ function title:mousepressed(x, y, button)
 	if button ~= 1 or transitions.active or console.active then return end
 
 	local i = self.menu:hit(x, y)
-	if i and self.menu:slidervalue(i, x) then
+	local side = i and self.menu:choiceside(i, x)
+	if side then
+		-- a choice row: its left arrow steps back, its right on
+		self.menu.selected = i
+		self:adjust(side)
+	elseif i and self.menu:slidervalue(i, x) then
 		-- a slider row: follow the pointer until the button is released
 		self.menu.selected = i
 		self.dragging = i

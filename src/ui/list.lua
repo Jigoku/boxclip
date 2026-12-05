@@ -184,6 +184,24 @@ function ui.list.slidertrack(x, y, w, h)
 end
 
 
+-- the box of a choice row (item.choice): x, centre y, width
+function ui.list.choicebox(x, y, w, h)
+	local cw = math.floor(math.min(230, w * 0.42))
+	return x + w - 22 - cw, y + h / 2, cw
+end
+
+
+-- -1 or 1 if pointer x is on the left or right half of row index's
+-- choice box, or nil if not a choice row or not on it
+function ui.list:choiceside(index, px)
+	local item = self.items[index]
+	if not item or not item.choice or item.disabled then return end
+	local bx, _, bw = ui.list.choicebox(self:rowbounds(index))
+	if px < bx or px > bx + bw then return end
+	return px < bx + bw / 2 and -1 or 1
+end
+
+
 -- change a slider row by a number of steps; true if the value changed
 function ui.list.adjust(item, steps)
 	local s = item.slider
@@ -242,6 +260,10 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 		ui.key(item.tag, x + w - 22 - tw, y + math.floor((h - th) / 2), font, (item.disabled and 0.38 or 1) * (alpha or 1))
 	end
 
+	if item.choice then
+		ui.list.drawchoice(item, x, y, w, h, active, alpha)
+	end
+
 	if item.slider then
 		local s = item.slider
 		local value = s.get()
@@ -256,6 +278,61 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 			ui.color(active and c.textactive or c.value, alpha)
 			love.graphics.printf(label, x, ty - f.body:getHeight() / 2, w - 22, "right")
 		end
+	end
+end
+
+
+-- a choice row's value (item.choice.get()) in a dark well, between
+-- left and right arrows, to show left / right step through the choices
+function ui.list.drawchoice(item, x, y, w, h, active, alpha)
+	local c, f = ui.theme.colors, ui.theme.fonts
+	local bx, by, bw = ui.list.choicebox(x, y, w, h)
+	local onplatform = active and ui.world()
+	local a = (item.disabled and 0.38 or 1) * (alpha or 1)
+	local pad = 12
+
+	-- the well, as under a slider's track
+	if ui.world() then
+		love.graphics.setColor(0.05, 0.05, 0.06, 0.85 * a * ui.alpha)
+	else
+		ui.color(c.chip, a)
+	end
+	love.graphics.rectangle("fill", bx, by - pad, bw, pad * 2, pad, pad)
+	if ui.world() then
+		love.graphics.setColor(0, 0, 0, 0.6 * a * ui.alpha)
+		love.graphics.setLineWidth(1.5)
+		love.graphics.rectangle("line", bx, by - pad, bw, pad * 2, pad, pad)
+		love.graphics.setLineWidth(1)
+	end
+
+	local colour = onplatform and c.text or active and c.textactive or c.value
+
+	-- the arrows, while there is a choice
+	local ah, aw = 5, 6
+	if not item.disabled then
+		ui.color(colour, a)
+		local lx, rx = bx + pad, bx + bw - pad
+		love.graphics.polygon("fill", lx - aw / 2, by, lx + aw / 2, by - ah, lx + aw / 2, by + ah)
+		love.graphics.polygon("fill", rx + aw / 2, by, rx - aw / 2, by - ah, rx - aw / 2, by + ah)
+	end
+
+	-- the value, shortened to fit between them
+	local font = f.body
+	love.graphics.setFont(font)
+	local room = bw - pad * 2 - aw * 2 - 12
+	local text = tostring(item.choice.get())
+	if font:getWidth(text) > room then
+		while #text > 1 and font:getWidth(text .. "...") > room do
+			text = text:sub(1, -2)
+		end
+		text = text .. "..."
+	end
+	local ty = math.floor(by - font:getHeight() / 2)
+	if onplatform then
+		ui.shadowprint(text, bx, ty, c.text, a, bw, "center")
+	else
+		ui.color(colour, a)
+		love.graphics.printf(text, bx, ty, bw, "center")
 	end
 end
 

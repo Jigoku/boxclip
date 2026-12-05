@@ -286,3 +286,93 @@ T.job("new map", {
 		T.check(mode == "editing", "still in %s after New Map", mode)
 	end,
 })
+
+
+-- a stand-in gamepad: what joystick.lua asks of one
+local function pad(guid, name)
+	local p = { downs = {} }
+	function p:getGUID() return guid end
+	function p:getName() return name end
+	function p:isGamepad() return true end
+	function p:isGamepadDown(b) return self.downs[b] or false end
+	function p:getGamepadAxis() return 0 end
+	function p:setVibration() return true end
+	return p
+end
+
+-- the joystick settings read again, without the pads really plugged in
+local function reload()
+	joystick:load()
+	joystick.pads, joystick.active = {}, false
+end
+
+-- choosing the gamepad in use: the first plugged in, unless another was
+-- chosen; stepped through in Options > Input (and none), kept, and
+-- moved on when the one in use is unplugged; only it drives the menus
+T.job("joystick selection", {
+	frames = 2,
+	setup = function()
+		love.filesystem.remove(joystick.settings)
+		reload()
+		local a, b = pad("aaa", "Pad A"), pad("bbb", "Pad B")
+		love.joystickadded(a)
+		love.joystickadded(b)
+		T.check(joystick.active == a, "the first plugged in isn't used: %s", joystick:getName())
+
+		start()
+		title:open(title.inputmenu)
+		title.menu.selected = 1
+		local function shown() return title.inputmenu[1].choice.get() end
+		T.check(selected() == "Joystick" and shown() == "Pad A", "input menu shows %s: %s", tostring(selected()), shown())
+		press("right")
+		T.check(joystick.active == b and shown() == "Pad B", "right: %s", shown())
+		press("return")
+		T.check(joystick.active == false and shown() == "none", "Enter past the last: %s", shown())
+		press("left")
+		T.check(joystick.active == b, "left from none: %s", joystick:getName())
+
+		-- a click on the chooser's left arrow steps back, its right on
+		title:layout()
+		local bx, by, bw = ui.list.choicebox(title.menu:rowbounds(1))
+		title:mousepressed(bx + 8, by, 1)
+		T.check(joystick.active == a, "a click on the left arrow: %s", joystick:getName())
+		title:mousepressed(bx + bw - 8, by, 1)
+		T.check(joystick.active == b, "a click on the right arrow: %s", joystick:getName())
+
+		-- only the pad in use drives the menus
+		title:open(title.mainmenu)
+		local row = title.menu.selected
+		love.gamepadpressed(a, "dpdown")
+		T.check(title.menu.selected == row, "a pad not in use moved the menu")
+		love.gamepadpressed(b, "dpdown")
+		T.check(title.menu.selected ~= row, "the pad in use didn't move the menu")
+
+		-- the choice is kept: Pad B is used once plugged in, even after A
+		reload()
+		T.check(joystick.chosen == "bbb", "kept choice: %s", tostring(joystick.chosen))
+		love.joystickadded(a)
+		T.check(joystick.active == a, "with B not plugged in, A isn't used")
+		love.joystickadded(b)
+		T.check(joystick.active == b, "the chosen pad didn't take over when plugged in")
+
+		-- unplugged, the next connected one takes over
+		love.joystickremoved(b)
+		T.check(joystick.active == a, "after unplugging B: %s", joystick:getName())
+		love.joystickremoved(a)
+		T.check(joystick.active == false and joystick:getName() == "disconnected",
+			"none left: %s", joystick:getName())
+		T.check(title.inputmenu[1].disabled, "the input row can be chosen with no pads")
+
+		-- none chosen stays none
+		love.joystickadded(a)
+		joystick:cycle(1)
+		T.check(joystick.chosen == "none" and not joystick.active, "none wasn't chosen: %s", tostring(joystick.chosen))
+		reload()
+		love.joystickadded(a)
+		T.check(not joystick.active, "a pad was used with none chosen")
+
+		love.filesystem.remove(joystick.settings)
+		joystick:load()
+		title:joystickchanged()
+	end,
+})

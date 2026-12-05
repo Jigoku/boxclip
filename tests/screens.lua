@@ -119,11 +119,41 @@ scene("title_options", {
 	end,
 })
 
+-- the input menu with the given gamepads plugged in (names), not the
+-- machine's own, the first in use
+local function pads(...)
+	joystick.pads, joystick.active = {}, false
+	for i, name in ipairs({ ... }) do
+		local p = {}
+		function p:getGUID() return "pad" .. i end
+		function p:getName() return name end
+		function p:isGamepad() return true end
+		function p:isGamepadDown() return false end
+		function p:getGamepadAxis() return 0 end
+		function p:setVibration() return true end
+		joystick.pads[i] = p
+	end
+	joystick.active = joystick.pads[1] or false
+	title:joystickchanged()
+end
+
 scene("title_disabled", {
 	setup = function()
 		titlescreen()
+		pads()
 		title:open(title.optionsmenu)
 		title:open(title.inputmenu)
+	end,
+})
+
+-- the joystick chooser, selected (on the cursor), and its arrows
+scene("title_joystick", {
+	setup = function()
+		titlescreen()
+		pads("PLAYSTATION(R)3 Controller", "Xbox Wireless Controller")
+		title:open(title.optionsmenu)
+		title:open(title.inputmenu)
+		title.menu.selected = 1
 	end,
 })
 

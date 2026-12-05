@@ -15,11 +15,91 @@
 
 joystick = {}
 
---set default gamepad/joystick as first device if available
---TODO, implement selecting active joystick device in game settings/menu
+--[[
+	The gamepad the game reads, chosen in Options > Input from those
+	connected, or none. The choice is kept (by the device's GUID) in
+	joystick.txt in the save directory. A pad plugged in later is used if
+	it is the one chosen, or if none is in use and none wasn't chosen; if
+	the one in use is unplugged, the next connected pad takes over.
+	Only gamepads count: buttons are read as a gamepad's
+--]]
 --TODO, add pause buttons
 
-joystick.active = love.joystick.getJoysticks()[1] or false
+joystick.settings = "joystick.txt" -- in the save directory
+joystick.pads = {}       -- connected gamepads, in the order they came
+joystick.active = false  -- the one in use
+joystick.chosen = nil    -- the GUID chosen, "none", or nil for the first
+
+
+function joystick:load()
+	local text = love.filesystem.read(self.settings)
+	self.chosen = text and text:match("device=(%S+)") or nil
+	if self.chosen == "first" then self.chosen = nil end
+	self.pads, self.active = {}, false
+	for _, js in ipairs(love.joystick.getJoysticks()) do
+		self:added(js)
+	end
+end
+
+
+function joystick:save()
+	local ok, err = love.filesystem.write(self.settings, "device=" .. (self.chosen or "first") .. "\n")
+	if not ok then
+		console:error("input", "failed to save %s: %s", self.settings, tostring(err))
+	end
+end
+
+
+-- a device was plugged in (love.joystickadded)
+function joystick:added(js)
+	if not js:isGamepad() then return end
+	for _, pad in ipairs(self.pads) do
+		if pad == js then return end
+	end
+	table.insert(self.pads, js)
+	local guid = js:getGUID()
+	if guid == self.chosen
+	or (not self.active and self.chosen ~= "none" and not self:connected(self.chosen)) then
+		self.active = js
+		console:info("input", "using %s", js:getName())
+	end
+end
+
+
+-- a device was unplugged (love.joystickremoved)
+function joystick:removed(js)
+	for i, pad in ipairs(self.pads) do
+		if pad == js then table.remove(self.pads, i) break end
+	end
+	if self.active == js then
+		self.active = self.chosen ~= "none" and self.pads[1] or false
+		console:info("input", "%s unplugged, using %s", js:getName(), self:getName())
+	end
+end
+
+
+-- whether a pad with this GUID is connected
+function joystick:connected(guid)
+	for _, pad in ipairs(self.pads) do
+		if pad:getGUID() == guid then return true end
+	end
+	return false
+end
+
+
+-- step the one in use through the connected pads and none, and keep it
+function joystick:cycle(steps)
+	local n = #self.pads + 1 -- the pads, then none
+	local at = n
+	for i, pad in ipairs(self.pads) do
+		if pad == self.active then at = i end
+	end
+	at = (at - 1 + steps) % n + 1
+	self.active = self.pads[at] or false
+	self.chosen = self.active and self.active:getGUID() or "none"
+	self:save()
+end
+
 
 function joystick:isDown(button)
 	--make sure a joypad is connected before testing button presses
@@ -34,6 +114,11 @@ function joystick:vibrate(left,right,dur)
 end
 
 function joystick:getName()
-	if not joystick.active then return "disconnected" end
+	if not joystick.active then
+		return #self.pads > 0 and "none" or "disconnected"
+	end
 	return joystick.active:getName()
 end
+
+
+joystick:load()

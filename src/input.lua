@@ -60,8 +60,22 @@ function love.wheelmoved(x, y)
 end
 
 
-function love.gamepadpressed(_, button)
+-- only the pad in use (Options > Input) drives the menus
+function love.gamepadpressed(js, button)
+	if js ~= joystick.active then return end
 	if mode == "title" then title:gamepadpressed(button) end
+end
+
+
+function love.joystickadded(js)
+	joystick:added(js)
+	title:joystickchanged()
+end
+
+
+function love.joystickremoved(js)
+	joystick:removed(js)
+	title:joystickchanged()
 end
 
 
