@@ -46,7 +46,8 @@ end
 
 
 function popups:update(dt)
-	for i,p in ipairs(popups) do
+	-- from the end, so removing one doesn't skip the next
+	for i,p in ripairs(popups) do
 		p.y = p.y - p.speed *dt
 		 if p.y < p.yorigin - 50 then
 			p.o = p.o - p.fadespeed *dt

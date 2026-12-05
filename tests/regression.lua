@@ -177,3 +177,20 @@ T.job("pickup tints", {
 		T.check(between > 0, "no pickup's tint was a shade between 0.75 and 1")
 	end,
 })
+
+
+-- popups that fade out together are all removed, none skipped
+T.job("popups fade out together", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		for i = #popups, 1, -1 do popups[i] = nil end
+		for i = 1, 3 do
+			popups:add(i * 40, 0, "+1")
+			local p = popups[#popups]
+			p.y, p.o = p.yorigin - 100, 0.001
+		end
+		popups:update(1 / 60)
+		T.check(#popups == 0, "%d of 3 faded popups were left", #popups)
+	end,
+})
