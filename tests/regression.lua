@@ -158,3 +158,22 @@ T.job("input override", {
 		end
 	end,
 })
+
+
+-- pickups get a light tint: each channel a shade from 0.75 to 1
+T.job("pickup tints", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		local between = 0
+		for i = 1, 30 do
+			pickups:add(i * 40, -400, "gem")
+			local c = world.entities.pickup[#world.entities.pickup].colour
+			for k = 1, 3 do
+				T.check(c[k] >= 0.75 and c[k] <= 1, "a pickup's tint channel is %.3f", c[k])
+				if c[k] > 0.76 and c[k] < 0.99 then between = between + 1 end
+			end
+		end
+		T.check(between > 0, "no pickup's tint was a shade between 0.75 and 1")
+	end,
+})

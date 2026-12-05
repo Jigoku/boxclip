@@ -66,7 +66,8 @@ function pickups:add(x,y,type,dropped)
 				attract = false,
 				bounce = true,
 				slot = i,
-				colour = {love.math.random(0.75,1), love.math.random(0.75,1), love.math.random(0.75,1), 1.0},
+				-- a light tint: each channel a shade from 0.75 to 1
+				colour = {0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 1.0},
 				xvel = 0,
 				yvel = 0,
 				score = score,
