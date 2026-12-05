@@ -146,7 +146,7 @@ editor.help = {
 	},
 	{
 		editor.binds.rotate .." + scroll",
-		"rotate entity"
+		"rotate entity (props: "..editor.binds.cameraboost.." for fine)"
 	},
 	{
 		editor.binds.moveup..", "..editor.binds.moveleft..", "..editor.binds.movedown..", "..editor.binds.moveright,
@@ -1261,18 +1261,35 @@ function editor:flip()
 end
 
 
+-- degrees a prop turns per wheel notch, and with cameraboost held
+editor.rotatestep = 15
+editor.rotatestepfine = 1
+
 function editor:rotate(dy)
 	--set rotation value for the entity
-	--four directions, 0,1,2,3 at 90degree angles
 	local _, n, e = self:selected()
 	if not (e and e.editor_canrotate) then return end
 
-	-- dy quarter turns (a fast wheel gives more than one)
-	local turns = math.floor(dy + 0.5)
-	e.dir = (e.dir + turns) % 4
+	-- dy wheel notches (a fast wheel gives more than one)
+	local notches = math.floor(dy + 0.5)
+
+	if e.group == "prop" then
+		-- props are only drawn, so they turn freely
+		local step = love.keyboard.isDown(self.binds.cameraboost)
+			and self.rotatestepfine or self.rotatestep
+		props:setangle(e, e.angle + notches * step, true)
+		self:syncentity(e)
+		console:debug("editor", "%s#%d rotated angle=%s", e.group, n, e.angle)
+		self:clearsel()
+		return
+	end
+
+	--four directions, 0,1,2,3 at 90degree angles; springs and spikes
+	--act on the direction they face
+	e.dir = (e.dir + notches) % 4
 
 	-- an odd number of quarter turns swaps width and height
-	if turns % 2 == 1 then
+	if notches % 2 == 1 then
 		e.w, e.h = e.h, e.w
 	end
 	self:syncentity(e)
