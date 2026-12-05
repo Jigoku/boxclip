@@ -142,9 +142,10 @@ T.job("sound volume", {
 		for _ = 1, 30 do press("right") end
 		T.check(sound.volume == 100, "volume stops at 100: %s", sound.volume)
 
-		local text = love.filesystem.read(sound.settings)
+		local text = love.filesystem.read(config.file)
 		T.check(text and text:find("volume=100"), "not saved: %s", tostring(text))
 		sound.volume = 0
+		config:load()
 		sound:load()
 		T.check(sound.volume == 100, "not loaded: %s", sound.volume)
 
@@ -164,7 +165,7 @@ T.job("sound volume", {
 		title.dragging = nil
 		love.audio.setVolume = setvolume
 		love.audio.setVolume(0)
-		love.filesystem.remove(sound.settings)
+		config:set("volume", nil)
 	end,
 })
 
@@ -302,6 +303,7 @@ end
 
 -- the joystick settings read again, without the pads really plugged in
 local function reload()
+	config:load()
 	joystick:load()
 	joystick.pads, joystick.active = {}, false
 end
@@ -312,7 +314,7 @@ end
 T.job("joystick selection", {
 	frames = 2,
 	setup = function()
-		love.filesystem.remove(joystick.settings)
+		config:set("gamepad", nil)
 		reload()
 		local a, b = pad("aaa", "Pad A"), pad("bbb", "Pad B")
 		love.joystickadded(a)
@@ -371,8 +373,62 @@ T.job("joystick selection", {
 		love.joystickadded(a)
 		T.check(not joystick.active, "a pad was used with none chosen")
 
-		love.filesystem.remove(joystick.settings)
+		config:set("gamepad", nil)
 		joystick:load()
 		title:joystickchanged()
+	end,
+})
+
+-- the settings file: volume and gamepad kept together, saving one keeps
+-- the other; the older sound.txt and joystick.txt are moved into it once
+T.job("settings in game.cfg", {
+	frames = 2,
+	setup = function()
+		local fs = love.filesystem
+		local volume, chosen = sound.volume, joystick.chosen
+
+		fs.remove(config.file)
+		config:load()
+		sound.volume = 42
+		sound:save()
+		joystick.chosen = "abc"
+		joystick:save()
+		sound:setvolume(43)
+		sound:save()
+		local text = fs.read(config.file)
+		T.check(text == "gamepad=abc\nvolume=43\n", "game.cfg: %q", tostring(text))
+
+		-- read back, skipping what isn't a setting
+		fs.write(config.file, "# a comment\n\nvolume = 7\r\ngamepad=xyz\nnonsense\n")
+		config:load()
+		sound:load()
+		joystick:load()
+		T.check(sound.volume == 7 and joystick.chosen == "xyz", "read: volume %s, gamepad %s",
+			sound.volume, tostring(joystick.chosen))
+
+		-- the older files, moved in and removed
+		fs.remove(config.file)
+		fs.write("sound.txt", "volume=55\n")
+		fs.write("joystick.txt", "device=def\n")
+		config:load()
+		T.check(config:get("volume") == "55" and config:get("gamepad") == "def", "moved: volume %s, gamepad %s",
+			tostring(config:get("volume")), tostring(config:get("gamepad")))
+		T.check(fs.read(config.file) == "gamepad=def\nvolume=55\n", "game.cfg after moving: %q",
+			tostring(fs.read(config.file)))
+		T.check(not fs.getInfo("sound.txt") and not fs.getInfo("joystick.txt"), "the older files weren't removed")
+
+		-- only one of them
+		fs.remove(config.file)
+		fs.write("sound.txt", "volume=60\n")
+		config:load()
+		T.check(fs.read(config.file) == "volume=60\n", "game.cfg from sound.txt alone: %q",
+			tostring(fs.read(config.file)))
+
+		fs.remove(config.file)
+		config:load()
+		sound.volume, joystick.chosen = volume, chosen
+		sound:apply()
+		joystick:load()
+		joystick.pads, joystick.active = {}, false
 	end,
 })

@@ -17,23 +17,21 @@ joystick = {}
 
 --[[
 	The gamepad the game reads, chosen in Options > Input from those
-	connected, or none. The choice is kept (by the device's GUID) in
-	joystick.txt in the save directory. A pad plugged in later is used if
+	connected, or none. The choice is kept (by the device's GUID) as
+	gamepad in game.cfg (config.lua). A pad plugged in later is used if
 	it is the one chosen, or if none is in use and none wasn't chosen; if
 	the one in use is unplugged, the next connected pad takes over.
 	Only gamepads count: buttons are read as a gamepad's
 --]]
 --TODO, add pause buttons
 
-joystick.settings = "joystick.txt" -- in the save directory
 joystick.pads = {}       -- connected gamepads, in the order they came
 joystick.active = false  -- the one in use
 joystick.chosen = nil    -- the GUID chosen, "none", or nil for the first
 
 
 function joystick:load()
-	local text = love.filesystem.read(self.settings)
-	self.chosen = text and text:match("device=(%S+)") or nil
+	self.chosen = config:get("gamepad")
 	if self.chosen == "first" then self.chosen = nil end
 	self.pads, self.active = {}, false
 	for _, js in ipairs(love.joystick.getJoysticks()) do
@@ -43,10 +41,7 @@ end
 
 
 function joystick:save()
-	local ok, err = love.filesystem.write(self.settings, "device=" .. (self.chosen or "first") .. "\n")
-	if not ok then
-		console:error("input", "failed to save %s: %s", self.settings, tostring(err))
-	end
+	config:set("gamepad", self.chosen or "first")
 end
 
 
