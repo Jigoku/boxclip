@@ -176,23 +176,31 @@ function portals:draw()
 end
 
 
-function portals:drawdoorway(portal)
-	local x, y, w, h = portal.x, portal.y, portal.w, portal.h
+-- a doorway's arch, its opening and step, in x, y, w, h (also drawn on
+-- the title screen, to enter a map)
+function portals:drawdoor(x, y, w, h, alpha)
+	local a = alpha or 1
 	local r = w / 2 - 8
 
 	--frame, in the theme's platform colour
-	love.graphics.setColor(platform_r*0.6, platform_g*0.6, platform_b*0.6, 1)
+	love.graphics.setColor(platform_r*0.6, platform_g*0.6, platform_b*0.6, a)
 	love.graphics.rectangle("fill", x, y + r + 8, w, h - r - 8)
 	love.graphics.arc("fill", x + w/2, y + r + 8, r + 8, math.pi, math.pi*2)
 
 	--dark opening
-	love.graphics.setColor(0.06, 0.05, 0.08, 1)
+	love.graphics.setColor(0.06, 0.05, 0.08, a)
 	love.graphics.rectangle("fill", x + 8, y + r + 8, w - 16, h - r - 8)
 	love.graphics.arc("fill", x + w/2, y + r + 8, r, math.pi, math.pi*2)
 
 	--step
-	love.graphics.setColor(platform_top_r, platform_top_g, platform_top_b, 1)
+	love.graphics.setColor(platform_top_r, platform_top_g, platform_top_b, a)
 	love.graphics.rectangle("fill", x - 4, y + h - 6, w + 8, 6)
+end
+
+
+function portals:drawdoorway(portal)
+	local x, y, w, h = portal.x, portal.y, portal.w, portal.h
+	self:drawdoor(x, y, w, h)
 
 	if mode == "editing" then
 		--where it leads

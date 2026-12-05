@@ -468,3 +468,60 @@ T.job("about", {
 		T.check(title.activemenu == title.mainmenu, "Back didn't return to the main menu")
 	end,
 })
+
+
+-- picking a map to play: a door fades in on its row, the player runs left
+-- into it, and only then does the game start; the menu ignores input meanwhile
+T.job("play a map through a door", {
+	seconds = 5,
+	setup = function(job)
+		start()
+		title:open(title:listmaps(0))
+		job.map = selected()
+		press("return")
+		T.check(title.entering and title.entering.map == job.map, "picking %s didn't start entering", job.map)
+		job.runs = 0
+	end,
+	each = function(job)
+		local e = title.entering
+		if mode == "title" and e then
+			if e.run > (job.lastrun or 0) then job.runs = job.runs + 1 end
+			job.lastrun = e.run
+			if not e.started and transitions.active then job.early = true end
+			if job.frame == 2 then
+				press("down")
+				T.check(title.activemenu[title.menu.selected][1] == job.map, "the selection moved while entering")
+			end
+		end
+		if mode == "game" then job.seconds = nil; job.frames = job.frame end
+	end,
+	finish = function(job)
+		T.check(not job.early, "the game started before the player reached the door")
+		T.check(job.runs > 10, "the player didn't run to the door (%d frames)", job.runs)
+		T.check(job.lastrun and job.lastrun > 200, "the player stopped short of the door: ran %s px", tostring(job.lastrun))
+		T.check(mode == "game" and world.map == job.map, "the game didn't start %s: mode %s, map %s", job.map, mode, tostring(world.map))
+	end,
+})
+
+
+-- a scroll bar while the rows overflow (the map list), none while they
+-- fit; a click on it scrolls there
+T.job("scroll bar", {
+	frames = 30,
+	setup = function()
+		start()
+		title:layout()
+		T.check(not title.menu:scrollbar(), "the main menu has a scroll bar")
+		title:open(title:listmaps(0))
+		title:layout()
+		local x, y, w, h = title.menu:scrollbar()
+		if not T.check(x, "the map list (%d rows) has no scroll bar", #title.activemenu) then return end
+		title:mousepressed(x + w / 2, y + h - 1, 1)
+		title.scrolling = nil
+		T.check(title.menu.scroll_target == title.menu:maxscroll(), "a click at its bottom scrolled to %d of %d",
+			title.menu.scroll_target, title.menu:maxscroll())
+		title:mousepressed(x + w / 2, y + 1, 1)
+		title.scrolling = nil
+		T.check(title.menu.scroll_target == 0, "a click at its top scrolled to %d", title.menu.scroll_target)
+	end,
+})
