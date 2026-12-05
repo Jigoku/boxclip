@@ -85,3 +85,43 @@ for _, name in ipairs({ "platform", "clip platform", "crate", "log" }) do
 	end
 end
 drop("platform", things.platform, 60, 300)
+
+
+-- running (or sliding) off a platform's edge: the player shows the fall
+-- animation soon after leaving it, as after a jump, and never while on it
+local function offedge(fps, slide)
+	local name = ("%s off an edge at %dfps"):format(slide and "sliding" or "running", fps)
+	T.job(name, {
+		seconds = 3,
+		dt = function() return 1/fps end,
+		setup = function(job)
+			T.loadmap("newmap.lua", "game")
+			for _, group in pairs(world.entities) do
+				for i = #group, 1, -1 do table.remove(group, i) end
+			end
+			world.deadzone = 100000
+			platforms:add(0, 0, 400, 40, true, false, false, 0, 0, false, 0, 1)
+			player.x, player.y = 20, -player.h
+			player.newX, player.newY = player.x, player.y
+			player.xvel, player.yvel = 0, 0
+		end,
+		each = function(job)
+			-- a slide slows down, so it starts near the edge
+			input.override = { right = true, slide = slide and player.x > 200 or nil }
+			if player.carried and player.state == "fall" then job.fellonground = true end
+			if not job.left and not player.carried and player.x > 400 then job.left = player.y end
+			if job.left and player.state == "fall" and not job.falling then job.falling = player.y - job.left end
+			if job.falling then job.seconds, job.frames = nil, job.frame end
+		end,
+		finish = function(job)
+			input.override = nil
+			T.check(not job.fellonground, "the fall animation showed on the platform (%s)", name)
+			T.check(job.left, "the player didn't run off the edge (%s)", name)
+			T.check(job.falling and job.falling < 60, "%s: no fall animation within 60px of the edge (%s)",
+				name, tostring(job.falling))
+		end,
+	})
+end
+
+for _, fps in ipairs({ 144, 60, 20 }) do offedge(fps) end
+offedge(60, true)
