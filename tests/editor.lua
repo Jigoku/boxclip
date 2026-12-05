@@ -99,6 +99,31 @@ local function dragthen(e, action)
 	return ok, err
 end
 
+-- a click on the toolbar along the bottom places and selects nothing,
+-- and the next click on the map works
+T.job("clicks on the toolbar are ignored", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local count = 0
+		for _, list in pairs(world.entities) do count = count + #list end
+		-- a coin, placed by a click, with nothing selected
+		for i, ent in ipairs(editor.entities) do
+			if ent[1] == "coin" then editor.entsel = i end
+		end
+		local sx, sy = 400, love.graphics.getHeight() - editor.toolbarh / 2
+		point(camera:toWorldCoords(sx, sy))
+		editor:clearsel()
+		editor:mousepressed(sx, sy, 1)
+		T.check(not editor.dragging, "a press on the toolbar started a drag")
+		editor:mousereleased(sx, sy, 1)
+		local after = 0
+		for _, list in pairs(world.entities) do after = after + #list end
+		T.check(after == count, "a click on the toolbar placed something: %d entities, was %d", after, count)
+		T.check(not editor.toolbarpress, "the toolbar press wasn't cleared on release")
+	end,
+})
+
 -- removing or changing the selection mid drag ends the drag
 T.job("delete, flip, rotate while dragging", {
 	frames = 2,

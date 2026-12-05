@@ -421,7 +421,8 @@ end
 --]]
 function editor:entpanellayout()
 	local margin, w, h = 12, 230, 84
-	return margin, love.graphics.getHeight() - h - margin, w, h
+	-- above the toolbar
+	return margin, love.graphics.getHeight() - h - margin - self.toolbarh, w, h
 end
 
 
