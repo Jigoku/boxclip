@@ -43,6 +43,12 @@ for name in "$@"; do
 	rm -rf "$savedir"
 
 	echo "== $name"
+	# a syntax error would stop the harness's error handler loading too,
+	# leaving LOVE's error screen open, so check first
+	if ! err=$(luajit -bl "$tmp/game/main.lua" 2>&1 >/dev/null); then
+		echo "[test] FAIL error: $err"
+		status=1; rm -rf "$tmp"; continue
+	fi
 	timeout "${TIMEOUT:-300}" love "$tmp/game" > "$tmp/out.log" 2>&1
 	code=$?
 	if [ -n "$VERBOSE" ]; then cat "$tmp/out.log"; else grep -a '^\[test\]\|^Error' "$tmp/out.log"; fi
