@@ -61,7 +61,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `holes`: holes cut the platforms under them and move with them, are placed by dragging in the editor, survive save and reload, and leave collisions alone.
 - `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel; choosing the gamepad in use (Options > Input) by key or its arrows, kept, and moved on when plugged in or out.
-- `pause`: the pause key pauses and resumes the game, its music and ambient sound, on maps with and without them.
+- `pause`: the pause key pauses and resumes the game, its music and ambient sound, on maps with and without them; the slide sound loops once for a slide, stopping when it ends or is paused.
 - `springs`: each kind throws the player the way it faces; a fired spring's pad shoots out, wobbles back and settles at any frame rate; still in the editor; kinds in palette order.
 - `debris`: a broken crate's pieces land on platforms and crates at any frame rate, settle and fade out; a new map has none; crates vary in colour and texture by where they are.
 - `turret`: turrets stay put, sweep idle, track the player in range and shoot them close up at any frame rate; not through platforms, behind them or in the editor; a jump breaks one; their direction is kept on save and reload.
@@ -80,7 +80,7 @@ Write new tests with the `T.job` API described at the top of `tests/common.lua`.
    - `src/menus/title.lua`: `title`, and `screens` with `SCENES=title`.
    - `src/joystick.lua`: `title`.
    - `src/game/weather.lua`: `weather`.
-   - `src/sound.lua`, pausing in `src/input.lua`: `pause`.
+   - `src/sound.lua`, pausing in `src/input.lua`, the slide sound: `pause`.
    - The turret (`src/entities/enemies/turret.lua`): `turret`, plus `regression`.
    - Springs (`src/entities/springs.lua`): `springs`, plus `regression`.
    - Crate breaking and debris (`src/entities/crates.lua`): `debris`.

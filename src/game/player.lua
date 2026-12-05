@@ -504,6 +504,20 @@ function player:drop()
 end
 
 
+-- the slide sound loops while the player slides along the ground, and
+-- stops when the slide does, or the game is paused or left
+function player:slidesound()
+	local playing = (mode == "game" or (mode == "editing" and not editing)) and not paused
+		and self.alive and self.sliding and self.carried and self.xvel ~= 0
+	local fx = sound.effects["slide"]
+	sound:loopwhile(fx, playing or false)
+	-- quieter as it slows, so it fades out rather than cutting off
+	if playing then
+		fx:setVolume(0.25 + 0.75 * math.min(1, math.abs(self.xvel) / self.speed))
+	end
+end
+
+
 function player:move(dir)
 	if not self.sliding and not console.active then
 		self.lastdir = self.dir

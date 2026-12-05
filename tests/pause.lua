@@ -56,3 +56,57 @@ T.job("pause with music and ambient sound", {
 		sound:playambient(0)
 	end,
 })
+
+
+-- a stand-in for the slide sound, counting how it is played
+local function fakeslide()
+	local fx = { plays = 0, stops = 0, playing = false }
+	function fx:play() self.plays = self.plays + 1; self.playing = true end
+	function fx:stop() self.stops = self.stops + 1; self.playing = false end
+	function fx:isPlaying() return self.playing end
+	function fx:setLooping(on) self.looping = on end
+	function fx:setVolume(v) self.volume = v end
+	return fx
+end
+
+-- the slide sound plays once, looping, for a whole slide along the
+-- ground, not again each frame; it stops when the slide ends, and while
+-- paused
+T.job("the slide sound loops for a slide", {
+	frames = 200,
+	dt = function() return 1 / 60 end,
+	setup = function(job)
+		T.loadmap("newmap.lua", "game")
+		world.splash.opacity = 0
+		job.real = sound.effects["slide"]
+		job.fx = fakeslide()
+		sound.effects["slide"] = job.fx
+	end,
+	each = function(job)
+		local fx = job.fx
+		if job.frame == 30 then
+			-- on the ground by now: slide
+			player.sliding, player.xvel = true, 300
+		elseif job.frame == 40 then
+			T.check(fx.plays == 1 and fx.playing and fx.looping, "sliding: played %d times, playing %s, looping %s",
+				fx.plays, tostring(fx.playing), tostring(fx.looping))
+			press()
+		elseif job.frame == 41 then
+			T.check(not fx.playing, "the slide sound played on while paused")
+			press()
+		elseif job.frame == 43 then
+			T.check(fx.playing and fx.plays == 2, "after pausing: played %d times, playing %s", fx.plays, tostring(fx.playing))
+		elseif job.frame > 43 and not player.sliding and not job.ended then
+			job.ended = job.frame
+			job.plays = fx.plays
+		end
+	end,
+	finish = function(job)
+		local fx = job.fx
+		sound.effects["slide"] = job.real
+		paused = false
+		T.check(job.ended, "the slide didn't end")
+		T.check(job.plays == 2, "played %s times over the slide, want 2 (and once after pausing)", tostring(job.plays))
+		T.check(not fx.playing, "the slide sound played on after the slide")
+	end,
+})

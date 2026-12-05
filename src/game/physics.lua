@@ -375,9 +375,8 @@ function physics:platforms(object, dt)
 					object.newY = platform.y - object.h +1 *dt
 				end
 
-				if object.xvel ~= 0 and object.sliding then
-					sound:play(sound.effects["slide"])
-				else
+				-- a slide ends when it stops (its sound: player:slidesound)
+				if not (object.xvel ~= 0 and object.sliding) then
 					object.sliding = false
 				end
 
@@ -519,9 +518,7 @@ function physics:traps(object, dt)
 										camera:shake(8, 1, 30, 'XY')
 									end
 							else
-								if object.xvel ~= 0 and object.sliding then
-									sound:play(sound.effects["slide"])
-								else
+								if not (object.xvel ~= 0 and object.sliding) then
 									object.sliding = false
 								end
 
