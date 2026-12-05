@@ -421,9 +421,10 @@ function title:draw()
 		love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
 		love.graphics.setColor(1, 1, 1, self.splashOpacity)
 		love.graphics.draw(self.splash_logo, love.graphics.getWidth() / 2 - self.splash_logo:getWidth() / 2, love.graphics.getHeight() / 2 - self.splash_logo:getHeight() / 2)
-		love.graphics.setFont(fonts.menu)
-		love.graphics.setColor(1, 1, 1, 0.45 * self.splashOpacity)
-		love.graphics.printf("Press any key", 0, love.graphics.getHeight() - 80, love.graphics.getWidth(), "center")
+		local press = { "Press", { key = "any key" } }
+		local pw = ui.keyline(press, nil, 0, ui.theme.fonts.body)
+		ui.keyline(press, math.floor((love.graphics.getWidth() - pw) / 2), love.graphics.getHeight() - 84,
+			ui.theme.fonts.body, 0.7 * self.splashOpacity)
 		return
 	end
 

@@ -444,5 +444,5 @@ function editor:drawentpanel()
 	ui.shadowprint(entry[1], tx, y + 12, c.text)
 	love.graphics.setFont(f.small)
 	ui.shadowprint(entry[2], tx, y + 14 + f.heading:getHeight(), c.subtitleworld)
-	ui.key(self.binds.entbrowser:upper() .. "  browse", tx, y + h - 30, f.small)
+	ui.keyline({ { key = self.binds.entbrowser:upper() }, "browse" }, tx, y + h - 30, f.small)
 end

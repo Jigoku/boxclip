@@ -921,7 +921,7 @@ function editor:draw()
 		if world.collision == 0 then
 			--notify keybind for camera reset when
 			--no entities are in view
-			ui.toast("Nothing in view: press " .. self.binds.respawn .. " to reset the camera",
+			ui.toast({ "Nothing in view:", { key = self.binds.respawn:upper() }, "resets the camera" },
 				love.graphics.getWidth() / 2, love.graphics.getHeight() - 70, 1, ui.theme.fonts.body)
 		end
 
@@ -968,18 +968,23 @@ function editor:drawstatus()
 		}
 	end
 	local _, rows_h = ui.keyvaluesize(rows)
+	-- play testing: how to get back to editing
+	local back = { { key = self.binds.edittoggle:upper() }, "toggle editing" }
+	local _, back_h = ui.keyline(back, nil, 0, f.small)
 	local header_h = 20 + f.heading:getHeight()
-	local h = header_h + (editing and rows_h + 18 or 0)
+	local h = header_h + (editing and rows_h + 18 or back_h + 12)
 
 	local x = love.graphics.getWidth() - w - margin
 	local y = game.fpsbox and (game.fpsbox.y + game.fpsbox.h + 8) or margin
 
 	ui.panel(x, y, w, h, { compact = true, solid = true })
 	local top = ui.heading(x, y, w, editing and "Editing" or "Play testing",
-		self.binds.helptoggle .. " help", nil, f.mono)
+		{ { key = self.binds.helptoggle:upper() }, "help" }, nil, f.small)
 	if editing then
 		ui.well(x + 6, top - 4, w - 12, rows_h + 12)
 		ui.keyvalue(rows, x + pad, top + 2, w - pad * 2)
+	else
+		ui.keyline(back, x + pad, top, f.small)
 	end
 end
 
