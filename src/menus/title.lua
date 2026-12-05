@@ -156,6 +156,7 @@ function title:init()
 	}
 
 	self.history = {}
+	self.entering = nil
 	self.activemenu = self.mainmenu
 	self.menu:setitems(self.mainmenu, 1)
 	self.menu.hover = 0
@@ -263,11 +264,14 @@ function title:layout()
 	if self.activemenu and self.activemenu.content then
 		-- the rows at the bottom of the well, the menu's content above them
 		local n = #self.activemenu
-		local rows = n * 52 + (n - 1) * 8
-		self.menu:geometry(area.x, area.y + area.h - rows, area.w, rows, 52, 8)
+		local rows = n * self.rowh + (n - 1) * self.rowgap
+		self.menu:geometry(area.x, area.y + area.h - rows, area.w, rows, self.rowh, self.rowgap)
 		self.contentarea = { x = area.x, y = area.y, w = area.w, h = area.h - rows - 8 }
 	else
-		self.menu:geometry(area.x, area.y, area.w, area.h, 52, 8)
+		-- room above the first row for the player stood on it, and the
+		-- menu's name opposite
+		local room = self:playerroom()
+		self.menu:geometry(area.x, area.y + room, area.w, area.h - room, self.rowh, self.rowgap)
 	end
 
 	self.panel = panel
@@ -275,26 +279,151 @@ function title:layout()
 end
 
 
--- the panel's header: the menu's name, and its subtitle if it has one
--- (the logo above carries the game's name)
+-- the player, idling on the right end of the selected row's platform,
+-- facing left, moving with it; kept inside the well
+title.playerinset = 14 -- px in from the platform's right end
+
+function title:playerroom()
+	return player.sprite.idle[1]:getHeight() + 4
+end
+
+function title:drawplayer()
+	local list = self.menu
+	if list.cursor_h <= 1 then return end
+	-- none while its row is scrolled out of view
+	if list.cursor_y < list.y - 2 or list.cursor_y > list.y + list.h then return end
+	local e = self.entering
+	local frames, frame, alpha = player.sprite.idle, nil, 1
+	if e and e.t >= self.doorfade then
+		-- running to the door, then gone through it
+		frames = player.sprite.run
+		frame = math.floor(e.t / 0.075)
+		alpha = 1 - math.min(1, e.gone / self.doorgone)
+	end
+	local tex = frames[(frame or math.floor(love.timer.getTime() / 0.4)) % #frames + 1]
+	local x = list.x + list.w - self.playerinset - tex:getWidth() - (e and e.run or 0)
+	local y = math.floor(list.cursor_y - tex:getHeight())
+	local a = self.wellarea
+	love.graphics.setScissor(a.x - 12, a.y - 12, a.w + 24, a.h + 24)
+	love.graphics.setColor(1, 1, 1, alpha * ui.alpha)
+	-- flipped to face left
+	love.graphics.draw(tex, math.floor(x) + tex:getWidth(), y, 0, -1, 1)
+	love.graphics.setScissor()
+end
+
+
+-- entering a map (picked to play): a door fades in on the left of its
+-- row, in place of its name; the player runs left along the platform into
+-- it and is gone, then the game starts
+title.doorfade = 0.35 -- seconds for the door to fade in
+title.doorgone = 0.25 -- seconds for the player to fade inside it
+title.doorw, title.doorh = 64, 100
+title.runspeed = 500 -- px/s, as the player runs in game
+
+function title:enter(map)
+	self.entering = { map = map, t = 0, run = 0, gone = 0 }
+end
+
+
+-- the door's x, y, w, h: stood on the selected row, where its name starts
+function title:doorbounds()
+	local list = self.menu
+	return list.x + 14, math.floor(list.cursor_y - self.doorh + 6), self.doorw, self.doorh
+end
+
+
+function title:updateentering(dt)
+	local e = self.entering
+	if not e or e.started then return end
+	e.t = e.t + dt
+	if e.t < self.doorfade then return end
+
+	local list = self.menu
+	local dx, _, dw = self:doorbounds()
+	local pw = player.sprite.idle[1]:getWidth()
+	local centre = list.x + list.w - self.playerinset - pw / 2 - e.run
+	if centre > dx + dw / 2 then
+		e.run = e.run + self.runspeed * dt
+	else
+		e.gone = e.gone + dt
+		if e.gone >= self.doorgone then
+			e.started = true
+			world.map = e.map
+			transitions:fadeoutmode("game")
+			sound:play(sound.effects["start"])
+		end
+	end
+end
+
+
+function title:drawdoor()
+	local e = self.entering
+	if not e or self.menu.cursor_h <= 1 then return end
+	local a = self.wellarea
+	love.graphics.setScissor(a.x - 12, a.y - 12, a.w + 24, a.h + 24)
+	local x, y, w, h = self:doorbounds()
+	portals:drawdoor(x, y, w, h, math.min(1, e.t / self.doorfade) * ui.alpha)
+	love.graphics.setScissor()
+end
+
+
+-- rows while entering: the selected one's name fades as the door appears
+function title.drawentering(item, x, y, w, h, active, hovered, alpha)
+	if active then
+		alpha = (alpha or 1) * (1 - math.min(1, title.entering.t / title.doorfade))
+	end
+	ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
+end
+
+
+-- the menu's name, and its subtitle if it has one (the logo above
+-- carries the game's name): in the well, above the rows and opposite the
+-- player; or, for a menu with content there (eg; About), in a header
+-- above the well
 title.labelfont = fonts.large
 title.subtitlefont = fonts.menu
+title.rowh, title.rowgap = 46, 4
+
+-- true if the name goes in a header (the well's top holds the content)
+function title:hasheader()
+	return self.activemenu and self.activemenu.content and true or false
+end
 
 function title:headerheight()
+	if not self:hasheader() then return 30 end
 	local h = 22 + self.labelfont:getHeight()
-	if self.activemenu and self.activemenu.subtitle then h = h + 2 + self.subtitlefont:getHeight() end
+	if self.activemenu.subtitle then h = h + 2 + self.subtitlefont:getHeight() end
 	return h + 24
 end
 
 
-function title:drawheader(x, y)
+-- the name and subtitle with their top left at x, y; or the height they take
+local function label(menu, x, y, alpha)
 	local c = ui.theme.colors
-	love.graphics.setFont(self.labelfont)
-	ui.shadowprint(self.activemenu.label or name, x + 28, y + 22, c.title)
-	if self.activemenu.subtitle then
-		love.graphics.setFont(self.subtitlefont)
-		ui.shadowprint(self.activemenu.subtitle, x + 29, y + 24 + self.labelfont:getHeight(), c.subtitleworld)
+	local lf, sf = title.labelfont, title.subtitlefont
+	if not x then
+		return lf:getHeight() + (menu.subtitle and 2 + sf:getHeight() or 0)
 	end
+	love.graphics.setFont(lf)
+	ui.shadowprint(menu.label or name, x, y, c.title, alpha)
+	if menu.subtitle then
+		love.graphics.setFont(sf)
+		ui.shadowprint(menu.subtitle, x + 1, y + 2 + lf:getHeight(), c.subtitleworld, alpha)
+	end
+end
+
+
+function title:drawheader(x, y)
+	if self:hasheader() then
+		label(self.activemenu, x + 28, y + 22)
+		return
+	end
+	-- in the room above the rows, level with their text (fading as a
+	-- map's door appears, title:enter)
+	local a = self.wellarea
+	local room = self:playerroom()
+	local alpha = self.entering and 1 - math.min(1, self.entering.t / self.doorfade) or 1
+	label(self.activemenu, a.x + 22, math.floor(a.y + (room - label(self.activemenu)) / 2), alpha)
 end
 
 
@@ -352,8 +481,13 @@ function title:listmaps(mode)
 			tag = mapio:issaved(map) and "saved" or nil,
 			hint = mode == 0 and "Load and play" or "Open in the editor",
 			select = function()
+				if mode == 0 then
+					-- through a door on its row first (title:enter)
+					title:enter(map)
+					return
+				end
 				world.map = map
-				transitions:fadeoutmode(mode == 0 and "game" or "editing")
+				transitions:fadeoutmode("editing")
 				sound:play(sound.effects["start"])
 			end
 		})
@@ -390,7 +524,7 @@ function title:keypressed(key)
 		return
 	end
 
-	if transitions.active or console.active then return end
+	if transitions.active or console.active or self.entering then return end
 
 	if key == "down" or key == "s" then
 		self:move(1)
@@ -420,7 +554,7 @@ function title:gamepadpressed(button)
 		transitions:fadein()
 		return
 	end
-	if transitions.active or console.active then return end
+	if transitions.active or console.active or self.entering then return end
 
 	if button == "dpdown" then
 		self:move(1)
@@ -451,11 +585,18 @@ function title:mousepressed(x, y, button)
 		transitions:fadein()
 		return
 	end
-	if button ~= 1 or transitions.active or console.active then return end
+	if button ~= 1 or transitions.active or console.active or self.entering then return end
 
 	-- a link in the menu's content (About)
 	if self.contentarea and self.link and ui.over(self.link, x, y) then
 		love.system.openURL(self.link.url)
+		return
+	end
+
+	-- the scroll bar, when the rows overflow: jump there, and drag
+	if self.menu:overscrollbar(x, y) then
+		self.scrolling = true
+		self.menu:scrollbarto(y)
 		return
 	end
 
@@ -522,12 +663,15 @@ function title:draw()
 	logo:draw(w / 2, self.logoy)
 
 	ui.panel(panel.x, panel.y, panel.w, panel.h)
-	self:drawheader(panel.x, panel.y)
 	-- the menu, in a well in the panel
 	local a = self.wellarea
 	ui.well(a.x - 12, a.y - 12, a.w + 24, a.h + 24)
+	self:drawheader(panel.x, panel.y)
 	if self.contentarea then self.activemenu.content(self.contentarea) end
-	self.menu:draw()
+	self.menu:draw(self.entering and self.drawentering)
+	self.menu:drawscrollbar()
+	self:drawdoor()
+	self:drawplayer()
 	ui.chips(self.hints, panel.x + 22, panel.y + panel.h - 42, panel.w - 40)
 
 	love.graphics.setFont(ui.theme.fonts.small)
@@ -603,6 +747,16 @@ function title:update(dt)
 
 	self:layout()
 	self.menu:update(dt)
+	self:updateentering(dt)
+
+	-- the scroll bar follows the pointer while the button is held
+	if self.scrolling then
+		if love.mouse.isDown(1) then
+			self.menu:scrollbarto(self.pointer.y)
+		else
+			self.scrolling = nil
+		end
+	end
 
 	-- a slider follows the pointer while the button is held
 	if self.dragging then
@@ -617,7 +771,7 @@ function title:update(dt)
 
 	-- the pointer selects the row under it
 	self.menu.hover = 0
-	if self.pointer.active and not self.dragging and not transitions.active and not console.active then
+	if self.pointer.active and not self.dragging and not self.scrolling and not transitions.active and not console.active and not self.entering then
 		local i = self.menu:hit(self.pointer.x, self.pointer.y)
 		if i then
 			if self.menu.selected ~= i then
@@ -630,7 +784,7 @@ function title:update(dt)
 
 	-- held keys and sticks repeat; taps are handled in keypressed / gamepadpressed
 	self.key_delay_timer = math.max(0, self.key_delay_timer - dt)
-	if self.key_delay_timer <= 0 and not transitions.active and not console.active then
+	if self.key_delay_timer <= 0 and not transitions.active and not console.active and not self.entering then
 		local axis_x, axis_y = 0, 0
 		if joystick.active then
 			axis_x = joystick.active:getGamepadAxis("leftx") or 0

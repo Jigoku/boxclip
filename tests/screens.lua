@@ -107,6 +107,18 @@ scene("title_cursor_moving", {
 	end,
 })
 
+-- a map picked to play: its door in, the player running to it
+scene("title_enter", {
+	frames = 105,
+	setup = function()
+		titlescreen()
+		title:open(title:listmaps(0))
+	end,
+	each = function(job)
+		if job.frame == 60 then title:confirm() end
+	end,
+})
+
 scene("title_hover", {
 	setup = function() titlescreen() end,
 	each = function() pointer(titlerow(2))() end,

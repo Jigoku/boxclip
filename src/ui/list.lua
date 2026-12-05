@@ -337,13 +337,58 @@ function ui.list.drawchoice(item, x, y, w, h, active, alpha)
 end
 
 
+-- a thin scroll bar on the right edge, when there is more than fits: its
+-- track's x, y, w, h and the thumb's y and height; nil if all fit
+function ui.list:scrollbar()
+	local max = self:maxscroll()
+	if max <= 0 then return end
+	local th = math.max(24, self.h * self.h / (self.h + max))
+	local ty = self.y + (self.h - th) * math.max(0, math.min(1, self.scroll / max))
+	return self.x + self.w + 4, self.y, 4, self.h, ty, th
+end
+
+
+-- true if px, py is on the scroll bar (or near it, to be easy to grab)
+function ui.list:overscrollbar(px, py)
+	local x, y, w, h = self:scrollbar()
+	return x ~= nil and px >= x - 4 and px <= x + w + 4 and py >= y and py <= y + h
+end
+
+
+-- scroll so the thumb's centre is at screen y (a click or drag on the bar)
+function ui.list:scrollbarto(py)
+	local _, y, _, h, _, th = self:scrollbar()
+	if not y then return end
+	local k = (py - y - th / 2) / (h - th)
+	self.scroll_target = k * self:maxscroll()
+	self:clampscroll()
+end
+
+
+function ui.list:drawscrollbar(alpha)
+	local x, y, w, h, ty, th = self:scrollbar()
+	if not x then return end
+	local c = ui.theme.colors
+	ui.color(c.chip, alpha)
+	love.graphics.rectangle("fill", x, y, w, h, 2, 2)
+	ui.color(c.value, alpha)
+	love.graphics.rectangle("fill", x, ty, w, th, 2, 2)
+end
+
+
 -- cursor, then the visible rows clipped to the list
 function ui.list:draw(drawitem, alpha)
 	drawitem = drawitem or ui.list.drawitem
 
 	-- the cursor's glow reaches 6px left/right and 4px above/below the list,
-	-- plus a pixel for the eased (fractional) cursor position
-	love.graphics.setScissor(self.x - 7, self.y - 5, self.w + 14, self.h + 10)
+	-- plus a pixel for the eased (fractional) cursor position; a platform
+	-- cursor's surface (grass) reaches half its height above the top row
+	local above = 5
+	local m = ui.theme.material
+	if ui.world() and m.surface then
+		above = math.max(above, math.ceil(platforms.grass[m.surface]:getHeight() / 2) + 1)
+	end
+	love.graphics.setScissor(self.x - 7, self.y - above, self.w + 14, self.h + 5 + above)
 	self:drawcursor(alpha)
 
 	love.graphics.setScissor(self.x, self.y, self.w, self.h)
