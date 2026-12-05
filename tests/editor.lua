@@ -528,3 +528,76 @@ T.job("platform surface", {
 			tostring(found and found.surface))
 	end,
 })
+
+
+-- the outline drawn at the pointer is the box a click places, for every
+-- type placed by clicking; measuring it leaves the map as it was
+T.job("placement outline", {
+	frames = 3,
+	setup = function()
+		editmap()
+		local counts = function()
+			local s = {}
+			for name, list in pairs(world.entities) do s[#s+1] = name .. "=" .. #list end
+			table.sort(s)
+			return T.join(s, " ")
+		end
+		local before = counts()
+		local spawn = world.entities.portal[1]
+		local checked = 0
+		for i, ent in ipairs(editor.entities) do
+			editor.entsel = i
+			if not editor:isdraggable() then
+				for dir = 0, 3 do
+					editor.entdir = dir
+					local bx, by, bw, bh = editor:placebox()
+					T.check(counts() == before, "measuring %s changed the map: %s", ent[1], counts())
+					if bx then
+						-- place one far away, and compare
+						local x, y = 80000 + i * 1000, 80000
+						local old = {}
+						for _, list in pairs(world.entities) do
+							for _, e in ipairs(list) do old[e] = true end
+						end
+						editor:place(x, y)
+						local placed
+						for _, list in pairs(world.entities) do
+							for _, e in ipairs(list) do
+								if not old[e] then placed = e end
+							end
+						end
+						if T.check(placed, "%s placed nothing", ent[1]) then
+							local px, py, pw, ph = editor:bounds(placed)
+							-- a tip's width is random, so only its corner is known
+							if ent[1] == "tip" then pw, ph = bw, bh end
+							T.check(px == x + bx and py == y + by and pw == bw and ph == bh,
+								"%s dir %d: outline %s,%s %sx%s, placed %s,%s %sx%s", ent[1], dir,
+								x + bx, y + by, bw, bh, px, py, pw, ph)
+							checked = checked + 1
+							editor:clearsel()
+							editor.entity_selected, editor.selectedlist = placed, nil
+							for name, list in pairs(world.entities) do
+								for n = #list, 1, -1 do
+									if list[n] == placed then table.remove(list, n); collision:removeShape(placed) end
+								end
+							end
+							if ent[1] == "spawn" or ent[1] == "goal" then
+								-- placing replaced the map's own; put the old one back
+								world.entities.portal = {}
+								editmap()
+								before = counts()
+							end
+						end
+					else
+						T.fail("no outline for %s", ent[1])
+					end
+				end
+			end
+		end
+		T.check(checked > 20, "only %d types checked", checked)
+		T.check(world.entities.portal[1] ~= nil, "the spawn portal is gone")
+		editor.entsel, editor.entdir = 1, 0
+		-- drawn on the following frames, at a pointer over nothing
+		point(-90000, -90000)
+	end,
+})

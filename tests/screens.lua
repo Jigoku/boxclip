@@ -224,6 +224,29 @@ scene("editor_surface", {
 	end,
 })
 
+-- the outline of what a click would place, at a pointer over nothing
+scene("editor_place", {
+	setup = function()
+		titlescreen()
+		T.loadmap("1_act1.lua", "editing")
+		editor.paused = true
+		for i, ent in ipairs(editor.entities) do
+			if ent[1] == "spring_m" then editor.entsel = i end
+		end
+		editor.entdir = 0
+		-- away from the level, so nothing is under the pointer
+		player.x, player.y = -60000, -60000
+		player.newX, player.newY = player.x, player.y
+	end,
+	each = function()
+		camera.x, camera.y = player.x, player.y
+		local x, y = camera:toWorldCoords(love.graphics.getWidth() / 2, 120)
+		editor.mouse.x, editor.mouse.y = x, y
+		editor.mouse.rawx, editor.mouse.rawy = x, y
+	end,
+	crop = { 312, 0, 400, 300 },
+})
+
 scene("editor_help", {
 	setup = function()
 		titlescreen()

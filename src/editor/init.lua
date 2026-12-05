@@ -669,53 +669,7 @@ function editor:mousereleased(x,y,button)
 				return true
 			end
 
-			local selection = self.entities[self.entsel][1]
-			if selection == "spawn" then
-				self:removeall("portal", "spawn")
-				portals:add(self.mouse.released.x,self.mouse.released.y,"spawn")
-			end
-			if selection == "goal" then
-				self:removeall("portal", "goal")
-				portals:add(self.mouse.released.x,self.mouse.released.y,"goal")
-			end
-
-			for i,ent in pairs(self.entities) do
-				if ent[1] == selection then
-					if ent[2] == "prop" then
-						props:add(self.mouse.released.x,self.mouse.released.y,self.entdir,false,ent[1])
-					elseif
-						ent[2] == "crate" then
-						crates:add(self.mouse.released.x,self.mouse.released.y,"gem")
-					elseif
-						ent[2] == "pickup" then
-						pickups:add(self.mouse.released.x,self.mouse.released.y,ent[1])
-					elseif
-						ent[2] == "coin" then
-						coins:add(self.mouse.released.x,self.mouse.released.y)
-					elseif
-						ent[2] == "checkpoint" then
-						checkpoints:add(self.mouse.released.x,self.mouse.released.y)
-					elseif
-						ent[2] == "trap" then
-						traps:add(self.mouse.released.x,self.mouse.released.y,ent[1])
-					elseif
-						ent[2] == "spring" then
-						springs:add(self.mouse.released.x,self.mouse.released.y,self.entdir,ent[1])
-					elseif
-						ent[2] == "bumper" then
-						bumpers:add(self.mouse.released.x,self.mouse.released.y)
-					elseif
-						ent[2] == "tip" then
-						tips:add(self.mouse.released.x,self.mouse.released.y,"this is a multi line text test to see how everything can fit nicely in the frame")
-					elseif
-						ent[2] == "enemy" then
-						-- movespeed/movedist shouldn't be hardcoded here
-						enemies:add(self.mouse.released.x,self.mouse.released.y,100,100,self.entdir,ent[1])
-					end
-				end
-			end
-
-			if selection == "platform_s" then platforms:add(self.mouse.released.x,self.mouse.released.y,100,20,false,false,false,1.5,0,true,0,self.texturesel,self.surfacesel) end
+			self:place(self.mouse.released.x, self.mouse.released.y)
 
 			return true
 		end
@@ -733,6 +687,92 @@ function editor:mousereleased(x,y,button)
 			return true
 		end
 	end
+end
+
+
+-- place one of the selected palette type (not a dragged out one) at x, y
+function editor:place(x, y)
+	local selection = self.entities[self.entsel][1]
+	if selection == "spawn" then
+		self:removeall("portal", "spawn")
+		portals:add(x,y,"spawn")
+	end
+	if selection == "goal" then
+		self:removeall("portal", "goal")
+		portals:add(x,y,"goal")
+	end
+
+	for i,ent in pairs(self.entities) do
+		if ent[1] == selection then
+			if ent[2] == "prop" then
+				props:add(x,y,self.entdir,false,ent[1])
+			elseif
+				ent[2] == "crate" then
+				crates:add(x,y,"gem")
+			elseif
+				ent[2] == "pickup" then
+				pickups:add(x,y,ent[1])
+			elseif
+				ent[2] == "coin" then
+				coins:add(x,y)
+			elseif
+				ent[2] == "checkpoint" then
+				checkpoints:add(x,y)
+			elseif
+				ent[2] == "trap" then
+				traps:add(x,y,ent[1])
+			elseif
+				ent[2] == "spring" then
+				springs:add(x,y,self.entdir,ent[1])
+			elseif
+				ent[2] == "bumper" then
+				bumpers:add(x,y)
+			elseif
+				ent[2] == "tip" then
+				tips:add(x,y,"this is a multi line text test to see how everything can fit nicely in the frame")
+			elseif
+				ent[2] == "enemy" then
+				-- movespeed/movedist shouldn't be hardcoded here
+				enemies:add(x,y,100,100,self.entdir,ent[1])
+			end
+		end
+	end
+
+	if selection == "platform_s" then platforms:add(x,y,100,20,false,false,false,1.5,0,true,0,self.texturesel,self.surfacesel) end
+end
+
+
+-- the box the selected palette type takes when placed at 0,0, as
+-- x, y, w, h, or nil; measured by placing one into empty entity lists, so
+-- the map is untouched, and kept per type and direction
+editor.placeboxes = {}
+
+function editor:placebox()
+	local key = self.entsel .. ":" .. self.entdir
+	local box = self.placeboxes[key]
+	if box == nil then
+		box = false
+		local real = world.entities
+		local empty = {}
+		for name in pairs(real) do empty[name] = {} end
+		world.entities = empty
+		local ok, err = pcall(self.place, self, 0, 0)
+		world.entities = real
+		if not ok then console:warn("editor", "placebox: %s", tostring(err)) end
+		for _, list in pairs(empty) do
+			local e = list[1]
+			if e then
+				collision:removeShape(e)
+				if e.w and e.h then
+					-- as the selection box will show it (a moving
+					-- entity's whole path)
+					box = { self:bounds(e) }
+				end
+			end
+		end
+		self.placeboxes[key] = box
+	end
+	if box then return box[1], box[2], box[3], box[4] end
 end
 
 
@@ -969,6 +1009,16 @@ function editor:drawstatus()
 end
 
 
+-- true if the selected palette type is dragged out to size when placed
+function editor:isdraggable()
+	local name = self.entities[self.entsel][1]
+	for _, entity in ipairs(self.draggable) do
+		if entity == name then return true end
+	end
+	return false
+end
+
+
 function editor:drawselbox()
 	if self.drawsel and not self.is_selected then
 		--outline of the area being dragged out, for draggable types
@@ -978,6 +1028,22 @@ function editor:drawselbox()
 				love.graphics.rectangle("line",
 					self:dragarea(self.mouse.pressed.x, self.mouse.pressed.y, self.mouse.x, self.mouse.y))
 			end
+		end
+
+	elseif not self.is_selected and not self.dragging and not self:isdraggable() then
+		--outline of what a click would place
+		local x, y, w, h = self:placebox()
+		if x then
+			x, y = self:snap(self.mouse.x) + x, self:snap(self.mouse.y) + y
+			-- a dark edge under a light line, to show on any background
+			local lw = love.graphics.getLineWidth()
+			love.graphics.setLineWidth(3)
+			love.graphics.setColor(0,0,0,0.35)
+			love.graphics.rectangle("line", x, y, w, h)
+			love.graphics.setLineWidth(1)
+			love.graphics.setColor(0,1,1,0.9)
+			love.graphics.rectangle("line", x, y, w, h)
+			love.graphics.setLineWidth(lw)
 		end
 
 	elseif self.selbox then
