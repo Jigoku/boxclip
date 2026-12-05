@@ -657,6 +657,7 @@ function world:reset()
 	--reinitialise default tables
 
 	world.entities = entities:newlists()
+	if particles then particles:clearslide() end
 end
 
 

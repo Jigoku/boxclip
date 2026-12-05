@@ -93,6 +93,9 @@ function player:draw()
 	if not editing then
 		love.graphics.push()
 
+		-- a slide's dust and grit, behind the player
+		self.particles:drawslide()
+
 		--draw this powerup behind player
 		if self.invincible then
 			love.graphics.setColor(1,1,1,1)
@@ -355,6 +358,11 @@ function player:update(dt)
 			world:initsplash()
 		end
 	end
+
+	-- dust and grit behind a slide along the ground (none if not sliding;
+	-- what's thrown fades out)
+	self.particles:slide(self.x + self.w / 2, self.y + self.h - 2,
+		self:groundsliding() and self.xvel or 0, self.speed, dt)
 end
 
 
@@ -504,11 +512,17 @@ function player:drop()
 end
 
 
+-- whether the player is sliding along the ground
+function player:groundsliding()
+	return self.alive and self.sliding and self.carried and self.xvel ~= 0
+end
+
+
 -- the slide sound loops while the player slides along the ground, and
 -- stops when the slide does, or the game is paused or left
 function player:slidesound()
 	local playing = (mode == "game" or (mode == "editing" and not editing)) and not paused
-		and self.alive and self.sliding and self.carried and self.xvel ~= 0
+		and self:groundsliding()
 	local fx = sound.effects["slide"]
 	sound:loopwhile(fx, playing or false)
 	-- quieter as it slows, so it fades out rather than cutting off

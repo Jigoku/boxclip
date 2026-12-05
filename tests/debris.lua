@@ -139,3 +139,45 @@ T.job("crate colours vary by place", {
 		T.check(d and d.r == crates:colour(crate), "the debris doesn't take its crate's colour")
 	end,
 })
+
+
+-- sliding along the ground kicks up dust and grit, which fade once the
+-- slide ends; none in the air, none left on a new map
+T.job("slide dust", {
+	frames = 260,
+	dt = function() return 1 / 60 end,
+	setup = function(job)
+		T.loadmap("newmap.lua", "game")
+		world.splash.opacity = 0
+	end,
+	each = function(job)
+		local p = player.particles
+		if job.frame == 30 then
+			T.check(p.dust:getCount() == 0 and p.grit:getCount() == 0, "dust before sliding")
+			player.sliding, player.xvel = true, 300
+		elseif job.frame == 45 then
+			T.check(p.dust:getCount() > 0 and p.grit:getCount() > 0, "sliding threw %d dust, %d grit",
+				p.dust:getCount(), p.grit:getCount())
+		elseif job.frame > 45 and not player.sliding and not job.ended then
+			job.ended = job.frame
+		elseif job.ended and job.frame == job.ended + 70 then
+			T.check(p.dust:getCount() == 0 and p.grit:getCount() == 0, "%d dust, %d grit left after the slide",
+				p.dust:getCount(), p.grit:getCount())
+			-- in the air: none
+			player.sliding, player.xvel, player.yvel, player.carried = true, 300, 800, false
+			player.y = player.y - 200
+			job.air = job.frame
+		elseif job.air and job.frame == job.air + 3 then
+			T.check(p.dust:getCount() == 0, "%d dust in the air", p.dust:getCount())
+			player.y = player.y + 200
+		end
+	end,
+	finish = function(job)
+		T.check(job.ended, "the slide didn't end")
+		local p = player.particles
+		player.sliding, player.carried, player.xvel = true, true, 300
+		p:slide(player.x, player.y, 300, player.speed, 0.2)
+		T.loadmap("newmap.lua", "game")
+		T.check(p.dust:getCount() == 0 and p.grit:getCount() == 0, "dust carried into a new map")
+	end,
+})
