@@ -214,3 +214,73 @@ T.job("falling platform ignores others", {
 		T.check(job.f.y == 0 and job.f.shaking == 0, "set off without the player: y=%.1f", job.f.y)
 	end,
 })
+
+
+-- debug_platform_f.lua can be finished: a scripted player steers across
+-- the sinking platforms over the pit, rides one down the shaft until the
+-- floor catches it, climbs the sinking steps and reaches the goal
+local function steer(target)
+	-- toward the target x, braking as it gets near
+	local cx = player.x + player.w / 2
+	if cx < target - 20 then
+		if player.xvel > 0 and target - cx < player.xvel * 0.25 then return { left = true } end
+		return { right = true }
+	elseif cx > target + 20 then
+		return { left = true }
+	end
+	return {}
+end
+
+local route = {}
+local function walk(x)
+	route[#route + 1] = {
+		hold = function() return steer(x) end,
+		done = function() return player.carried and math.abs(player.x + player.w / 2 - x) < 25 end,
+	}
+end
+local function hop(x)
+	route[#route + 1] = { hold = function() local h = steer(x); h.jump = true; return h end, seconds = 0.12 }
+	route[#route + 1] = { hold = function() return steer(x) end, done = function() return player.carried and not player.jumping end }
+end
+local function wait(done) route[#route + 1] = { hold = function() return {} end, done = done } end
+
+wait(function() return player.carried end)
+walk(520)
+hop(800); hop(1080); hop(1360); hop(1700)
+walk(2320)
+wait(function() return player.carried and player.y > 700 end) -- the floor caught it
+walk(2820)
+hop(3080); hop(3320); hop(3560); hop(3900)
+walk(4130)
+
+T.job("debug_platform_f.lua can be finished", {
+	seconds = 60,
+	setup = function(job)
+		T.loadmap("debug_platform_f.lua", "game")
+		job.step, job.start = 1, 0
+	end,
+	each = function(job)
+		T.check(player.alive, "died at step %d (x=%d y=%d)", job.step, player.x, player.y)
+		local step = route[job.step]
+		if world.complete or not step or not player.alive then
+			input.override = nil
+			job.seconds = nil
+			job.frames = job.frame
+			return
+		end
+		input.override = step.hold()
+		local elapsed = job.t - job.start
+		if (step.seconds and elapsed >= step.seconds) or (step.done and step.done()) then
+			job.step, job.start = job.step + 1, job.t
+		elseif elapsed > 8 then
+			T.fail("stuck at step %d (x=%d y=%d)", job.step, player.x, player.y)
+			input.override = nil
+			job.seconds = nil
+			job.frames = job.frame
+		end
+	end,
+	finish = function()
+		input.override = nil
+		T.check(world.complete, "the goal was not reached")
+	end,
+})
