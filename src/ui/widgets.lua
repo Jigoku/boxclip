@@ -107,11 +107,13 @@ end
 	compact header for a small panel: a title on the left, an optional
 	hint on the right (eg; the key that closes it), and a rule below.
 	hintfont: eg; the mono font, for key names the body font lacks (`)
+	close: leave room on the right for a close button (ui.closebutton)
 	returns the y where the panel's content starts
 --]]
-function ui.heading(x, y, w, title, hint, alpha, hintfont)
+function ui.heading(x, y, w, title, hint, alpha, hintfont, close)
 	local c, f = ui.theme.colors, ui.theme.fonts
 	local pad = 12
+	local hintw = close and w - 46 or w - pad
 
 	love.graphics.setFont(f.heading)
 	if ui.world() then
@@ -124,10 +126,10 @@ function ui.heading(x, y, w, title, hint, alpha, hintfont)
 	if hint then
 		love.graphics.setFont(hintfont or f.small)
 		if ui.world() then
-			ui.shadowprint(hint, x, y + 13, c.subtitleworld, alpha, w - pad, "right")
+			ui.shadowprint(hint, x, y + 13, c.subtitleworld, alpha, hintw, "right")
 		else
 			ui.color(c.textfaint, alpha)
-			love.graphics.printf(hint, x, y + 13, w - pad, "right")
+			love.graphics.printf(hint, x, y + 13, hintw, "right")
 		end
 	end
 
@@ -439,4 +441,45 @@ function ui.tabs(labels, boxes, selected, hovered, alpha, font)
 		local colour = i == selected and c.text or (i == hovered and c.text or c.textdim)
 		ui.shadowprint(label, b.x + 12, by + 7, colour, alpha)
 	end
+end
+
+
+-- where a window's close button goes: its top right corner, as
+-- {x, y, w, h}
+function ui.closebox(x, y, w)
+	local size = 26
+	return { x = x + w - size - 10, y = y + 8, w = size, h = size }
+end
+
+
+-- true if px, py is inside box ({x, y, w, h})
+function ui.over(box, px, py)
+	return box ~= nil and px >= box.x and px < box.x + box.w and py >= box.y and py < box.y + box.h
+end
+
+
+-- a close button (a box from ui.closebox) with a cross; lit when hovered
+function ui.closebutton(box, hovered, alpha)
+	local c = ui.theme.colors
+	local x, y, s = box.x, box.y, box.w
+	if ui.world() then
+		local m = ui.theme.material
+		local f = hovered and 1 or 0.7
+		ui.platform(x, y, s, s, { compact = true, surface = false, shadow = false, alpha = alpha,
+			tint = hovered and m.move or { m.tint[1] * f, m.tint[2] * f, m.tint[3] * f } })
+	else
+		ui.color(hovered and c.rowhover or c.row, alpha)
+		love.graphics.rectangle("fill", x, y, s, s, ui.theme.radius.chip, ui.theme.radius.chip)
+	end
+	-- the cross, shadowed
+	local p = 8
+	love.graphics.setLineWidth(2.5)
+	for _, layer in ipairs({ { 1, { 0, 0, 0, 0.6 } }, { 0, hovered and { 0.1, 0.1, 0.12, 1 } or c.text } }) do
+		local o, colour = layer[1], layer[2]
+		if ui.world() and hovered and o == 1 then colour = { 1, 1, 1, 0.5 } end
+		ui.color(colour, alpha)
+		love.graphics.line(x + p + o, y + p + o, x + s - p + o, y + s - p + o)
+		love.graphics.line(x + s - p + o, y + p + o, x + p + o, y + s - p + o)
+	end
+	love.graphics.setLineWidth(1)
 end

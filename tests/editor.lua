@@ -986,6 +986,21 @@ T.job("entity browser", {
 			editor.entities[editor.entsel][1], editor.entities[third][1])
 		T.check(count() == entities, "the browser's clicks reached the world: %d entities, was %d", count(), entities)
 
+		-- the close button, and E, close it and leave the choice alone
+		local chosen = editor.entsel
+		love.keypressed(editor.binds.entbrowser)
+		local close = editor:browserlayout().close
+		editor:mousemoved(close.x + close.w / 2, close.y + close.h / 2, 1, 1)
+		T.check(editor.browser.closehover, "the close button is not lit under the pointer")
+		editor:mousepressed(close.x + close.w / 2, close.y + close.h / 2, 1)
+		editor:mousereleased(close.x + close.w / 2, close.y + close.h / 2, 1)
+		T.check(not editor.browser and editor.entsel == chosen, "the close button: browser %s, choice %s",
+			tostring(editor.browser), editor.entities[editor.entsel][1])
+		T.check(count() == entities, "clicking close reached the world")
+		love.keypressed(editor.binds.entbrowser)
+		love.keypressed(editor.binds.entbrowser)
+		T.check(not editor.browser and editor.entsel == chosen, "E did not close the browser")
+
 		-- the wheel scrolls a tab longer than the window
 		love.keypressed(editor.binds.entbrowser)
 		b = editor.browser
@@ -995,5 +1010,48 @@ T.job("entity browser", {
 		T.check(b.grid.scroll > 0 or b.grid:maxscroll() == 0, "the wheel did not scroll (max %d)", b.grid:maxscroll())
 		love.keypressed("escape")
 		editor.entsel = 1
+	end,
+})
+
+
+-- the close buttons: map settings and the save prompt cancel, help
+-- closes; none of the clicks reach the world
+T.job("close buttons", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local function count()
+			local n = 0
+			for _, list in pairs(world.entities) do n = n + #list end
+			return n
+		end
+		local entities = count()
+		local function click(box)
+			local x, y = box.x + box.w / 2, box.y + box.h / 2
+			editor:mousepressed(x, y, 1)
+			editor:mousereleased(x, y, 1)
+		end
+
+		-- map settings: a change, then close puts it back
+		local title = world.maptitle
+		love.keypressed(editor.binds.mapsettings)
+		love.textinput("!")
+		click(editor:settingslayout().close)
+		T.check(not editor.settings and world.maptitle == title, "map settings close: open %s, title %q",
+			tostring(editor.settings), world.maptitle)
+
+		-- the save prompt (its box is kept when it draws)
+		love.keypressed(editor.binds.savemap)
+		editor:drawsaveprompt()
+		click(editor.promptclose)
+		T.check(not editor.prompt and input.override == nil, "save prompt close: prompt %s", tostring(editor.prompt))
+
+		-- help
+		editor.showhelpmenu = true
+		editor:drawhelpmenu()
+		click(editor.helpclose)
+		T.check(not editor.showhelpmenu, "help close did not close it")
+
+		T.check(count() == entities, "a close button's click reached the world: %d entities, was %d", count(), entities)
 	end,
 })

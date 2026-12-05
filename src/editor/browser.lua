@@ -250,7 +250,7 @@ editor.browsertabs = {
 editor.browserhints = {
 	{ keys = "Tab", action = "Next tab" },
 	{ keys = "Enter", action = "Pick" },
-	{ keys = "Esc", action = "Close" },
+	{ keys = "Esc, E", action = "Close" },
 }
 
 
@@ -352,6 +352,7 @@ function editor:browserlayout()
 	l.tabs = ui.tablayout(labels, l.x + 16, top)
 	local gy = top + l.tabs[1].h + 14
 	l.hints = { x = l.x + 16, y = l.y + l.h - 36, w = l.w - 32 }
+	l.close = ui.closebox(l.x, l.y, l.w)
 	l.grid = { x = l.x + 26, y = gy + 8, w = l.w - 52 - 10, h = l.hints.y - 20 - gy - 8 }
 	b.grid:geometry(l.grid.x, l.grid.y, l.grid.w, l.grid.h, 112, self.thumbsize + 30, 10)
 	return l
@@ -362,6 +363,7 @@ function editor:browserhover(x, y)
 	local b = self.browser
 	local l = self:browserlayout()
 	b.grid.hover = b.grid:hit(x, y) or 0
+	b.closehover = ui.over(l.close, x, y)
 	b.tabhover = nil
 	for i, box in ipairs(l.tabs) do
 		if x >= box.x and x < box.x + box.w and y >= box.y and y < box.y + box.h then b.tabhover = i end
@@ -373,7 +375,9 @@ function editor:browserpressed(x, y, button)
 	if button ~= 1 then return end
 	local b = self.browser
 	self:browserhover(x, y)
-	if b.tabhover then
+	if b.closehover then
+		self:closebrowser()
+	elseif b.tabhover then
 		self:browsertab(b.tabhover)
 	elseif b.grid.hover > 0 then
 		b.grid.selected = b.grid.hover
@@ -402,7 +406,8 @@ function editor:drawbrowser()
 	local l = self:browserlayout()
 
 	ui.panel(l.x, l.y, l.w, l.h, { compact = true, solid = true })
-	ui.heading(l.x, l.y, l.w, "Entities", self.binds.entbrowser .. " close", nil, f.mono)
+	ui.heading(l.x, l.y, l.w, "Entities")
+	ui.closebutton(l.close, b.closehover)
 	ui.tabs(l.labels, l.tabs, b.tab, b.tabhover)
 
 	-- the grid, in a well

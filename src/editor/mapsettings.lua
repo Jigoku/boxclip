@@ -292,6 +292,7 @@ function editor:settingslayout()
 	l.rows.save = { x = l.x + l.w - 16 - 110, y = by, w = 110, h = 32 }
 	l.rows.cancel = { x = l.rows.save.x - 10 - 110, y = by, w = 110, h = 32 }
 	l.hints = { x = l.x + 16, y = by + 4, w = l.rows.cancel.x - l.x - 32 }
+	l.close = ui.closebox(l.x, l.y, l.w)
 	return l
 end
 
@@ -319,6 +320,12 @@ end
 function editor:settingspressed(x, y, button)
 	if button ~= 1 then return end
 	local l = self:settingslayout()
+
+	-- the close button cancels, as Esc does
+	if ui.over(l.close, x, y) then
+		self:cancelsettings()
+		return
+	end
 
 	if inside(l.grid, x, y) then
 		self.settings.drag = "grid"
@@ -396,7 +403,8 @@ function editor:drawsettings()
 
 	-- no backdrop: the map's colours and background show undimmed
 	ui.panel(l.x, l.y, l.w, l.h, { compact = true, solid = true })
-	ui.heading(l.x, l.y, l.w, "Map settings", world.map)
+	ui.heading(l.x, l.y, l.w, "Map settings", world.map, nil, nil, true)
+	ui.closebutton(l.close, ui.over(l.close, love.mouse.getPosition()))
 
 	local focus = self:settingsfield().id
 	for _, field in ipairs(self.settingsfields) do

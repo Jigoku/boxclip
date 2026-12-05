@@ -122,7 +122,10 @@ function editor:drawsaveprompt()
 
 	ui.backdrop()
 	ui.panel(x, y, pw, ph, { compact = true })
-	local fy = ui.heading(x, y, pw, "Save map", "maps/") + 10
+	local fy = ui.heading(x, y, pw, "Save map", "maps/", nil, nil, true) + 10
+	-- kept for the close button's clicks (editor:mousepressed)
+	self.promptclose = ui.closebox(x, y, pw)
+	ui.closebutton(self.promptclose, ui.over(self.promptclose, love.mouse.getPosition()))
 
 	-- the name being typed, with a blinking caret, then ".lua"
 	local fx, fw, fh = x + 16, pw - 32, f.item:getHeight() + 12

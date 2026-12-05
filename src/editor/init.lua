@@ -668,7 +668,14 @@ function editor:mousepressed(x,y,button)
 	if self:modal() then
 		self.modalpress = true
 		if self.settings then self:settingspressed(x, y, button)
-		elseif self.browser then self:browserpressed(x, y, button) end
+		elseif self.browser then self:browserpressed(x, y, button)
+		elseif self.prompt and button == 1 and ui.over(self.promptclose, x, y) then self:closesave() end
+		return
+	end
+	--the help window's close button (its release is kept from the world too)
+	if self.showhelpmenu and button == 1 and ui.over(self.helpclose, x, y) then
+		self.showhelpmenu = false
+		self.modalpress = true
 		return
 	end
 	if not editing then return end
@@ -1155,7 +1162,10 @@ function editor:drawhelpmenu()
 	local y = math.floor((love.graphics.getHeight() - h) / 2)
 
 	ui.panel(x, y, w, h, { solid = true })
-	local top = ui.heading(x, y, w, "Editor help", self.binds.helptoggle .. " close", nil, f.mono)
+	local top = ui.heading(x, y, w, "Editor help", nil, nil, nil, true)
+	-- kept for the close button's clicks (editor:mousepressed)
+	self.helpclose = ui.closebox(x, y, w)
+	ui.closebutton(self.helpclose, ui.over(self.helpclose, love.mouse.getPosition()))
 	ui.well(x + 8, top - 6, w - 16, y + h - top - 4)
 
 	love.graphics.setScissor(x, top, w, y + h - top - 8)
