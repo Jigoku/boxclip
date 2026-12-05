@@ -233,6 +233,7 @@ function world:draw()
 	enemies:draw()
 	traps:draw()
 	materials:draw()
+	holes:draw()
 	tips:draw()
 
 	player:draw()
@@ -472,6 +473,7 @@ function world:reset()
 		["bumper"] = {group = "bumpers"},
 		["spring"] = {group = "springs"},
 		["platform"] = {group = "platform"},
+		["hole"] = {group = "hole"},
 		["prop"] = {group = "props"},
 		["decal"] = {group = "decals"},
 		["tip"] = {group = "tips"}

@@ -33,6 +33,7 @@ T.job("place one of each entity", {
 		tips:add(480, -400, "tip")
 		enemies:add(540, -400, 100, 100, 0, "walker")
 		materials:add(700, -400, 40, 40, "death")
+		holes:add(830, -400, 20, 10)
 		decals:add(760, -400, 40, 40, 0, 1)
 		platforms:add(820, -400, 60, 20, true, false, false, 0, 0, false, 0, 1)
 	end,

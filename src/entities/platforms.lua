@@ -231,6 +231,7 @@ function platforms:draw()
 			end
 
 			love.graphics.stencil(stencil, "replace", 1)
+			holes:cut(platform)
 			love.graphics.setStencilTest("greater", 0)
 			love.graphics.draw(platform.mesh, platform.x, platform.y)
 			self:drawshadow(platform)
@@ -242,6 +243,7 @@ function platforms:draw()
 					love.graphics.rectangle("fill", platform.x, platform.y-platforms.grass[platform.surface]:getHeight()/2, platform.w, platform.h, self.radius, self.radius)
 				end
 				love.graphics.stencil(stencil, "replace", 1)
+				holes:cut(platform)
 				love.graphics.setStencilTest("greater", 0)
 				self:drawsurface(platform)
 				love.graphics.setStencilTest()

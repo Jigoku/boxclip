@@ -54,6 +54,7 @@ end
 editor.entorder = {
 	"tip",
 	"material",
+	"hole",
 	"trap",
 	"enemy",
 	"pickup",
@@ -73,7 +74,8 @@ editor.entorder = {
 editor.draggable = {
 	"platform", "platform_b", "platform_x", "platform_y", "platform_f", "platform_fb",
 	"decal",
-	"death"
+	"death",
+	"hole"
 } 
  
 
