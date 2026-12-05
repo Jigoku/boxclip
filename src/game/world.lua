@@ -62,6 +62,17 @@ world.backgrounds = {
 }
 world.backgroundcache = {}
 
+-- the colour a fixed tint fades to under a dark sky
+world.nighttint = { 0.26, 0.3, 0.44 }
+
+
+-- how light the sky is: 1 for a day sky, falling to 0 as it darkens
+-- (by its brightness to the eye)
+function world:daylight()
+	local light = 0.299 * sky_r + 0.587 * sky_g + 0.114 * sky_b
+	return math.max(0, math.min(1, (light - 0.05) / 0.4))
+end
+
 
 function world:getbackground(name)
 	for _, bg in ipairs(self.backgrounds) do
@@ -301,12 +312,20 @@ function world:drawparallax()
 	-- sky colour
 	love.graphics.setBackgroundColor(sky_r, sky_g, sky_b)
 
+	-- a fixed tint (mountains, clouds) dims and turns blue as the sky
+	-- darkens; the rest follow the accent colour
+	local day = world:daylight()
+	local night = world.nighttint
 	for i, img in ripairs(world.parallax.layers) do
 		local tint = world.parallax.tints[i] or { 1, 1, 1 }
 		if type(tint) == "function" then
 			love.graphics.setColor(tint(accent_r, accent_g, accent_b))
 		else
-			love.graphics.setColor(tint)
+			love.graphics.setColor(
+				tint[1] * (night[1] + (1 - night[1]) * day),
+				tint[2] * (night[2] + (1 - night[2]) * day),
+				tint[3] * (night[3] + (1 - night[3]) * day)
+			)
 		end
 		-- The background is drawn outside the camera transform.  Its quad remains
 		-- screen-sized, while the viewport offset is updated from camera movement.
