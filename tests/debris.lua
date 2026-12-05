@@ -98,8 +98,8 @@ T.job("no debris in a new map", {
 })
 
 
--- crates vary a little in colour by where they are: the same spot gives
--- the same colour, a move gives another, and the debris takes it
+-- crates vary a little in colour, and in texture, by where they are: the
+-- same spot gives the same, a move gives another, and the debris takes it
 T.job("crate colours vary by place", {
 	frames = 2,
 	setup = function()
@@ -120,6 +120,19 @@ T.job("crate colours vary by place", {
 			"a crate in the same place got another colour")
 		crate.x = crate.x + 10
 		T.check(crates:colour(crate) ~= r1, "a moved crate kept its colour")
+
+		-- the texture goes with the place too
+		local textures = {}
+		for _, c in ipairs(world.entities.crate) do textures[c.texture] = true end
+		local kinds = 0
+		for _ in pairs(textures) do kinds = kinds + 1 end
+		T.check(kinds == #crates.textures, "crates in a row used %d of %d textures", kinds, #crates.textures)
+		local first = world.entities.crate[1]
+		crates:add(first.x, first.y, "gem")
+		T.check(world.entities.crate[#world.entities.crate].texture == crates:texturefor(first.x, first.y),
+			"a crate didn't take its place's texture")
+		crates:colour(crate)
+		T.check(crate.texture == crates:texturefor(crate.x, crate.y), "a moved crate kept its old texture")
 
 		crates:shatter(crate)
 		local d = crates.debris[1]

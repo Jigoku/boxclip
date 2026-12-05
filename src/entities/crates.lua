@@ -21,13 +21,21 @@ crates.textures = textures:load("data/images/crates/")
 table.insert(editor.entities, {"crate", "crate"})
 
 
+-- a number from 0 to 1 for a place, the same every time
+local function hash(a, b)
+	local h = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
+	return h - math.floor(h)
+end
+
+
 function crates:add(x,y,type)
+	x, y = x or 0, y or 0
 	table.insert(world.entities.crate, {
-		x = x or 0,
-		y = y or 0,
+		x = x,
+		y = y,
 		w = self.textures[1]:getWidth(),
 		h = self.textures[1]:getHeight(),
-		texture = self.textures[love.math.random(#self.textures)],
+		texture = self:texturefor(x, y),
 		group = "crate",
 		type = type,
 		destroyed = false,
@@ -40,25 +48,29 @@ end
 
 
 
+-- the texture for a crate at x, y: the same every time the map loads
+function crates:texturefor(x, y)
+	return self.textures[math.floor(hash(x - 41.3, y + 7.9) * #self.textures) + 1]
+end
+
+
 -- a slight variation in colour for a crate at x, y: a little lighter or
 -- darker, and a touch warmer or cooler; the same every time the map loads
 function crates:variation(x, y)
-	local function hash(a, b)
-		local h = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
-		return h - math.floor(h)
-	end
 	local light = 0.76 + 0.32 * hash(x, y)
 	local warm = (hash(y + 17.1, x - 3.7) - 0.5) * 0.18
 	return light * (1 + warm), light, light * (1 - warm)
 end
 
 
--- the crate's colour: the theme's, varied by where it is (worked out
--- again only when it moves, in the editor)
+-- the crate's colour: the theme's, varied by where it is; its texture
+-- goes with its place too (both worked out again only when it moves, in
+-- the editor)
 function crates:colour(crate)
 	if crate.tintx ~= crate.x or crate.tinty ~= crate.y then
 		crate.tintx, crate.tinty = crate.x, crate.y
 		crate.tint_r, crate.tint_g, crate.tint_b = self:variation(crate.x, crate.y)
+		crate.texture = self:texturefor(crate.x, crate.y)
 	end
 	return crate_r * crate.tint_r, crate_g * crate.tint_g, crate_b * crate.tint_b
 end
@@ -109,6 +121,7 @@ end
 
 -- break crate into pieces, flying out from its middle
 function crates:shatter(crate)
+	local r, g, b = self:colour(crate)
 	local texture = crate.texture
 	local tw, th = texture:getDimensions()
 	local n = self.debriscells
@@ -121,7 +134,6 @@ function crates:shatter(crate)
 		cells[i], cells[j] = cells[j], cells[i]
 	end
 	local cx, cy = crate.x + crate.w / 2, crate.y + crate.h / 2
-	local r, g, b = self:colour(crate)
 	for k = 1, math.min(self.debrispieces, #cells) do
 		local col, row = cells[k] % n, math.floor(cells[k] / n)
 		local w = (col < n - 1 and love.math.random() < 0.4) and cw * 2 or cw
