@@ -394,7 +394,7 @@ function editor:drawsettings()
 	local c, f = ui.theme.colors, ui.theme.fonts
 	local l = self:settingslayout()
 
-	ui.backdrop()
+	-- no backdrop: the map's colours and background show undimmed
 	ui.panel(l.x, l.y, l.w, l.h, { compact = true, solid = true })
 	ui.heading(l.x, l.y, l.w, "Map settings", world.map)
 
