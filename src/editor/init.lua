@@ -70,9 +70,11 @@ editor.attrrate = 120			--travel distance / scroll speed change per second ([ / 
 editor.errortex = love.graphics.newImage("data/images/editor/error.png")
 
 -- minimap
-editor.mmapw = love.graphics.getWidth()/3
-editor.mmaph = love.graphics.getHeight()/3
-editor.mmapscale = camera.scale/4 --minimap zoom; follows the camera in update
+editor.mmapsize = 1/6 --minimap width and height, as a part of the screen's
+editor.mmapzoom = 1/8 --minimap scale, as a part of the camera's
+editor.mmapw = love.graphics.getWidth()*editor.mmapsize
+editor.mmaph = love.graphics.getHeight()*editor.mmapsize
+editor.mmapscale = camera.scale*editor.mmapzoom --follows the camera in update
 editor.mmapcanvas = love.graphics.newCanvas( editor.mmapw, editor.mmaph )
 
 -- texture preview
@@ -323,8 +325,8 @@ end
 
 
 function editor:resize(w, h)
-	self.mmapw = w / 3
-	self.mmaph = h / 3
+	self.mmapw = w * self.mmapsize
+	self.mmaph = h * self.mmapsize
 	self.mmapcanvas = love.graphics.newCanvas(self.mmapw, self.mmaph)
 end
 
@@ -346,7 +348,7 @@ function editor:update(dt)
 	if not self:modal() then self:selection() end
 
 	--adjust mmap scale
-	self.mmapscale = camera.scale/4
+	self.mmapscale = camera.scale*self.mmapzoom
 
 	self:updatebrowser(dt)
 
