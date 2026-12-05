@@ -26,11 +26,11 @@
 holes = {}
 
 -- the false depth drawn inside a hole, as if the platform had thickness:
--- an inner shadow along the top and left edges, fading over depth px,
--- and a light lip along the bottom and right
+-- an inner shadow along the bottom and right edges, fading over depth
+-- px, and a light lip along the top and left
 holes.depth = 12        -- px, at most a third of the hole's size
 holes.steps = 6         -- strips the shadow fades over
-holes.shade = 0.55      -- shadow alpha at the top edge (the left is lighter)
+holes.shade = 0.55      -- shadow alpha at the bottom edge (the right is lighter)
 holes.lip = 0.18        -- alpha of the light lip
 
 table.insert(editor.entities, {"hole", "hole"})
@@ -104,15 +104,15 @@ function holes:drawdepth(platform)
 			for i = 0, self.steps - 1 do
 				local a = self.shade * (1 - i / self.steps)
 				love.graphics.setColor(0, 0, 0, a)
-				love.graphics.rectangle("fill", x, y + i * s, w, s)
+				love.graphics.rectangle("fill", x, y + h - (i + 1) * s, w, s)
 				love.graphics.setColor(0, 0, 0, a * 0.6)
-				love.graphics.rectangle("fill", x + i * s, y + s * self.steps, s, h - s * self.steps)
+				love.graphics.rectangle("fill", x + w - (i + 1) * s, y, s, h - s * self.steps)
 			end
 
-			-- light lip on the far edges
+			-- light lip on the other edges
 			love.graphics.setColor(1, 1, 1, self.lip)
-			love.graphics.rectangle("fill", x, y + h - 2, w, 2)
-			love.graphics.rectangle("fill", x + w - 2, y, 2, h - 2)
+			love.graphics.rectangle("fill", x, y, w, 2)
+			love.graphics.rectangle("fill", x, y + 2, 2, h - 2)
 		end
 	end
 

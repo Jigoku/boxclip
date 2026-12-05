@@ -68,8 +68,8 @@ T.job("hole cuts a platform", {
 })
 
 
--- the inside of a hole has false depth: a shadow along its top edge, a
--- light lip along its bottom, and the middle still shows what is behind
+-- the inside of a hole has false depth: a shadow along its bottom edge,
+-- a light lip along its top, and the middle still shows what is behind
 T.job("hole depth", {
 	frames = 2,
 	setup = function()
@@ -79,16 +79,19 @@ T.job("hole depth", {
 		local p = world.entities.platform[#world.entities.platform]
 		local img = render(p, 4990, 4990, 260, 120)
 		-- the hole spans x 60..120, y 30..70 in the image
-		local top = alpha(img, 90, 31)
-		T.check(top > 0.3 and top < 1, "no shadow along the top edge (alpha %.2f)", top)
-		local fade = alpha(img, 90, 40)
-		T.check(fade < top, "the shadow does not fade inward (%.2f at the edge, %.2f further in)", top, fade)
-		local lip = alpha(img, 90, 69)
-		T.check(lip > 0 and lip < 0.5, "no light lip along the bottom edge (alpha %.2f)", lip)
+		local edge = alpha(img, 90, 68)
+		T.check(edge > 0.3 and edge < 1, "no shadow along the bottom edge (alpha %.2f)", edge)
+		local fade = alpha(img, 90, 60)
+		T.check(fade < edge, "the shadow does not fade inward (%.2f at the edge, %.2f further in)", edge, fade)
+		local right = alpha(img, 118, 45)
+		T.check(right > 0 and right < edge, "no lighter shadow along the right edge (alpha %.2f)", right)
+		T.check(alpha(img, 61, 45) < 0.5 and alpha(img, 61, 45) > 0, "no lip along the left edge (alpha %.2f)", alpha(img, 61, 45))
+		local lip = alpha(img, 90, 30)
+		T.check(lip > 0 and lip < 0.5, "no light lip along the top edge (alpha %.2f)", lip)
 		-- canvas colours are multiplied by alpha: white reads as r = g = b = alpha
-		local r, g, b = img:getPixel(90, 69)
+		local r, g, b = img:getPixel(90, 30)
 		T.check(math.min(r, g, b) > lip * 0.9, "the lip is not light (%.2f %.2f %.2f at alpha %.2f)", r, g, b, lip)
-		T.check(alpha(img, 90, 55) == 0, "the middle of the hole is drawn (alpha %.2f)", alpha(img, 90, 55))
+		T.check(alpha(img, 90, 45) == 0, "the middle of the hole is drawn (alpha %.2f)", alpha(img, 90, 55))
 	end,
 })
 
