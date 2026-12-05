@@ -34,10 +34,16 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Build site
-        # only the page, the README it renders, and what the README links to
+        # README.md rendered by GitHub into .github/pages/template.html (in
+        # place of its "README" line), plus what the README links to
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir _site
-          cp index.html README.md LICENSE _site/
+          gh api markdown -f text="$(cat README.md)" -f mode=gfm -f context="$GITHUB_REPOSITORY" > readme.html
+          sed -e '/^README$/{r readme.html' -e 'd}' .github/pages/template.html > _site/index.html
+          grep -q '<h1' _site/index.html
+          cp README.md LICENSE _site/
           cp -r screenshots _site/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
