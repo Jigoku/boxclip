@@ -98,6 +98,93 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 end
 falling("snow", 60, function() world.weather = "snow" end)
 
+--[[
+	rain on platforms drawn over one another, at a low frame rate so a
+	drop can cross two tops in one frame. place(left, top, w, h) adds the
+	platforms and returns the boxes to count splashes on, by name; check
+	gets the counts. A splash on a box's top over a later box (drawn over
+	it) counts as "<name> covered"
+--]]
+local function stacked(label, place, check)
+	T.job(label, {
+		seconds = 4,
+		dt = function() return 1 / 15 end,
+		setup = function(job)
+			T.loadmap("newmap.lua", "game")
+			world.weather = "rain"
+			weather:update(1 / 60)
+			local boxes = place(weather:view())
+			job.counts = {}
+			job.splash = weather.splash
+			weather.splash = function(self, x, y, z)
+				for _, b in ipairs(boxes) do
+					if y == b.y and x >= b.x and x <= b.x + b.w then
+						local name = b.name
+						for _, over in ipairs(boxes) do
+							if over.order > b.order and x > over.x and x < over.x + over.w
+							and y > over.y and y <= over.y + over.h then
+								name = b.name .. " covered"
+							end
+						end
+						job.counts[name] = (job.counts[name] or 0) + 1
+					end
+				end
+				return job.splash(self, x, y, z)
+			end
+		end,
+		each = function()
+			-- the camera stays put
+			player.xvel, player.yvel = 0, 0
+		end,
+		finish = function(job)
+			weather.splash = job.splash
+			local n = function(name) return job.counts[name] or 0 end
+			check(n)
+		end,
+	})
+end
+
+-- add a platform (solid or a background one), and keep its box
+local function add(boxes, name, x, y, w, h, solid)
+	platforms:add(x, y, w, h, solid, false, false, 0, 0, false, 0, 1)
+	boxes[#boxes + 1] = { name = name, x = x, y = y, w = w, h = h, order = #world.entities.platform }
+end
+
+-- a solid platform stacked on the left half of another's top
+stacked("no splashes on a covered top", function(left, top, w, h)
+	local boxes = {}
+	add(boxes, "low", left + w * 0.1, top + h * 0.6, w * 0.8, 40, true)
+	add(boxes, "high", left + w * 0.1, top + h * 0.6 - 30, w * 0.4, 60, true)
+	return boxes
+end, function(n)
+	T.check(n("low covered") == 0, "%d splashes on the covered part of a top", n("low covered"))
+	T.check(n("low") > 0, "no splashes on the open part of the low platform")
+	T.check(n("high") > 0, "no splashes on the platform on top")
+end)
+
+-- a small background platform placed within a big one shows its top
+stacked("splashes on a platform placed within another", function(left, top, w, h)
+	local boxes = {}
+	add(boxes, "big", left + w * 0.1, top + h * 0.3, w * 0.8, h * 0.6, false)
+	add(boxes, "small", left + w * 0.3, top + h * 0.6, w * 0.4, 30, false)
+	return boxes
+end, function(n)
+	T.check(n("big") > 0, "no splashes on the big platform")
+	T.check(n("small") > 0, "no splashes on the small platform placed within it")
+end)
+
+-- but not if the big one is drawn over it
+stacked("no splashes on a platform hidden within another", function(left, top, w, h)
+	local boxes = {}
+	add(boxes, "small", left + w * 0.3, top + h * 0.6, w * 0.4, 30, false)
+	add(boxes, "big", left + w * 0.1, top + h * 0.3, w * 0.8, h * 0.6, false)
+	return boxes
+end, function(n)
+	T.check(n("big") > 0, "no splashes on the big platform")
+	T.check(n("small") + n("small covered") == 0, "%d splashes on a platform hidden within another",
+		n("small") + n("small covered"))
+end)
+
 T.job("no weather on other themes or in the editor", {
 	frames = 10,
 	setup = function()
