@@ -31,6 +31,10 @@ player.sprite = {
 -- seconds allowed between quick jump presses while held (see player.taps)
 player.tapwithin = 0.4
 
+-- seconds off the ground before the player is falling (running off an
+-- edge), so a frame or two between platforms doesn't count
+player.airborne = 0.06
+
 
 function player:init()
 	--initialize the player defaults
@@ -66,6 +70,7 @@ function player:init()
 	self.angle = 0
 	self.opacity = 1.0
 	self.carried = false
+	self.airtime = 0        -- seconds since last on the ground
 	self.grabbed = nil      -- what holds the player (a claw), if anything
 	self.taps = 0           -- quick jump presses while held, to break free
 	self.tapgap = 0         -- seconds since the last of them
@@ -259,7 +264,8 @@ function player:update(dt)
 		self.framedelay = 0.075
 		self.state = "slide"
 	elseif self.alive then
-		if self.jumping then
+		-- in the air: jumping, or off an edge for a moment
+		if self.jumping or self.airtime > self.airborne then
 			self.framedelay = 0
 
 			if self.yvel < 0 then
@@ -319,7 +325,9 @@ function player:update(dt)
 		local oldtex_w = self.sprite[ostate][self.frame]:getWidth()
 		local newtex_w = self.sprite[self.state][self.frame]:getWidth()
 
-		if newtex_h > oldtex_h then
+		-- taller: the feet stay where they were; shorter, on the ground
+		-- (eg; a slide) too, or they'd be left in the air and drop
+		if newtex_h > oldtex_h or self.carried then
 			self.y = self.y + (oldtex_h - newtex_h)
 		end
 
@@ -374,6 +382,7 @@ function player:update(dt)
 		physics:bumpers(self,dt)
 		physics:platforms(self, dt)
 		physics:update(self)
+		self.airtime = self.carried and 0 or self.airtime + dt
 
 	else
 		--death physics (float up)
