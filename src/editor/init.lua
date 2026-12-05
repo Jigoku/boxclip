@@ -927,6 +927,9 @@ end
 
 
 function editor:drawcursor()
+	-- a form draws the pointer above itself instead (see editor:draw)
+	if self:modal() then return end
+
 	-- detach camera so cursor doesn't scale in size
 	camera:detach()
 
@@ -1034,6 +1037,13 @@ function editor:draw()
 
 	self:drawsettings()
 	self:drawsaveprompt()
+
+	-- the pointer, above a form, where the mouse is
+	if self:modal() then
+		local x, y = love.mouse.getPosition()
+		love.graphics.setColor(1,1,1,1)
+		love.graphics.draw(self.mouse.cursors[1], x-self.mouse.hotspotx, y-self.mouse.hotspoty)
+	end
 end
 
 

@@ -283,6 +283,9 @@ scene("editor_settings", {
 		world:setcolour("accent", "#d96b2b")
 		editor:settingsslot(2)
 		editor.settings.focus = 2
+		-- the pointer, drawn above the form, on the Save button
+		local save = editor:settingslayout().rows.save
+		love.mouse.setPosition(save.x + 30, save.y + 12)
 	end,
 	finish = function() editor:closesettings() end,
 })
