@@ -50,7 +50,6 @@ editor.texturesel = 1			--texture slot to use for platforms
 editor.surfacesel = 2			--surface slot to use for platforms (0 = none)
 editor.showinfo = true			--display coordinates of entities
 editor.showmmap = true			--show minimap
-editor.showentmenu = true		--show entmenu
 editor.showhelpmenu = false		--show helpmenu
 editor.drawsel = false			--draw selection area
 editor.gridscale = 1			--grid mode; 0 disables the overlay
@@ -76,10 +75,6 @@ editor.mmaph = love.graphics.getHeight()/3
 editor.mmapscale = camera.scale/4 --minimap zoom; follows the camera in update
 editor.mmapcanvas = love.graphics.newCanvas( editor.mmapw, editor.mmaph )
 
--- entity selection menu: a ui.list over editor.entities
-editor.entlist = ui.list.new()
-editor.entlistrows = 10 -- rows shown at once
-
 -- texture preview
 editor.texmenutexsize = 75
 editor.texmenupadding = 10
@@ -96,10 +91,9 @@ editor.musicmenufadespeed = 5
 editor.musicmenutimer = 0
 editor.musicmenuduration = 4
 
---placable entities listed in entmenu
+--placable entities, shown in the entity browser (editor/browser.lua)
 --these are defined at top of entities/*.lua
 editor.entities = {}
-editor.entlist:setitems(editor.entities, 1)
 
 -- optional selection bounds per entity group, eg; editor.boundsowners.tip = tips
 -- an owner may define :selectbounds(e) returning x, y, w, h (see editor:bounds)
@@ -183,6 +177,10 @@ editor.help = {
 	{
 		editor.binds.themecycle,
 		"set the world theme"
+	},
+	{
+		editor.binds.entbrowser,
+		"browse entities to place"
 	},
 	{
 		editor.binds.mapsettings,
@@ -350,13 +348,7 @@ function editor:update(dt)
 	--adjust mmap scale
 	self.mmapscale = camera.scale/4
 
-	--entity menu follows the current placement selection
-	self:entmenulayout()
-	if self.entlist.selected ~= self.entsel then
-		self.entlist.selected = self.entsel
-		self.entlist:ensurevisible()
-	end
-	self.entlist:update(dt)
+	self:updatebrowser(dt)
 
 	--texture browser display
 	self.texmenutimer = math.max(0, self.texmenutimer - dt)
@@ -476,7 +468,7 @@ function editor:keypressed(key)
 		if key == self.binds.entcopy then self:copy() end
 		if key == self.binds.entpaste then self:paste() end
 		if key == self.binds.backgroundtoggle then world.parallax.enabled = not world.parallax.enabled end
-		if key == self.binds.entmenutoggle then self.showentmenu = not self.showentmenu end
+		if key == self.binds.entbrowser then self:openbrowser() end
 		if key == self.binds.flip then self:flip() end
 		if key == self.binds.guidetoggle then
 			self.gridscale = (self.gridscale + 1) % (self.gridscalemax + 1)
@@ -602,6 +594,7 @@ end
 
 function editor:wheelmoved(dx, dy)
 	if self.settings then self:settingswheel(dy) end
+	if self.browser then self:browserwheel(dy) end
 	if self:modal() then return end
     if love.keyboard.isDown(self.binds.camera) then
 		--camera zoom
@@ -619,7 +612,7 @@ function editor:wheelmoved(dx, dy)
 		--rotate an entity
 		self:rotate(dy)
 	else
-		--entmenu selection
+		--step through the placable entities
 		self.entsel = math.max(1,math.min(#self.entities,self.entsel - dy))
 
 	end
@@ -672,7 +665,8 @@ function editor:mousepressed(x,y,button)
 	--the press closed the form (Cancel, Save)
 	if self:modal() then
 		self.modalpress = true
-		if self.settings then self:settingspressed(x, y, button) end
+		if self.settings then self:settingspressed(x, y, button)
+		elseif self.browser then self:browserpressed(x, y, button) end
 		return
 	end
 	if not editing then return end
@@ -1019,7 +1013,7 @@ function editor:draw()
 				love.graphics.getWidth() / 2, love.graphics.getHeight() - 70, 1, ui.theme.fonts.body)
 		end
 
-		if self.showentmenu then self:drawentmenu() end
+		self:drawentpanel()
 		self:drawmusicmenu()
 		self:drawtexturesel()
 	end
@@ -1035,6 +1029,7 @@ function editor:draw()
 
 	if self.showhelpmenu then self:drawhelpmenu() end
 
+	self:drawbrowser()
 	self:drawsettings()
 	self:drawsaveprompt()
 
@@ -1164,44 +1159,6 @@ function editor:drawhelpmenu()
 		love.graphics.print(item[2], x + pad + keycol + 16, ry + 2)
 	end
 	love.graphics.setScissor()
-end
-
-
--- bottom left panel of the entity menu; also sizes its list
-function editor:entmenulayout()
-	local f = ui.theme.fonts
-	local pad, margin = 10, 12
-	local row, gap = 22, 2
-	local w = 230
-	local list_h = self.entlistrows * (row + gap) - gap
-	local header_h = 20 + f.heading:getHeight()
-	local h = header_h + list_h + pad
-	local x = margin
-	local y = love.graphics.getHeight() - h - margin
-	-- ui.heading puts content at y + header_h
-	self.entlist:geometry(x + pad, y + header_h, w - pad * 2, list_h, row, gap)
-	return x, y, w, h
-end
-
-
--- bottom left: entity types to place, with the current one under the cursor
-function editor:drawentmenu()
-	if not editing then return end
-
-	local c, f = ui.theme.colors, ui.theme.fonts
-	local x, y, w, h = self:entmenulayout()
-
-	ui.panel(x, y, w, h, { compact = true, solid = true })
-	ui.heading(x, y, w, "Entities", self.binds.entmenutoggle .. " hide", nil, f.mono)
-
-	self.entlist:draw(function(item, ix, iy, iw, ih, active)
-		love.graphics.setFont(f.heading)
-		ui.color(active and c.textactive or c.text)
-		love.graphics.print(item[1], ix + 18, iy + 2)
-		love.graphics.setFont(f.small)
-		ui.color(active and c.hintactive or c.textfaint)
-		love.graphics.printf(item[2] or "", ix, iy + 5, iw - 8, "right")
-	end)
 end
 
 
@@ -1476,6 +1433,7 @@ end
 
 function editor:mousemoved(x,y,dx,dy)
 	if self.settings then self:settingsdrag(x, y) end
+	if self.browser then self:browserhover(x, y) end
 	if not editing or self:modal() then return end
 
 	self.mouse.old_pos.x = self.mouse.x
@@ -1504,9 +1462,11 @@ end
 
 require "editor/saveprompt"
 require "editor/mapsettings"
+require "editor/browser"
 
 
--- true while a form (save prompt, map settings) has the keys and mouse
+-- true while a window (save prompt, map settings, entity browser) has
+-- the keys and mouse
 function editor:modal()
-	return self.prompt ~= nil or self.settings ~= nil
+	return self.prompt ~= nil or self.settings ~= nil or self.browser ~= nil
 end

@@ -23,4 +23,5 @@ ui = {}
 require("ui/theme")
 require("ui/widgets")
 require("ui/list")
+require("ui/grid")
 require("ui/colour")

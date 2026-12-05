@@ -79,6 +79,10 @@ function love.keypressed(key)
 		--so does the map settings form
 		editor:settingskey(key)
 		return
+	elseif mode == "editing" and editor.browser then
+		--and the entity browser
+		editor:browserkey(key)
+		return
 	else
 		if key == binds.console then
 			console:toggle()

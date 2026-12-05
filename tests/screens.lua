@@ -308,6 +308,27 @@ scene("game_desert", {
 	end,
 })
 
+-- the entity browser on the Props tab, a tile hovered; and on Platforms,
+-- with the small chosen-entity panel behind it
+local function browser(tabname, hover)
+	return {
+		setup = function()
+			titlescreen()
+			T.loadmap("1_act1.lua", "editing")
+			editor.paused = true
+			editor:openbrowser()
+			for i, t in ipairs(editor.browser.tabs) do
+				if t.name == tabname then editor:browsertab(i) end
+			end
+			editor.browser.grid:move(1, 0)
+			editor.browser.grid.hover = hover or 0
+		end,
+		finish = function() editor:closebrowser() end,
+	}
+end
+scene("editor_browser_props", browser("Props", 5))
+scene("editor_browser_enemies", browser("Enemies"))
+
 scene("editor_help", {
 	setup = function()
 		titlescreen()

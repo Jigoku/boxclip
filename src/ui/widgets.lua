@@ -370,3 +370,37 @@ function ui.colourgrid(image, x, y, w, h, u, v, alpha)
 	love.graphics.setLineWidth(1)
 	love.graphics.setScissor()
 end
+
+
+-- the boxes of a row of tabs from x, y, as {x, y, w, h} per label
+function ui.tablayout(labels, x, y, font)
+	font = font or ui.theme.fonts.body
+	local boxes, h = {}, font:getHeight() + 14
+	for i, label in ipairs(labels) do
+		local w = font:getWidth(label) + 28
+		boxes[i] = { x = x, y = y, w = w, h = h }
+		x = x + w + 4
+	end
+	return boxes
+end
+
+
+-- a row of tabs (boxes from ui.tablayout): the selected one filled in the
+-- accent hue, the hovered one lit
+function ui.tabs(labels, boxes, selected, hovered, alpha, font)
+	local c = ui.theme.colors
+	local r = ui.theme.radius.chip
+	font = font or ui.theme.fonts.body
+	love.graphics.setFont(font)
+	for i, label in ipairs(labels) do
+		local b = boxes[i]
+		if i == selected then
+			ui.color(c.cursor, alpha)
+		else
+			ui.color(i == hovered and c.rowhover or c.row, alpha)
+		end
+		love.graphics.rectangle("fill", b.x, b.y, b.w, b.h, r, r)
+		ui.color(i == selected and c.textactive or (i == hovered and c.text or c.textdim), alpha)
+		love.graphics.printf(label, b.x, b.y + 7, b.w, "center")
+	end
+end

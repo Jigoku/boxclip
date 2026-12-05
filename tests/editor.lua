@@ -881,3 +881,119 @@ T.job("map settings", {
 		love.filesystem.remove("maps/test_settings.lua")
 	end,
 })
+
+
+-- every palette entry gets a thumbnail drawn by its own draw function
+-- (not the name in a box), and drawing them leaves the map as it was
+T.job("thumbnails", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local counts = {}
+		for name, list in pairs(world.entities) do counts[name] = #list end
+		local theme, sky = world.theme, sky_r
+		local labelled = {}
+		for n, entry in ipairs(editor.entities) do
+			editor.thumbs[n] = nil
+			local drew
+			local ok = T.try("thumbnail " .. entry[1], function() drew = select(2, editor:thumbnail(n)) end)
+			if ok and not drew then labelled[#labelled + 1] = entry[1] end
+		end
+		T.check(#labelled == 0, "drawn as a name only: %s", T.join(labelled, ", "))
+		for name, list in pairs(world.entities) do
+			T.check(#list == (counts[name] or 0), "%s: %d entities, was %d", name, #list, counts[name] or 0)
+		end
+		T.check(world.theme == theme and sky_r == sky, "theme now %s, was %s", world.theme, theme)
+		T.check(editor.entsel == 1, "entsel changed to %d", editor.entsel)
+	end,
+})
+
+
+-- the entity browser (E): opens at the chosen entry, tabs hold every
+-- entry once, a click or Enter picks, Esc leaves the choice alone, and
+-- its clicks don't reach the world
+T.job("entity browser", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local function count()
+			local n = 0
+			for _, list in pairs(world.entities) do n = n + #list end
+			return n
+		end
+		local entities = count()
+
+		-- every palette entry in exactly one tab
+		local seen = {}
+		for _, tab in ipairs(editor:browsertablist()) do
+			for _, n in ipairs(tab.items) do seen[n] = (seen[n] or 0) + 1 end
+		end
+		for n, entry in ipairs(editor.entities) do
+			T.check(seen[n] == 1, "%s is in %d tabs", entry[1], seen[n] or 0)
+		end
+
+		-- opens at the chosen entry's tab and tile
+		local want
+		for n, entry in ipairs(editor.entities) do
+			if entry[1] == "spring_m" then want = n end
+		end
+		editor.entsel = want
+		love.keypressed(editor.binds.entbrowser)
+		local b = editor.browser
+		T.check(b, "E did not open the browser")
+		if not b then return end
+		T.check(input.override ~= nil, "the player's actions are not held off")
+		T.check(b.tabs[b.tab].name == "Bouncy" and b.tabs[b.tab].items[b.grid.selected] == want,
+			"opened at %s tile %d", b.tabs[b.tab].name, b.grid.selected)
+
+		-- arrows move, Esc closes without changing the choice
+		love.keypressed("right")
+		love.keypressed("escape")
+		T.check(not editor.browser and input.override == nil, "Esc did not close the browser")
+		T.check(editor.entsel == want, "Esc changed the choice to %s", editor.entities[editor.entsel][1])
+
+		-- Tab to the next tab, Enter picks its first entry
+		love.keypressed(editor.binds.entbrowser)
+		b = editor.browser
+		local tab = b.tab
+		love.keypressed("tab")
+		T.check(b.tab == tab % #b.tabs + 1 and b.grid.selected == 1, "Tab: tab %d tile %d", b.tab, b.grid.selected)
+		local first = b.tabs[b.tab].items[1]
+		love.keypressed("return")
+		T.check(not editor.browser and editor.entsel == first, "Enter picked %s, want %s",
+			editor.entities[editor.entsel][1], editor.entities[first][1])
+
+		-- a click on a tab, then on a tile, picks that tile
+		love.keypressed(editor.binds.entbrowser)
+		b = editor.browser
+		local l = editor:browserlayout()
+		local props
+		for i, t in ipairs(b.tabs) do
+			if t.name == "Props" then props = i end
+		end
+		local box = l.tabs[props]
+		editor:mousepressed(box.x + 5, box.y + 5, 1)
+		editor:mousereleased(box.x + 5, box.y + 5, 1)
+		T.check(b.tab == props, "clicking the Props tab: tab %s", b.tabs[b.tab].name)
+		editor:update(1 / 60)
+		local x, y, w, h = b.grid:tilebounds(3)
+		editor:mousemoved(x + w / 2, y + h / 2, 1, 1)
+		T.check(b.grid.hover == 3, "hover on tile 3: %d", b.grid.hover)
+		local third = b.tabs[props].items[3]
+		editor:mousepressed(x + w / 2, y + h / 2, 1)
+		editor:mousereleased(x + w / 2, y + h / 2, 1)
+		T.check(not editor.browser and editor.entsel == third, "clicked %s, want %s",
+			editor.entities[editor.entsel][1], editor.entities[third][1])
+		T.check(count() == entities, "the browser's clicks reached the world: %d entities, was %d", count(), entities)
+
+		-- the wheel scrolls a tab longer than the window
+		love.keypressed(editor.binds.entbrowser)
+		b = editor.browser
+		editor:browsertab(props)
+		editor:wheelmoved(0, -3)
+		for _ = 1, 60 do editor:update(1 / 60) end
+		T.check(b.grid.scroll > 0 or b.grid:maxscroll() == 0, "the wheel did not scroll (max %d)", b.grid:maxscroll())
+		love.keypressed("escape")
+		editor.entsel = 1
+	end,
+})

@@ -10,7 +10,7 @@ editor.binds = {
 	helptoggle = "h",
 	maptoggle = "m",
 	backgroundtoggle = "b",
-	entmenutoggle = "e",
+	entbrowser = "e",
 	mapsettings = "f2",
 	musicnext = "=",
 	musicprev = "-",

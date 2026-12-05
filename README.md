@@ -44,7 +44,7 @@ Only want to play? Get a [release build](https://github.com/Jigoku/boxclip/relea
 | Fullscreen | `F5` | |
 | Screenshot | `F12` | |
 
-**Editor:** choose *Edit Map* on the title screen, or *New Map* to start from an empty one. Press `H` for the full list of editor keys, `F1` to switch between editing and playing, `F2` for the map settings (title, description, theme, background, music and colours), and `F3` to save the map under a name you choose.
+**Editor:** choose *Edit Map* on the title screen, or *New Map* to start from an empty one. Press `E` to browse the entities to place, by kind, `H` for the full list of editor keys, `F1` to switch between editing and playing, `F2` for the map settings (title, description, theme, background, music and colours), and `F3` to save the map under a name you choose.
 
 See the [Wiki](https://github.com/Jigoku/boxclip/wiki) for more help with the game and editor.
 
