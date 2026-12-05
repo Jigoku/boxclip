@@ -436,6 +436,18 @@ function physics:trapsworld(dt)
 					trap.active = false
 				end
 			end
+
+		-- a fallen log or bridge comes back once its spot is out of view,
+		-- so going back the way you came never leaves a gap
+		elseif trap.origin and not trap.active and not world:inview(trap.origin) then
+			trap.x, trap.y = trap.origin.x, trap.origin.y
+			trap.timer = trap.origin.timer
+			trap.yvel = 0
+			trap.falling = false
+			trap.active = true
+			trap.origin = nil
+			collision:updateShape(trap)
+			console:debug("trap", "trap#%d %s back at x=%d y=%d", i, trap.type, math.round(trap.x), math.round(trap.y))
 		end
 	end
 end
@@ -463,6 +475,9 @@ function physics:traps(object, dt)
 						-- only player can make logs fall
 						if object.group == "players" then
 							if mode == "game" then
+								if not trap.falling then
+									trap.origin = { x = trap.x, y = trap.y, w = trap.w, h = trap.h, timer = trap.timer }
+								end
 								trap.falling = true
 								joystick:vibrate(0.25,0.25,0.5)
 								sound:play(sound.effects["creek"])
