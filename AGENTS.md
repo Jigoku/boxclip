@@ -61,7 +61,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `holes`: holes cut the platforms under them and move with them, are placed by dragging in the editor, survive save and reload, and leave collisions alone.
 - `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel.
-- `weather`: snow, rain and wisps keep their particles in view and spread out at any frame rate as the camera moves, rain splashes on platforms; none on other themes or in the editor; the weather is set in map settings and kept on save and reload.
+- `weather`: snow, rain and wisps keep their particles in view and spread out at any frame rate as the camera moves, rain splashes on platforms; none on other themes or in the editor; the weather is set in map settings and kept on save and reload; stars come out in a dark sky (`world:starlight`).
 - `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 
 Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes. Load maps with `T.loadmap`: it skips the act splash and the fade in, so the map itself shows while a test runs.

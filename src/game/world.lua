@@ -74,6 +74,68 @@ function world:daylight()
 end
 
 
+--[[
+	stars, in a sky dark enough for them: they fade in as the daylight
+	drops below world.starsfrom, and are all out by world.starsfull. A
+	fixed field over the screen, denser towards the top, twinkling, and
+	drifting a little with the camera; the background's layers cover them
+--]]
+world.starsfrom = 0.35
+world.starsfull = 0.1
+world.stars = {}
+for i = 1, 170 do
+	local bright = love.math.random()
+	world.stars[i] = {
+		u = love.math.random(),
+		v = love.math.random() ^ 1.6,
+		size = 0.6 + bright * bright * 1.6,
+		light = 0.45 + bright * 0.55,
+		-- a few of the brightest have a cross of light
+		cross = bright > 0.93,
+		rate = 0.5 + love.math.random() * 2.5,
+		phase = love.math.random() * math.pi * 2,
+		warm = love.math.random() < 0.2,
+	}
+end
+
+
+-- how much the stars show: 0 by day, 1 on a dark night
+function world:starlight()
+	local t = (self.starsfrom - self:daylight()) / (self.starsfrom - self.starsfull)
+	return math.max(0, math.min(1, t))
+end
+
+
+function world:drawstars()
+	local alpha = self:starlight()
+	if alpha <= 0 then return end
+	local sw, sh = love.graphics.getDimensions()
+	local time = love.timer.getTime()
+	-- far away: they drift a little as the camera moves
+	local du, dv = camera.x * 0.004 / sw, camera.y * 0.002 / sh
+	love.graphics.push("all")
+	for _, star in ipairs(self.stars) do
+		local x, y = ((star.u - du) % 1) * sw, ((star.v - dv) % 1) * sh
+		local twinkle = 0.7 + 0.3 * math.sin(time * star.rate + star.phase)
+		local a = star.light * twinkle * alpha
+		if star.warm then
+			love.graphics.setColor(1, 0.92, 0.78, a)
+		else
+			love.graphics.setColor(0.86, 0.92, 1, a)
+		end
+		love.graphics.circle("fill", x, y, star.size, 8)
+		if star.cross then
+			local r = star.size * 4 * twinkle
+			love.graphics.setColor(0.86, 0.92, 1, a * 0.5)
+			love.graphics.setLineWidth(1)
+			love.graphics.line(x - r, y, x + r, y)
+			love.graphics.line(x, y - r, x, y + r)
+		end
+	end
+	love.graphics.pop()
+end
+
+
 function world:getbackground(name)
 	for _, bg in ipairs(self.backgrounds) do
 		if bg.name == name then return bg end
@@ -306,11 +368,13 @@ function world:drawparallax()
 
 	if not world.parallax.enabled then
 		love.graphics.setBackgroundColor(sky_r, sky_g, sky_b)
+		world:drawstars()
 		return false
 	end
 
-	-- sky colour
+	-- sky colour, and stars in a dark one
 	love.graphics.setBackgroundColor(sky_r, sky_g, sky_b)
+	world:drawstars()
 
 	-- a fixed tint (mountains, clouds) dims and turns blue as the sky
 	-- darkens; the rest follow the accent colour

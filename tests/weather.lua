@@ -248,3 +248,24 @@ T.job("weather kept on reload", {
 		T.check(world.weather == nil, "a new map kept the weather %s", tostring(world.weather))
 	end,
 })
+
+
+-- stars come out when the sky is dark: a theme's, or a map's own colour
+T.job("stars in a dark sky", {
+	frames = 10,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		world:settheme("sunny")
+		T.check(world:starlight() == 0, "stars in a day sky (%.2f)", world:starlight())
+		world:settheme("night")
+		T.check(world:starlight() == 1, "the night theme's sky shows stars at %.2f", world:starlight())
+		-- a day theme with a dark sky of the map's own
+		world.colours = {}
+		world:settheme("sunny")
+		world:setcolour("sky", "#141a30")
+		T.check(world:starlight() > 0.5, "a dark sky colour shows stars at %.2f", world:starlight())
+		world:setcolour("sky", "#1e2a40")
+		local dusk = world:starlight()
+		T.check(dusk > 0 and dusk < 1, "a dusk sky shows stars at %.2f, want some", dusk)
+	end,
+})
