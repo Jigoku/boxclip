@@ -94,6 +94,10 @@ function enemies:draw()
 				self.types[enemy.type]:drawdebug(enemy, i)
 			end
 		end
+
+		-- what an enemy fires can be in view when it isn't
+		local def = self.types[enemy.type]
+		if def.drawshots then def:drawshots(enemy) end
 	end
 	world.enemies = count
 end
