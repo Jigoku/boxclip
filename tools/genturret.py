@@ -56,8 +56,7 @@ def base():
     # vent slits
     for x in (13, 16, 19):
         cv.shape(lambda p, x=x: p.rect(x, 19, x + 1.6, 25, r=0.6), DARK[3])
-    # a red warning stripe and a status pip on the right
-    cv.shape(lambda p: p.poly([(24, 25.5), (36.2, 25.5), (36.7, 23.5), (24, 23.5)]), RED[2], DARK[3], 0.5)
+    # a status pip on the right
     cv.shape(lambda p: p.circle(31, 19.5, 1.6), RED[1], DARK[3], 0.7)
     cv.shape(lambda p: p.circle(30.6, 19.1, 0.6), RED[0])
     # the socket the head sits in
