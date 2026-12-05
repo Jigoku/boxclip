@@ -66,7 +66,7 @@ function player:init()
 	self.angle = 0
 	self.opacity = 1.0
 	self.carried = false
-	self.grabbed = nil      -- what holds the player (a spider), if anything
+	self.grabbed = nil      -- what holds the player (a claw), if anything
 	self.taps = 0           -- quick jump presses while held, to break free
 	self.tapgap = 0         -- seconds since the last of them
 	self.jumpwas = false    -- jump was held last frame
@@ -361,7 +361,7 @@ function player:update(dt)
 	--]]
 
 	if self.grabbed then
-		-- held (eg; by a spider), which moves the player, lying down
+		-- held (eg; by a claw), which moves the player, lying down
 		self.sliding, self.jumping, self.xvel, self.yvel = true, false, 0, 0
 		collision:updateShape(self)
 

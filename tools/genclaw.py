@@ -5,19 +5,19 @@
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-"""Generate the spider enemy: a robotic claw on a cable, in the turret's
+"""Generate the claw enemy: a robot on a cable, in the turret's
 dark greys with a red lens.
 
-    python3 tools/genspider.py [out dir]
-        (default: src/data/images/enemies/spider)
+    python3 tools/genclaw.py [out dir]
+        (default: src/data/images/enemies/claw)
 
     mount.png  the bracket it hangs from, on a ceiling (30x10); the cable
                leaves it at (15, 10)
     body.png   the body (36x26); the cable meets it at (18, 0), its lens
-               at (18, 15) is lit in game, and the claws hinge at
+               at (18, 15) is lit in game, and the pincers hinge at
                (5, 20) and (31, 20)
-    claw.png   one claw (12x30), hanging from its hinge at (4, 3), the
-               tip hooked inward (to the right); the left claws are it
+    pincer.png one pincer (12x30), hanging from its hinge at (4, 3), the
+               tip hooked inward (to the right); the right pincer is it
                mirrored
 
 Needs Pillow; uses the drawing helpers in genprops.py.
@@ -31,7 +31,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from genprops import Canvas, IMAGES, a  # noqa: E402
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(IMAGES, "enemies", "spider")
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(IMAGES, "enemies", "claw")
 
 # light, mid, dark, outline: gunmetal, near black, as the turret's
 STEEL = [(132, 138, 150), (84, 88, 98), (48, 50, 58), (16, 17, 21)]
@@ -72,14 +72,14 @@ def body():
     # the lens's dark rim; lit in game
     cv.shape(lambda p: p.circle(18, 15, 4.6), DARK[3])
     cv.shape(lambda p: p.circle(18, 15, 3.4), RED[3])
-    # hinges for the claws
+    # hinges for the pincers
     for x in (5, 31):
         cv.shape(lambda p, x=x: p.circle(x, 20, 2.6), cv.ramp([(0, STEEL[0]), (1, DARK[2])], 17, 23), DARK[3], 0.7)
         screw(cv, x, 20, 0.9)
     cv.save("body", OUT)
 
 
-def claw():
+def pincer():
     cv = Canvas(12, 30)
     down = [(0, DARK[2]), (0.35, STEEL[1]), (0.6, DARK[0]), (1, DARK[3])]
     # the upper segment, a joint, then the hooked lower one
@@ -91,11 +91,11 @@ def claw():
     grip = cv.mask(lambda p: p.line([(5.6, 19), (8.2, 25.6)], 0.9))
     cv.paint(grip, RED[2])
     screw(cv, 4, 3, 1.4)
-    cv.save("claw", OUT)
+    cv.save("pincer", OUT)
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     mount()
     body()
-    claw()
+    pincer()

@@ -14,55 +14,56 @@
  --]]
 
 --[[
-	A spider: a robotic claw hanging on a cable from a mount on a ceiling,
+	A claw: a robot hanging on a cable from a mount on a ceiling,
 	placed at the mount. When the player passes beneath, within its reach
 	(movedist, set with [ / ] in the editor) and not behind a platform, its
 	alarm light comes on and it shudders a moment, then drops with its
-	claws open. If it catches the player it closes on them and reels them
+	pincers open. If it catches the player it closes on them and reels them
 	up, lying down; jump pressed quickly enough times breaks free, or at
 	the top it hurts them (player:die, which a shield takes) and lets go.
 	If it misses it climbs back. Either way it rests a moment before it
-	can drop again, longer after the player breaks free. The images are made by tools/genspider.py
+	can drop again, longer after the player breaks free. The images are
+	made by tools/genclaw.py
 --]]
 
-local spider = enemies:register("spider", {}, { movedist = 320 })
-spider.mount = love.graphics.newImage("data/images/enemies/spider/mount.png")
-spider.body = love.graphics.newImage("data/images/enemies/spider/body.png")
-spider.claw = love.graphics.newImage("data/images/enemies/spider/claw.png")
-enemies.textures["spider"] = { spider.body }
+local claw = enemies:register("claw", {}, { movedist = 320 })
+claw.mount = love.graphics.newImage("data/images/enemies/claw/mount.png")
+claw.body = love.graphics.newImage("data/images/enemies/claw/body.png")
+claw.pincer = love.graphics.newImage("data/images/enemies/claw/pincer.png")
+enemies.textures["claw"] = { claw.body }
 
--- where the parts meet, in their images (see tools/genspider.py)
-spider.cablex, spider.cabley = 15, 10     -- under the mount
-spider.lensx, spider.lensy = 18, 15       -- on the body
-spider.hingey, spider.hinges = 20, { 5, 31 }
-spider.clawx, spider.clawy = 4, 3         -- the claw's own hinge
+-- where the parts meet, in their images (see tools/genclaw.py)
+claw.cablex, claw.cabley = 15, 10     -- under the mount
+claw.lensx, claw.lensy = 18, 15       -- on the body
+claw.hingey, claw.hinges = 20, { 5, 31 }
+claw.pincerx, claw.pincery = 4, 3     -- the pincer's own hinge
 
 -- the cable hangs this far at rest
-spider.rest = 14
+claw.rest = 14
 -- how far either side of its cable it sees the player
-spider.sight = 50
+claw.sight = 50
 -- px/s: dropping, reeling the player in, and climbing back empty
-spider.dropspeed = 800
-spider.reelspeed = 240
-spider.climbspeed = 300
+claw.dropspeed = 800
+claw.reelspeed = 240
+claw.climbspeed = 300
 -- seconds: the warning before it drops, at the bottom after a miss, and
 -- resting before another drop (after the player breaks free, shaken)
-spider.warn = 0.35
-spider.linger = 0.25
-spider.cooldown = 1.2
-spider.shaken = 2.5
+claw.warn = 0.35
+claw.linger = 0.25
+claw.cooldown = 1.2
+claw.shaken = 2.5
 -- quick jump presses that break free of it (see player.taps)
-spider.escape = 3
--- claw angles (radians, out from hanging straight): at rest, open as it
+claw.escape = 3
+-- pincer angles (radians, out from hanging straight): at rest, open as it
 -- drops, closed on the player; and how fast they move
-spider.angles = { rest = 0.12, open = 0.7, shut = -0.18 }
-spider.clawspeed = 9
--- the claws' reach below the body's top, holding the player
-spider.grip = 34
+claw.angles = { rest = 0.12, open = 0.7, shut = -0.18 }
+claw.pincerspeed = 9
+-- the pincers' reach below the body's top, holding the player
+claw.grip = 34
 
 
-function spider:worldInsert(x,y,movespeed,movedist,dir,name)
-	local h = self.hingey + self.claw:getHeight() - self.clawy
+function claw:worldInsert(x,y,movespeed,movedist,dir,name)
+	local h = self.hingey + self.pincer:getHeight() - self.pincery
 	local enemy = {
 		x = x or 0,
 		y = y or 0,
@@ -93,13 +94,13 @@ end
 
 
 -- where the cable leaves the mount
-function spider:top(enemy)
+function claw:top(enemy)
 	return enemy.xorigin + self.cablex, enemy.yorigin + self.cabley
 end
 
 
 -- put the body at the end of its cable
-function spider:place(enemy)
+function claw:place(enemy)
 	local cx, cy = self:top(enemy)
 	enemy.x = cx - self.body:getWidth() / 2
 	enemy.y = cy + enemy.length
@@ -109,7 +110,7 @@ end
 
 -- the fixed area to select it by in the editor: the mount and the body at
 -- rest
-function spider:selectbounds(enemy)
+function claw:selectbounds(enemy)
 	local cx = enemy.xorigin + self.cablex
 	local w = self.body:getWidth()
 	return cx - w / 2, enemy.yorigin, w, self.cabley + self.rest + enemy.h
@@ -117,7 +118,7 @@ end
 
 
 -- whether the player is beneath, in reach and in sight
-function spider:sees(enemy)
+function claw:sees(enemy)
 	if not player.alive or player.grabbed then return false end
 	local cx, cy = self:top(enemy)
 	local px, py = player.x + player.w / 2, player.y + player.h / 2
@@ -127,15 +128,15 @@ function spider:sees(enemy)
 end
 
 
--- whether the claws, open below the body, are on the player
-function spider:catches(enemy)
+-- whether the pincers, open below the body, are on the player
+function claw:catches(enemy)
 	return collision:check(player.x, player.y, player.w, player.h,
 		enemy.x - 4, enemy.y + self.hingey, enemy.w + 8, enemy.h - self.hingey)
 end
 
 
--- hold the player under the claws, lying down
-function spider:hold(enemy)
+-- hold the player under the pincers, lying down
+function claw:hold(enemy)
 	player.x = enemy.x + enemy.w / 2 - player.w / 2
 	player.y = enemy.y + self.grip
 	player.newX, player.newY = player.x, player.y
@@ -144,7 +145,7 @@ function spider:hold(enemy)
 end
 
 
-function spider:checkCollision(enemy, dt)
+function claw:checkCollision(enemy, dt)
 	enemy.blink = (enemy.blink + dt) % 2
 	local want = self.angles.rest
 
@@ -161,7 +162,7 @@ function spider:checkCollision(enemy, dt)
 		end
 
 	elseif enemy.state == "warn" then
-		-- a shudder, claws opening, then the drop
+		-- a shudder, pincers opening, then the drop
 		want = self.angles.open
 		enemy.jolt = 1
 		enemy.wait = enemy.wait - dt
@@ -228,8 +229,8 @@ function spider:checkCollision(enemy, dt)
 
 	if enemy.state == "rest" then self:place(enemy) end
 
-	-- the claws move toward where they should be
-	local step = self.clawspeed * dt
+	-- the pincers move toward where they should be
+	local step = self.pincerspeed * dt
 	enemy.angle = enemy.angle + math.max(-step, math.min(step, want - enemy.angle))
 
 	-- the alarm light is on while it hunts
@@ -239,7 +240,7 @@ end
 
 
 -- [ / ] set how far it reaches below its rest, in whole px
-function spider:attribute(enemy, dir, dt)
+function claw:attribute(enemy, dir, dt)
 	enemy.reach = math.max(40, enemy.reach + dir * 300 * dt)
 	enemy.movedist = math.floor(enemy.reach + 0.5)
 	return true
@@ -248,14 +249,14 @@ end
 
 -- how bright the lens is, 0 to 1: a short blink every two seconds at
 -- rest, a fast flash with the alarm on
-function spider:light(enemy)
+function claw:light(enemy)
 	local idle = enemy.blink < 0.12 and 0.7 or 0.12
 	local alarm = 0.7 + 0.3 * math.sin(world.time * 18)
 	return idle + (alarm - idle) * enemy.alarm
 end
 
 
-function spider:draw(enemy)
+function claw:draw(enemy)
 	local cx, cy = self:top(enemy)
 	-- a shudder shakes the body side to side
 	local shake = enemy.jolt * 2 * math.sin(world.time * 70)
@@ -272,11 +273,11 @@ function spider:draw(enemy)
 	love.graphics.setColor(1, 1, 1, 1)
 	love.graphics.draw(self.mount, enemy.xorigin, enemy.yorigin)
 
-	-- the claws, behind the body: the left as drawn, hooking inward, the
+	-- the pincers, behind the body: the left as drawn, hooking inward, the
 	-- right mirrored; open swings them out
 	local hl, hr = self.hinges[1], self.hinges[2]
-	love.graphics.draw(self.claw, bx + hl, by + self.hingey, enemy.angle, 1, 1, self.clawx, self.clawy)
-	love.graphics.draw(self.claw, bx + hr, by + self.hingey, -enemy.angle, -1, 1, self.clawx, self.clawy)
+	love.graphics.draw(self.pincer, bx + hl, by + self.hingey, enemy.angle, 1, 1, self.pincerx, self.pincery)
+	love.graphics.draw(self.pincer, bx + hr, by + self.hingey, -enemy.angle, -1, 1, self.pincerx, self.pincery)
 
 	love.graphics.draw(self.body, bx, by)
 
@@ -296,7 +297,7 @@ function spider:draw(enemy)
 end
 
 
-function spider:drawdebug(enemy, i)
+function claw:drawdebug(enemy, i)
 	local x, y, w, h = self:selectbounds(enemy)
 	love.graphics.setColor(1,0.78,0.39,1)
 	love.graphics.rectangle("line", x, y, w, h)
