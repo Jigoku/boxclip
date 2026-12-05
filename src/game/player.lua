@@ -63,6 +63,7 @@ function player:init()
 	self.angle = 0
 	self.opacity = 1.0
 	self.carried = false
+	self.grabbed = nil      -- what holds the player (a spider), if anything
 	collision:newShape(self, self.group)
 	--self.candrop = false
 	--self.canjump = true
@@ -191,9 +192,9 @@ function player:update(dt)
 	self:camera(dt)
 	if paused or editing or world.splash.active then return end
 
-	-- player input / movement
+	-- player input / movement (none while something holds the player)
 
-	if self.alive then
+	if self.alive and not self.grabbed then
 		if (input:held("slide")) and self.carried then
 			self.sliding = true
 		end
@@ -235,7 +236,11 @@ function player:update(dt)
 	-- old/previous state
 	local ostate = self.state
 
-	if self.alive then
+	if self.alive and self.grabbed then
+		-- held, lying down
+		self.framedelay = 0.075
+		self.state = "slide"
+	elseif self.alive then
 		if self.jumping then
 			self.framedelay = 0
 
@@ -337,7 +342,12 @@ function player:update(dt)
 	end
 	--]]
 
-	if self.alive then
+	if self.grabbed then
+		-- held (eg; by a spider), which moves the player, lying down
+		self.sliding, self.jumping, self.xvel, self.yvel = true, false, 0, 0
+		collision:updateShape(self)
+
+	elseif self.alive then
 		self.carried = false
 		physics:applyVelocity(self, dt)
 		physics:applyGravity(self, dt)
@@ -388,6 +398,7 @@ function player:respawn()
 	self.jumping = false
 	self.dir = 0
 	self.sliding = false
+	self.grabbed = nil
 	self.lastdir = 0
 	self.alive = true
 	self.candrop = false
@@ -428,6 +439,7 @@ function player:die(this)
 		joystick:vibrate(2,2,1)
 
 		console:info("player", "killed by %s", this)
+		self.grabbed = nil
 		sound:play(sound.effects["die"])
 		self.alive = false
 		--player.dir = "idle" (change "dir" to state, left,right,idle,dead,jumping, etc)

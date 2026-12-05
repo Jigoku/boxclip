@@ -39,6 +39,35 @@ entities:register("enemy", enemies, {
 })
 
 
+-- whether a solid platform is in the way from x1,y1 to x2,y2 (what an
+-- enemy can see)
+function enemies:blocked(x1, y1, x2, y2)
+	local dx, dy = x2 - x1, y2 - y1
+	for _, p in ipairs(world.entities.platform) do
+		if p.clip then
+			-- the segment against the box, one axis at a time
+			local t0, t1 = 0, 1
+			local hit = true
+			for axis = 1, 2 do
+				local o, d, lo, hi
+				if axis == 1 then o, d, lo, hi = x1, dx, p.x, p.x + p.w
+				else o, d, lo, hi = y1, dy, p.y, p.y + p.h end
+				if d == 0 then
+					if o <= lo or o >= hi then hit = false break end
+				else
+					local a, b = (lo - o) / d, (hi - o) / d
+					if a > b then a, b = b, a end
+					t0, t1 = math.max(t0, a), math.min(t1, b)
+					if t0 >= t1 then hit = false break end
+				end
+			end
+			if hit then return true end
+		end
+	end
+	return false
+end
+
+
 -- an enemy type's fixed selectable area, if it has one (see editor:bounds)
 function enemies:selectbounds(e)
 	local def = self.types[e.type]
@@ -47,14 +76,17 @@ end
 
 
 -- register an enemy type; called by each file in entities/enemies/
--- opts.hidden keeps the type out of the editor palette
+-- opts.hidden keeps the type out of the editor palette; opts.movedist is
+-- the travel a placed one starts with (100 if not given)
 function enemies:register(name, def, opts)
 	assert(not self.types[name], "duplicate enemy type: " .. name)
 	self.types[name] = def
 	if not (opts and opts.hidden) then
 		-- movespeed/movedist shouldn't be hardcoded here
 		entities:palette(name, "enemy", {
-			place = function(x, y) enemies:add(x, y, 100, 100, editor.entdir, name) end,
+			place = function(x, y)
+				enemies:add(x, y, 100, opts and opts.movedist or 100, editor.entdir, name)
+			end,
 		})
 	end
 	return def

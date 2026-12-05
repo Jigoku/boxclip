@@ -58,7 +58,7 @@ Existing style (lowercase names, colon methods, global tables, existing indentat
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |
 | `title` | title navigation by keys, mouse, wheel; choosing the gamepad | `menus/title.lua`, `joystick.lua` |
 | `pause` | pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide | `sound.lua`, pausing in `input.lua`, the slide sound |
-| `springs`, `turret`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust) | `springs.lua`, `enemies/turret.lua`, crates, `particles.lua`, `weather.lua` |
+| `springs`, `turret`, `spider`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust; `spider`: grabbing and holding the player) | `springs.lua`, `enemies/turret.lua`, `enemies/spider.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`) | `src/ui/`, `console.lua`, title, other drawing |
 
 To prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at few screenshots, cropped, only when the look is meant to change.
