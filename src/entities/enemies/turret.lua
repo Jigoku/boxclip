@@ -293,12 +293,11 @@ function turret:draw(enemy)
 	love.graphics.setColor(1,1,1,1)
 	love.graphics.draw(self.base, enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, enemy.dir * math.pi / 2, 1, 1, bw / 2, bh / 2)
 
-	-- the head, kept the right way up on either side
-	local side = turnto(self:facing(enemy), enemy.aim) < 0 and -1 or 1
+	-- the head; it's round about the barrel, so it turns without flipping
 	-- it kicks back as it fires
 	local kick = enemy.flash * 30
 	local c, s = math.cos(enemy.aim), math.sin(enemy.aim)
-	love.graphics.draw(self.head, px - c * kick, py - s * kick, enemy.aim, 1, side, self.headx, self.heady)
+	love.graphics.draw(self.head, px - c * kick, py - s * kick, enemy.aim, 1, 1, self.headx, self.heady)
 
 	-- the lens and its glow
 	local glow = weather.glow

@@ -18,6 +18,7 @@ lens.
 
 Needs Pillow; uses the drawing helpers in genprops.py.
 """
+import math
 import os
 import sys
 
@@ -25,7 +26,7 @@ from PIL import ImageChops
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from genprops import Canvas, IMAGES, a  # noqa: E402
+from genprops import Canvas, IMAGES, a, lerp  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(IMAGES, "enemies", "turret")
 
@@ -68,26 +69,29 @@ def base():
 def head():
     cv = Canvas(40, 24)
     cx, cy = 12, 12
-    # the barrel: a shroud, then the bore with cooling rings and a muzzle
-    down = [(0, STEEL[0]), (0.35, STEEL[1]), (1, DARK[3])]
-    cv.shape(lambda p: p.rect(cx, cy - 4, 31, cy + 4, r=1), cv.ramp(down, cy - 4, cy + 4), DARK[3], 1)
-    cv.shape(lambda p: p.rect(29, cy - 2.4, 38, cy + 2.4, r=0.6), cv.ramp(down, cy - 2.4, cy + 2.4), DARK[3], 0.9)
+    # the barrel: a shroud, then the bore with cooling rings and a muzzle,
+    # lit along its middle so it looks the same turned any way
+    def across(r):
+        return cv.ramp([(0, DARK[3]), (0.5, STEEL[0]), (1, DARK[3])], cy - r, cy + r)
+    cv.shape(lambda p: p.rect(cx, cy - 4, 31, cy + 4, r=1), across(4), DARK[3], 1)
+    cv.shape(lambda p: p.rect(29, cy - 2.4, 38, cy + 2.4, r=0.6), across(2.4), DARK[3], 0.9)
     for x in (19, 22.5, 26):
         cv.shape(lambda p, x=x: p.rect(x, cy - 4.6, x + 1.4, cy + 4.6, r=0.4), DARK[2])
-    cv.shape(lambda p: p.rect(36, cy - 3, 39, cy + 3, r=0.6), cv.ramp(down, cy - 3, cy + 3), DARK[3], 0.8)
+    cv.shape(lambda p: p.rect(36, cy - 3, 39, cy + 3, r=0.6), across(3), DARK[3], 0.8)
     cv.shape(lambda p: p.rect(38, cy - 1.1, 39.4, cy + 1.1), DARK[3])
-    # the dome, lit from the top left
-    dome = cv.shape(lambda p: p.circle(cx, cy, 10), cv.ramp([(0, STEEL[1]), (0.45, DARK[0]), (1, DARK[3])],
-                                                             cy - 10, cy + 10), DARK[3], 1.2)
-    shine = cv.mask(lambda p: p.ellipse(cx - 7.5, cy - 8.5, cx + 2, cy - 3))
-    cv.paint(ImageChops.multiply(dome, shine), a(STEEL[0], 110))
-    # a red band across the dome, and the lens's dark rim; the lens itself
-    # is lit in game
-    band = cv.mask(lambda p: p.rect(cx - 10, cy + 4.2, cx + 10, cy + 5.8))
-    cv.paint(ImageChops.multiply(dome, band), RED[2])
+    # the dome, shaded round from its middle, so it looks the same turned
+    # any way
+    cv.shape(lambda p: p.circle(cx, cy, 10), DARK[3], DARK[3], 1.2)
+    for i in range(10):
+        t = i / 9
+        cv.shape(lambda p, r=10 - t * 6.5: p.circle(cx, cy, r), lerp(DARK[2], STEEL[1], t))
+    # a ring of screws around the lens
+    for k in range(6):
+        ang = k * math.pi / 3 + math.pi / 6
+        screw(cv, cx + math.cos(ang) * 7.4, cy + math.sin(ang) * 7.4, 0.9)
+    # the lens's dark rim; the lens itself is lit in game
     cv.shape(lambda p: p.circle(cx, cy, 4.2), DARK[3])
     cv.shape(lambda p: p.circle(cx, cy, 3.1), RED[3])
-    cv.shape(lambda p: p.circle(cx - 1, cy - 1, 0.9), a(RED[0], 120))
     cv.save("head", OUT)
 
 
