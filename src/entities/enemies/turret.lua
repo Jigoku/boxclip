@@ -131,34 +131,6 @@ local function turntoward(enemy, a, step)
 end
 
 
--- whether a solid platform is in the way from x1,y1 to x2,y2
-function turret:blocked(x1, y1, x2, y2)
-	local dx, dy = x2 - x1, y2 - y1
-	for _, p in ipairs(world.entities.platform) do
-		if p.clip then
-			-- the segment against the box, one axis at a time
-			local t0, t1 = 0, 1
-			local hit = true
-			for axis = 1, 2 do
-				local o, d, lo, hi
-				if axis == 1 then o, d, lo, hi = x1, dx, p.x, p.x + p.w
-				else o, d, lo, hi = y1, dy, p.y, p.y + p.h end
-				if d == 0 then
-					if o <= lo or o >= hi then hit = false break end
-				else
-					local a, b = (lo - o) / d, (hi - o) / d
-					if a > b then a, b = b, a end
-					t0, t1 = math.max(t0, a), math.min(t1, b)
-					if t0 >= t1 then hit = false break end
-				end
-			end
-			if hit then return true end
-		end
-	end
-	return false
-end
-
-
 -- whether it can see the player: in range, in its arc and not behind a
 -- platform; returns the angle to them and how far they are
 function turret:sees(enemy, px, py)
@@ -169,7 +141,7 @@ function turret:sees(enemy, px, py)
 	if dist > self.range then return false end
 	local angle = math.atan2(dy, dx)
 	if math.abs(turnto(self:facing(enemy), angle)) > self.arc then return false end
-	if self:blocked(px, py, tx, ty) then return false end
+	if enemies:blocked(px, py, tx, ty) then return false end
 	return true, angle, dist
 end
 
