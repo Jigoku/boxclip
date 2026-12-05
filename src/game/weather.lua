@@ -1,5 +1,5 @@
 --[[
- * Copyright (C) 2015 - 2022 Ricky K. Thomson
+ * Copyright (C) 2015 - 2026 Ricky K. Thomson
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,111 +13,96 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  --]]
 
+--[[
+	snow, on themes in weather.snowthemes. A fixed set of flakes, each
+	kept as a place in the view (0 - 1 across and down), so they wrap
+	around its edges as they fall and stay spread evenly, whatever the
+	zoom. Each has a depth: near ones are bigger, brighter and faster,
+	and move more with the camera than far ones
+--]]
+
 weather = {}
 weather.particles = {}
 weather.maxparticles = 300
+weather.snowthemes = { frost = true }
+-- px/s the flakes drift sideways
+weather.wind = -30
+-- seconds the snow takes to fade in
+weather.fadetime = 1.5
+weather.fade = 0
+weather.time = 0
+
+
+-- the part of the world in view: left, top, width, height
+function weather:view()
+	local w = love.graphics.getWidth() / camera.scale
+	local h = love.graphics.getHeight() / camera.scale
+	return camera.x - w / 2, camera.y - h / 2, w, h
+end
+
+
+function weather:snowing()
+	return not editing and self.snowthemes[world.theme] == true
+end
+
 
 function weather:populate()
-	if #self.particles < 1 then
-		while #self.particles < self.maxparticles do
-			local x = love.math.random(camera.x-love.graphics.getWidth()/2/camera.scale,camera.x+love.graphics.getWidth()/2/camera.scale)
-			local y = love.math.random(camera.y-love.graphics.getHeight()/2/camera.scale,camera.y+love.graphics.getHeight()/2/camera.scale)
-			table.insert(self.particles,{
-				x = x,
-				y = y,
-				radius = love.math.random(2,3),
-				segments = 10,
-				r = love.math.random(200,255)/255,
-				g = love.math.random(200,255)/255,
-				b = love.math.random(200,255)/255,
-				o = love.math.random(0,255)/255,
-				yvel = love.math.random(10,120),
-				xvel = love.math.random(0,-50)
-			})
-		end
+	self.particles = {}
+	for _ = 1, self.maxparticles do
+		local z = 0.3 + love.math.random() * 0.7
+		local shade = 0.85 + love.math.random() * 0.15
+		table.insert(self.particles, {
+			u = love.math.random(),
+			v = love.math.random(),
+			z = z,
+			radius = 1 + z * 2.2,
+			yvel = 30 + z * 70 + love.math.random() * 20,
+			xvel = self.wind * (0.5 + z * 0.5) + (love.math.random() - 0.5) * 20,
+			sway = 4 + z * 10,
+			swayrate = 0.6 + love.math.random() * 1.2,
+			phase = love.math.random() * math.pi * 2,
+			o = 0.35 + z * 0.55,
+			r = shade, g = shade, b = math.min(1, shade + 0.05),
+		})
 	end
+	self.fade = 0
+	self.camx, self.camy = camera.x, camera.y
 end
 
 
 function weather:update(dt)
-	if editing then
-		weather.particles = {}
+	if not self:snowing() then
+		if #self.particles > 0 then self.particles = {} end
 		return
 	end
+	if #self.particles == 0 then self:populate() end
 
-	weather:populate()
+	local _, _, w, h = self:view()
+	-- the camera's move this frame; a jump (a respawn, a doorway) moves
+	-- the snow with it rather than sweeping every flake across
+	local dx, dy = camera.x - self.camx, camera.y - self.camy
+	if math.abs(dx) > w or math.abs(dy) > h then dx, dy = 0, 0 end
+	self.camx, self.camy = camera.x, camera.y
 
-	if world.theme == "frost" then
+	self.time = self.time + dt
+	self.fade = math.min(1, self.fade + dt / self.fadetime)
 
-		while #self.particles < self.maxparticles do
-
-			local x,y
-			local rand = love.math.random(1,4)
-			--top
-			if rand == 1 then
-				x = love.math.random(camera.x-love.graphics.getWidth()/2/camera.scale,camera.x+love.graphics.getWidth()/2/camera.scale)
-				y = camera.y-love.graphics.getHeight()/2/camera.scale
-			--right
-			elseif rand == 2 then
-				x = camera.x+love.graphics.getWidth()/2/camera.scale
-				y = love.math.random(camera.y-love.graphics.getHeight()/2/camera.scale,camera.y+love.graphics.getHeight()/2/camera.scale)
-			--bottom
-			elseif rand == 3 then
-				x = love.math.random(camera.x-love.graphics.getWidth()/2/camera.scale,camera.x+love.graphics.getWidth()/2/camera.scale)
-				y = camera.y+love.graphics.getHeight()/2/camera.scale
-			--left
-			elseif rand == 4 then
-				x = camera.x-love.graphics.getWidth()/2/camera.scale
-				y = love.math.random(camera.y-love.graphics.getHeight()/2/camera.scale,camera.y+love.graphics.getHeight()/2/camera.scale)
-			end
-
-
-			table.insert(self.particles,{
-				x = x,
-				y = y,
-				radius = love.math.random(2,3),
-				segments = 10,
-				r = love.math.random(200,255)/255,
-				g = love.math.random(200,255)/255,
-				b = love.math.random(200,255)/255,
-				o = love.math.random(0,255)/255,
-				yvel = love.math.random(10,120),
-				xvel = love.math.random(0,-50)
-			})
-		end
-
-
-		for i,snow in ipairs(self.particles) do
-			snow.y = snow.y + snow.yvel * dt
-			snow.x = snow.x + snow.xvel * dt
-
-			snow.y = snow.y + player.yvel/10 * dt
-			snow.x = snow.x - player.xvel/10 * dt
-
-			snow.o = snow.o - 0.075 *dt
-
-
-			if snow.y > camera.y+love.graphics.getHeight()/2/camera.scale
-			or snow.y < camera.y-love.graphics.getHeight()/2/camera.scale
-			or snow.x > camera.x+love.graphics.getWidth()/2/camera.scale
-			or snow.x < camera.x-love.graphics.getWidth()/2/camera.scale
-			or snow.o < 0 then table.remove(self.particles,i)
-			end
-		end
-	else
-		self.particles = {}
+	for _, flake in ipairs(self.particles) do
+		-- a far flake moves less with the camera than the world does
+		flake.u = (flake.u + (flake.xvel * dt - dx * flake.z) / w) % 1
+		flake.v = (flake.v + (flake.yvel * dt - dy * flake.z) / h) % 1
 	end
 end
 
 
-
 function weather:draw()
-	if editing then return end
+	if not self:snowing() or #self.particles == 0 then return end
 
-	if world.theme == "frost" then
-		for i,particle in ipairs(self.particles) do
-			love.graphics.setColor(particle.r,particle.g,particle.b,particle.o)
-			love.graphics.circle("fill", particle.x,particle.y,particle.radius,particle.segments)
-		end
+	local left, top, w, h = self:view()
+	for _, flake in ipairs(self.particles) do
+		local x = left + flake.u * w + math.sin(self.time * flake.swayrate + flake.phase) * flake.sway
+		local y = top + flake.v * h
+		love.graphics.setColor(flake.r, flake.g, flake.b, flake.o * self.fade)
+		love.graphics.circle("fill", x, y, flake.radius, 8)
 	end
 end

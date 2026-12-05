@@ -61,6 +61,7 @@ There is no CI or lint config. `tests/` holds in-game tests: `tests/run.sh` appe
 - `holes`: holes cut the platforms under them and move with them, are placed by dragging in the editor, survive save and reload, and leave collisions alone.
 - `doorway`: doorways go to their target map and back, keep the map left, carry score and lives; the target is set in the editor and saved.
 - `title`: title screen navigation by keyboard, mouse and wheel.
+- `weather`: snow on the frost theme keeps its flakes in view and spread out at any frame rate as the camera moves; none on other themes or in the editor.
 - `screens`: screenshots of UI scenes into `tests/out/screens/` (`SCENES=<text>` picks scenes). To prove a refactor changes nothing visible, run it with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Reading screenshots costs tokens: look at a few, cropped, only when the look is meant to change.
 
 Write new tests with the `T.job` API described at the top of `tests/common.lua`. Report a known, unfixed bug with `T.knownfail` so the suite still passes. Load maps with `T.loadmap`: it skips the act splash and the fade in, so the map itself shows while a test runs.
@@ -73,6 +74,7 @@ Write new tests with the `T.job` API described at the top of `tests/common.lua`.
    - `src/mapio.lua`, `src/maps/`: `regression`.
    - Doorways (`src/entities/portals.lua`, `world:enterdoor`/`leavedoor`): `doorway`.
    - `src/menus/title.lua`: `title`, and `screens` with `SCENES=title`.
+   - `src/game/weather.lua`: `weather`.
    - `src/ui/`, `src/console.lua`, other drawing: `screens` with `SCENES=` set to the affected scenes.
 3. Run the game and check for errors.
 4. List what needs manual testing: game mode for gameplay; editor mode too for maps, entities, input or UI; map save and reload for map or entity changes.
