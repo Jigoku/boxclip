@@ -17,11 +17,12 @@
 	A spider: a robotic claw hanging on a cable from a mount on a ceiling,
 	placed at the mount. When the player passes beneath, within its reach
 	(movedist, set with [ / ] in the editor) and not behind a platform, its
-	alarm light comes on and it drops with its claws open. If it catches
-	the player it closes on them and reels them up, lying down and
-	helpless; at the top it hurts them (player:die, which a shield takes)
-	and lets go. If it misses it climbs back. Either way it rests a moment
-	before it can drop again. The images are made by tools/genspider.py
+	alarm light comes on and it shudders a moment, then drops with its
+	claws open. If it catches the player it closes on them and reels them
+	up, lying down; jump pressed quickly enough times breaks free, or at
+	the top it hurts them (player:die, which a shield takes) and lets go.
+	If it misses it climbs back. Either way it rests a moment before it
+	can drop again, longer after the player breaks free. The images are made by tools/genspider.py
 --]]
 
 local spider = enemies:register("spider", {}, { movedist = 320 })
@@ -39,14 +40,19 @@ spider.clawx, spider.clawy = 4, 3         -- the claw's own hinge
 -- the cable hangs this far at rest
 spider.rest = 14
 -- how far either side of its cable it sees the player
-spider.sight = 70
+spider.sight = 50
 -- px/s: dropping, reeling the player in, and climbing back empty
 spider.dropspeed = 800
 spider.reelspeed = 240
 spider.climbspeed = 300
--- seconds: at the bottom after a miss, and resting before another drop
+-- seconds: the warning before it drops, at the bottom after a miss, and
+-- resting before another drop (after the player breaks free, shaken)
+spider.warn = 0.35
 spider.linger = 0.25
 spider.cooldown = 1.2
+spider.shaken = 2.5
+-- quick jump presses that break free of it (see player.taps)
+spider.escape = 3
 -- claw angles (radians, out from hanging straight): at rest, open as it
 -- drops, closed on the player; and how fast they move
 spider.angles = { rest = 0.12, open = 0.7, shut = -0.18 }
@@ -77,6 +83,9 @@ function spider:worldInsert(x,y,movespeed,movedist,dir,name)
 		angle = self.angles.rest,
 		alarm = 0,
 		blink = love.math.random() * 2,
+		jolt = 0,      -- shudders, 0 to 1: warning, or the player struggling
+		taps = 0,      -- the player's presses it has felt
+		escaped = false,
 	}
 	self:place(enemy)
 	table.insert(world.entities.enemy, enemy)
@@ -141,23 +150,31 @@ function spider:checkCollision(enemy, dt)
 
 	if editing or mode ~= "game" then
 		-- still, at rest, in the editor
-		enemy.state, enemy.length, enemy.wait, enemy.alarm = "rest", self.rest, 0, 0
+		enemy.state, enemy.length, enemy.wait, enemy.alarm, enemy.jolt = "rest", self.rest, 0, 0, 0
 		if player.grabbed == enemy then player.grabbed = nil end
 
 	elseif enemy.state == "rest" then
 		enemy.wait = math.max(0, enemy.wait - dt)
 		if enemy.wait <= 0 and self:sees(enemy) then
-			enemy.state = "drop"
+			enemy.state, enemy.wait = "warn", self.warn
 			if world:inview(enemy) then sound:play(sound.effects["beep"]) end
 		end
+
+	elseif enemy.state == "warn" then
+		-- a shudder, claws opening, then the drop
+		want = self.angles.open
+		enemy.jolt = 1
+		enemy.wait = enemy.wait - dt
+		if enemy.wait <= 0 then enemy.state = "drop" end
 
 	elseif enemy.state == "drop" then
 		want = self.angles.open
 		enemy.length = math.min(self.rest + enemy.reach, enemy.length + self.dropspeed * dt)
 		self:place(enemy)
 		if player.alive and not player.grabbed and self:catches(enemy) then
-			enemy.state = "reel"
+			enemy.state, enemy.taps = "reel", 0
 			player.grabbed = enemy
+			player.taps, player.tapgap = 0, 0
 			sound:play(sound.effects["slice"])
 			joystick:vibrate(0.6, 0.6, 0.3)
 		elseif enemy.length >= self.rest + enemy.reach then
@@ -175,7 +192,17 @@ function spider:checkCollision(enemy, dt)
 		if player.grabbed ~= enemy or not player.alive then
 			-- let go of (eg; the player died to something else)
 			enemy.state = "climb"
+		elseif player.taps >= self.escape then
+			-- broken free: the player falls, it climbs back shaken
+			player.grabbed, player.sliding, player.taps = nil, false, 0
+			player.jumping, player.yvel = true, 0
+			enemy.state, enemy.escaped = "climb", true
+			sound:play(sound.effects["bounce"])
+			joystick:vibrate(0.4, 0.4, 0.2)
 		else
+			-- each press jolts it
+			if player.taps > enemy.taps then enemy.jolt = 1 end
+			enemy.taps = player.taps
 			enemy.length = math.max(self.rest, enemy.length - self.reelspeed * dt)
 			self:place(enemy)
 			self:hold(enemy)
@@ -192,9 +219,12 @@ function spider:checkCollision(enemy, dt)
 		enemy.length = math.max(self.rest, enemy.length - self.climbspeed * dt)
 		self:place(enemy)
 		if enemy.length <= self.rest then
-			enemy.state, enemy.wait = "rest", self.cooldown
+			enemy.state, enemy.wait = "rest", enemy.escaped and self.shaken or self.cooldown
+			enemy.escaped = false
 		end
 	end
+
+	enemy.jolt = math.max(0, enemy.jolt - dt * 5)
 
 	if enemy.state == "rest" then self:place(enemy) end
 
@@ -227,15 +257,17 @@ end
 
 function spider:draw(enemy)
 	local cx, cy = self:top(enemy)
-	local bx, by = enemy.x, enemy.y
+	-- a shudder shakes the body side to side
+	local shake = enemy.jolt * 2 * math.sin(world.time * 70)
+	local bx, by = enemy.x + shake, enemy.y
 
 	-- the cable, dark with a lit edge
 	love.graphics.setLineWidth(2)
 	love.graphics.setColor(0.09, 0.09, 0.11, 1)
-	love.graphics.line(cx, cy, cx, by + 2)
+	love.graphics.line(cx, cy, cx + shake, by + 2)
 	love.graphics.setLineWidth(1)
 	love.graphics.setColor(0.45, 0.47, 0.52, 1)
-	love.graphics.line(cx - 0.5, cy, cx - 0.5, by + 2)
+	love.graphics.line(cx - 0.5, cy, cx - 0.5 + shake, by + 2)
 
 	love.graphics.setColor(1, 1, 1, 1)
 	love.graphics.draw(self.mount, enemy.xorigin, enemy.yorigin)

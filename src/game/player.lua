@@ -28,6 +28,9 @@ player.sprite = {
 
 }
 
+-- seconds allowed between quick jump presses while held (see player.taps)
+player.tapwithin = 0.4
+
 
 function player:init()
 	--initialize the player defaults
@@ -64,6 +67,9 @@ function player:init()
 	self.opacity = 1.0
 	self.carried = false
 	self.grabbed = nil      -- what holds the player (a spider), if anything
+	self.taps = 0           -- quick jump presses while held, to break free
+	self.tapgap = 0         -- seconds since the last of them
+	self.jumpwas = false    -- jump was held last frame
 	collision:newShape(self, self.group)
 	--self.candrop = false
 	--self.canjump = true
@@ -191,6 +197,18 @@ end
 function player:update(dt)
 	self:camera(dt)
 	if paused or editing or world.splash.active then return end
+
+	-- jump presses while held: quick ones in a row (each within
+	-- player.tapwithin of the last) count toward breaking free
+	local jump = input:held("jump")
+	self.tapgap = self.tapgap + dt
+	if self.grabbed and jump and not self.jumpwas then
+		self.taps = self.tapgap <= self.tapwithin and self.taps + 1 or 1
+		self.tapgap = 0
+	elseif not self.grabbed then
+		self.taps = 0
+	end
+	self.jumpwas = jump
 
 	-- player input / movement (none while something holds the player)
 

@@ -14,9 +14,10 @@
  --]]
 
 --[[
-	spider: drops on the player passing beneath, grabs them, reels them up
-	lying down and helpless, hurts them at the top and lets go, at any frame
-	rate; a shield takes the hurt. It doesn't drop on a player out of reach,
+	spider: warns, then drops on the player passing beneath, grabs them,
+	reels them up lying down, hurts them at the top and lets go, at any
+	frame rate; a shield takes the hurt. Jump pressed quickly breaks free
+	(and it waits longer before another drop); pressed slowly it doesn't. It doesn't drop on a player out of reach,
 	to the side or behind a platform, or in the editor. Its reach is set
 	with [ / ] and kept on save and reload
 --]]
@@ -39,6 +40,8 @@ local function watch(label, fps, place, check, opts)
 			world.splash.opacity = 0
 			job.ready = false
 			job.states, job.seen = {}, {}
+			job.grabs = 0
+			input.override = nil
 		end,
 		each = function(job)
 			-- let the player land first
@@ -59,6 +62,8 @@ local function watch(label, fps, place, check, opts)
 				-- hurt: note whether it let go
 				job.died, job.released = true, player.grabbed == nil
 			end
+			if player.grabbed == s and not job.washeld then job.grabs = job.grabs + 1 end
+			job.washeld = player.grabbed == s
 			if player.grabbed == s then
 				job.held = true
 				job.lying = job.lying or player.state == "slide"
@@ -68,6 +73,7 @@ local function watch(label, fps, place, check, opts)
 			end
 		end,
 		finish = function(job)
+			input.override = nil
 			T.check(job.s.xorigin == job.ox and job.s.yorigin == job.oy, "the spider's mount moved")
 			check(job)
 		end,
@@ -78,7 +84,7 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 	watch(("a spider grabs, reels in and hurts the player at %dfps"):format(fps), fps, function()
 		return hang(300)
 	end, function(job)
-		T.check(T.join(job.states, " "):find("rest drop reel", 1, true), "states: %s", T.join(job.states, " "))
+		T.check(T.join(job.states, " "):find("rest warn drop reel", 1, true), "states: %s", T.join(job.states, " "))
 		T.check(job.held and job.lying, "held %s, lying down %s", tostring(job.held), tostring(job.lying))
 		T.check(job.highest and job.highest < job.start - 100, "the player wasn't pulled up (%s to %s)",
 			tostring(job.start), tostring(job.highest))
@@ -98,16 +104,48 @@ end, function(job)
 		tostring(player.grabbed))
 end, { seconds = 3 })
 
+-- press jump rate times a second, from the grab on
+local function mash(rate)
+	return function(job)
+		if player.grabbed == job.s then
+			job.mashed = job.mashed or job.frame
+			local t = (job.frame - job.mashed) * job.dt()
+			input.override = { jump = (t * rate) % 1 < 0.5 }
+		else
+			input.override = nil
+		end
+	end
+end
+
+for _, fps in ipairs({ 144, 60, 20 }) do
+	watch(("quick jump presses break free of a spider at %dfps"):format(fps), fps, function()
+		return hang(300)
+	end, function(job)
+		T.check(job.held, "the spider didn't grab the player")
+		T.check(player.alive and player.grabbed == nil, "alive %s, grabbed %s", tostring(player.alive),
+			tostring(player.grabbed))
+		T.check(job.grabs == 1, "grabbed %d times: it should wait after the player breaks free", job.grabs)
+		T.check(job.highest > job.start - 150, "pulled up too far before breaking free (%s to %s)",
+			tostring(job.start), tostring(job.highest))
+	end, { seconds = 2.5, each = mash(6) })
+end
+
+watch("slow jump presses don't break free of a spider", 60, function()
+	return hang(300)
+end, function(job)
+	T.check(job.held and job.died, "held %s, hurt %s", tostring(job.held), tostring(job.died))
+end, { seconds = 3, each = mash(1.5) })
+
 watch("a spider doesn't drop out of reach", 60, function()
 	return hang(500, 100)
 end, function(job)
-	T.check(not job.seen.drop, "it dropped on a player out of reach")
+	T.check(not job.seen.warn, "it dropped on a player out of reach")
 end, { seconds = 2 })
 
 watch("a spider doesn't drop on a player to the side", 60, function()
 	return hang(300, 320, 200)
 end, function(job)
-	T.check(not job.seen.drop, "it dropped on a player beside it")
+	T.check(not job.seen.warn, "it dropped on a player beside it")
 end, { seconds = 2 })
 
 watch("a spider doesn't drop through a platform", 60, function()
@@ -115,14 +153,14 @@ watch("a spider doesn't drop through a platform", 60, function()
 	platforms:add(player.x - 100, player.y - 150, 300, 30, true, false, false, 0, 0, false, 0, 1)
 	return s
 end, function(job)
-	T.check(not job.seen.drop, "it dropped through a platform")
+	T.check(not job.seen.warn, "it dropped through a platform")
 	T.check(player.alive, "the player died behind a platform")
 end, { seconds = 2 })
 
 watch("a spider misses and climbs back", 60, function()
 	return hang(300)
 end, function(job)
-	T.check(T.join(job.states, " ") == "rest drop miss climb" and job.s.state == "rest", "states: %s, now %s",
+	T.check(T.join(job.states, " ") == "rest warn drop miss climb" and job.s.state == "rest", "states: %s, now %s",
 		T.join(job.states, " "), job.s.state)
 	T.check(not job.held and player.alive, "held %s, alive %s", tostring(job.held), tostring(player.alive))
 	T.check(job.s.length == enemies.types.spider.rest, "not back up: cable %s", job.s.length)
