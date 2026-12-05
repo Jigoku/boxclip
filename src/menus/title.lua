@@ -51,8 +51,7 @@ title.hints = {
 }
 
 title.mainmenu = {
-	label = "Boxclip",
-	subtitle = "Alpha preview",
+	label = "Main menu",
 	{ "Play Map", hint = "Start a level", select=function() title:open(title:listmaps(0)) end },
 	{ "Edit Map", hint = "Open the map editor", select=function() title:open(title:listmaps(1)) end },
 	{ "New Map", hint = "Start a map in the editor", select=function()
@@ -123,11 +122,14 @@ title.menu:setitems(title.activemenu)
 
 function title:init()
 	mode = "title"
-	self.bg = love.graphics.newImage("data/images/platforms/0001.png")
-	self.bg:setWrap("repeat", "repeat")
-	self.bgquad = love.graphics.newQuad( 0,0, love.graphics.getWidth(), love.graphics.getHeight(), self.bg:getDimensions() )
-	self.bgx, self.bgy = 0, 0 -- background scroll, in pixels
-	self.bgscrollspeed = 25
+	-- behind the menu: the sunny theme's mountains, scrolling sideways as
+	-- if running through a level, without end (the layers wrap)
+	world.colours = {}
+	world:settheme("sunny")
+	world.parallax.enabled = true
+	world:setbackground("mountains")
+	self.bgx, self.bgtime = 0, 0 -- how far it has scrolled (world px), seconds
+	self.bgscrollspeed = 120
 
 	sound:playambient(0)
 	sound:playbgm("sounds/music/raspberry_jam.ogg")
@@ -231,21 +233,47 @@ end
 
 function title:layout()
 	local w, h = love.graphics.getDimensions()
-	local panel_w = math.min(560, math.max(360, w * 0.46))
-	local panel_h = math.min(h - 96, math.max(420, h * 0.72))
+	local panel_w = math.min(680, math.max(420, w * 0.56))
+	-- the logo above, the panel centred in the rest
+	local top = 28 + logo:height() + 16
+	local panel_h = math.min(h - top - 48, math.max(380, h * 0.62))
+	self.logoy = 28
 	local panel = {
 		x = math.floor((w - panel_w) / 2),
-		y = math.floor((h - panel_h) / 2),
+		y = math.floor(top + (h - top - panel_h) / 2),
 		w = panel_w,
 		h = panel_h,
 	}
 
-	local header = 132
+	local header = self:headerheight()
 	local footer = 58
 	self.menu:geometry(panel.x + 28, panel.y + header, panel.w - 56, panel.h - header - footer, 52, 8)
 
 	self.panel = panel
 	return panel
+end
+
+
+-- the panel's header: the menu's name, and its subtitle if it has one
+-- (the logo above carries the game's name)
+title.labelfont = fonts.large
+title.subtitlefont = fonts.menu
+
+function title:headerheight()
+	local h = 22 + self.labelfont:getHeight()
+	if self.activemenu and self.activemenu.subtitle then h = h + 2 + self.subtitlefont:getHeight() end
+	return h + 24
+end
+
+
+function title:drawheader(x, y)
+	local c = ui.theme.colors
+	love.graphics.setFont(self.labelfont)
+	ui.shadowprint(self.activemenu.label or name, x + 28, y + 22, c.title)
+	if self.activemenu.subtitle then
+		love.graphics.setFont(self.subtitlefont)
+		ui.shadowprint(self.activemenu.subtitle, x + 29, y + 24 + self.labelfont:getHeight(), c.subtitleworld)
+	end
 end
 
 
@@ -407,13 +435,6 @@ function title:wheelmoved(_, y)
 end
 
 
-function title:resize(w, h)
-	if self.bg then
-		self.bgquad = love.graphics.newQuad(0, 0, w, h, self.bg:getDimensions())
-	end
-end
-
-
 function title:draw()
 
 	if self.splash then
@@ -431,15 +452,11 @@ function title:draw()
 	local w, h = love.graphics.getDimensions()
 	local panel = self:layout()
 
-	love.graphics.setBackgroundColor(0.03, 0.04, 0.06, 1)
-	love.graphics.setColor(0.75, 0.82, 0.9, 0.28)
-	self.bgquad:setViewport(-self.bgx, -self.bgy, w, h)
-	love.graphics.draw(self.bg, self.bgquad, 0, 0)
-
-	ui.backdrop()
+	world:drawparallax()
+	logo:draw(w / 2, self.logoy)
 
 	ui.panel(panel.x, panel.y, panel.w, panel.h)
-	ui.header(panel.x, panel.y, string.upper(name), self.activemenu.label or name, self.activemenu.subtitle or "")
+	self:drawheader(panel.x, panel.y)
 	-- the menu, in a well in the panel
 	local m = self.menu
 	ui.well(m.x - 12, m.y - 12, m.w + 24, m.h + 24)
@@ -511,12 +528,11 @@ function title:update(dt)
 	end
 
 
-	--scrolling background animation
-	-- scrolls diagonally; each axis wraps at its own tile size, so the
-	-- repeating pattern never jumps
-	local bw, bh = self.bg:getDimensions()
-	self.bgx = (self.bgx + self.bgscrollspeed * dt) % bw
-	self.bgy = (self.bgy + self.bgscrollspeed * 0.65 * dt) % bh
+	--the background scrolls on, as if the camera ran through a level; the
+	--layers wrap, so it never ends
+	self.bgx = self.bgx + self.bgscrollspeed * dt
+	self.bgtime = self.bgtime + dt
+	world:scrollparallax(self.bgx, 0, self.bgtime)
 
 	self:layout()
 	self.menu:update(dt)

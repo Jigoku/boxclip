@@ -105,11 +105,10 @@ T.job("pointer hover and click", {
 		start()
 	end,
 	each = function(job)
-		local w, h = love.graphics.getDimensions()
-		local panel_w = math.min(560, math.max(360, w * 0.46))
-		local panel_h = math.min(h - 96, math.max(420, h * 0.72))
-		local x = math.floor((w - panel_w) / 2) + panel_w / 2
-		local y = math.floor((h - panel_h) / 2) + 118 + 3 * 60 + 26 -- row 4
+		-- the middle of row 4, where the menu lays it out
+		title:layout()
+		local rx, ry, rw, rh = title.menu:rowbounds(4)
+		local x, y = rx + rw / 2, ry + rh / 2
 		title:mousemoved(x, y)
 		if job.frame == 10 then
 			T.check(selected() == "Game Options", "hover did not select row 4: %s", tostring(selected()))
@@ -215,33 +214,38 @@ T.job("held key repeat", {
 	end,
 })
 
--- the background moves the same small step every frame, also when an
--- axis wraps (the pattern repeats every tile, so compare modulo a tile)
--- the drawn offset; older code kept one value for both axes
-local function bgoffset()
-	if title.bgx then return title.bgx, title.bgy end
-	return title.bgscroll, title.bgscroll * 0.65
-end
-
+-- the background, the sunny theme's mountains, scrolls on: each layer
+-- moves the same small step every frame, the near ones more
 T.job("background scrolls smoothly", {
 	frames = 2,
 	setup = function()
 		start()
-		local bw, bh = title.bg:getDimensions()
+		T.check(world.background == "mountains" and world.theme == "sunny" and #world.parallax.layers > 0,
+			"background %s, theme %s, %d layers", tostring(world.background), tostring(world.theme),
+			#world.parallax.layers)
 		local dt = 1 / 60
-		local px, py = bgoffset()
-		local worst = 0
-		for _ = 1, 600 do -- 10 seconds, several wraps of each axis
-			title:update(dt)
-			local x, y = bgoffset()
-			local dx = (x - px) % bw
-			local dy = (y - py) % bh
-			worst = math.max(worst,
-				math.abs(dx - title.bgscrollspeed * dt),
-				math.abs(dy - title.bgscrollspeed * 0.65 * dt))
-			px, py = x, y
+		local function offsets()
+			local t = {}
+			for i, q in ipairs(world.parallax.quads) do t[i] = (q:getViewport()) end
+			return t
 		end
-		T.check(worst < 0.001, "background jumped %.2fpx in one frame", worst)
+		title:update(dt)
+		local before, first = offsets(), nil
+		local worst = 0
+		for _ = 1, 600 do -- 10 seconds
+			title:update(dt)
+			local now = offsets()
+			for i = 1, #now do
+				local step = now[i] - before[i]
+				first = first or {}
+				first[i] = first[i] or step
+				worst = math.max(worst, math.abs(step - first[i]))
+				T.check(step > 0, "layer %d didn't move on: %s", i, step)
+			end
+			before = now
+		end
+		T.check(worst < 0.001, "background jumped %.3fpx in one frame", worst)
+		T.check(first[1] > first[#first - 1], "the near layer moves no faster than the far ones")
 	end,
 })
 
