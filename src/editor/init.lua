@@ -385,6 +385,17 @@ function editor:moveSelected(dx, dy)
 	self:syncentity(entity)
 end
 
+-- move the pointer (and the real mouse) with a nudged entity, so the
+-- entity stays under it and selected
+function editor:nudgepointer(dx, dy)
+	local m = self.mouse
+	m.x, m.y = m.x + dx, m.y + dy
+	if m.rawx then m.rawx, m.rawy = m.rawx + dx, m.rawy + dy end
+	local sx, sy = love.mouse.getPosition()
+	love.mouse.setPosition(sx + dx * camera.scale, sy + dy * camera.scale)
+end
+
+
 function editor:keypressed(key)
 
 	if key == self.binds.edittoggle then
@@ -449,19 +460,20 @@ function editor:keypressed(key)
 		if key == self.binds.themecycle then self:settheme() end
 
 
-		if self.is_selected then
-			local step = self.gridunit
-			if love.keyboard.isDown(self.binds.moveup) then
-				self:moveSelected(0, -step)
-			end
-			if love.keyboard.isDown(self.binds.movedown) then
-				self:moveSelected(0, step)
-			end
-			if love.keyboard.isDown(self.binds.moveleft) then
-				self:moveSelected(-step, 0)
-			end
-			if love.keyboard.isDown(self.binds.moveright) then
-				self:moveSelected(step, 0)
+		-- nudge the selected entity one grid step along each held direction
+		-- (not while dragging: the mouse moves it then)
+		if self.is_selected and not self.dragging then
+			local step = self:snapsize()
+			if step <= 0 then step = self.gridunit end
+			local dx, dy = 0, 0
+			if love.keyboard.isDown(self.binds.moveup) then dy = dy - step end
+			if love.keyboard.isDown(self.binds.movedown) then dy = dy + step end
+			if love.keyboard.isDown(self.binds.moveleft) then dx = dx - step end
+			if love.keyboard.isDown(self.binds.moveright) then dx = dx + step end
+
+			if dx ~= 0 or dy ~= 0 then
+				self:moveSelected(dx, dy)
+				self:nudgepointer(dx, dy)
 			end
 
 			return true

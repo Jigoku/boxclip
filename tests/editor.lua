@@ -361,3 +361,46 @@ T.job("drag to place", {
 		editor.entsel = 1
 	end,
 })
+
+
+-- numpad nudges move the selected entity one grid step along each held
+-- direction, and the pointer with it so the entity stays selected
+T.job("nudge", {
+	frames = 2,
+	setup = function()
+		editmap()
+		editor.gridscale = 3
+		local step = editor:snapsize()
+		local e = firstinview("platform")
+		T.check(hover(e), "could not select a platform")
+		local x, y, mx = e.x, e.y, editor.mouse.x
+
+		-- held keys, and a fake real mouse (the real pointer must not move)
+		local held = {}
+		local isdown, getpos, setpos = love.keyboard.isDown, love.mouse.getPosition, love.mouse.setPosition
+		local real = { x = 300, y = 300 }
+		love.keyboard.isDown = function(...)
+			for _, k in ipairs({...}) do if held[k] then return true end end
+			return false
+		end
+		love.mouse.getPosition = function() return real.x, real.y end
+		love.mouse.setPosition = function(px, py) real.x, real.y = px, py end
+
+		held[editor.binds.moveright] = true
+		editor:keypressed(editor.binds.moveright)
+		T.check(e.x == x + step and e.y == y, "right: moved %d,%d (want %d,0)", e.x - x, e.y - y, step)
+		T.check(editor.mouse.x == mx + step, "pointer did not move with the entity")
+		T.check(real.x == 300 + step * camera.scale, "real mouse moved to %d (want %d)", real.x, 300 + step * camera.scale)
+		editor:selection()
+		T.check(editor.entity_selected == e, "nudged entity is no longer selected")
+
+		-- holding right, then pressing up: both directions, as before
+		held[editor.binds.moveup] = true
+		editor:keypressed(editor.binds.moveup)
+		T.check(e.x == x + step * 2 and e.y == y - step, "right + up: moved %d,%d (want %d,%d)",
+			e.x - x, e.y - y, step * 2, -step)
+
+		love.keyboard.isDown, love.mouse.getPosition, love.mouse.setPosition = isdown, getpos, setpos
+		editor.gridscale = 1
+	end,
+})
