@@ -70,7 +70,7 @@ editor.errortex = love.graphics.newImage("data/images/editor/error.png")
 -- minimap
 editor.mmapw = love.graphics.getWidth()/3
 editor.mmaph = love.graphics.getHeight()/3
-editor.mmapscale = camera.scale/2
+editor.mmapscale = camera.scale/4 --minimap zoom; follows the camera in update
 editor.mmapcanvas = love.graphics.newCanvas( editor.mmapw, editor.mmaph )
 
 -- entity selection menu: a ui.list over editor.entities
@@ -776,23 +776,6 @@ end
 
 
 function editor:drawcursor()
---[[ -- old cursor
-	--draw the cursor
-	love.graphics.setColor(255,255,255,255)
-	love.graphics.line(
-		math.round(self.mouse.x,-1),
-		math.round(self.mouse.y,-1),
-		math.round(self.mouse.x,-1)+10,
-		math.round(self.mouse.y,-1)
-	)
-	love.graphics.line(
-		math.round(self.mouse.x,-1),
-		math.round(self.mouse.y,-1),
-		math.round(self.mouse.x,-1),
-		math.round(self.mouse.y,-1)+10
-	)
-	--]]
-
 	-- detach camera so cursor doesn't scale in size
 	camera:detach()
 
@@ -921,9 +904,8 @@ end
 
 
 function editor:drawselbox()
-	--draw an outline when dragging mouse if
-	-- entsel is one of these types
 	if self.drawsel and not self.is_selected then
+		--outline of the area being dragged out, for draggable types
 		for _,entity in ipairs(self.draggable) do
 			if self.entities[self.entsel][1] == entity then
 				love.graphics.setColor(0,1,1,1)
@@ -932,32 +914,23 @@ function editor:drawselbox()
 			end
 		end
 
-		else
+	elseif self.selbox then
+		--box around the selected entity
+		local box = self.selbox
+		local lw = love.graphics.getLineWidth()
+		love.graphics.setLineWidth(3)
+		--frame
+		love.graphics.setColor(0,0.9,0,1)
+		love.graphics.rectangle("line", box.x, box.y, box.w, box.h)
 
-			--draw box  for actively selected entity
-			if self.selbox then
-			local lw = love.graphics.getLineWidth()
-			love.graphics.setLineWidth(3)
-			--frame
-			love.graphics.setColor(0,0.9,0,1)
-			love.graphics.rectangle("line", self.selbox.x, self.selbox.y, self.selbox.w, self.selbox.h)
-
-			--corner markers
-			local size = 5
-			love.graphics.setColor(0,1,0,1)
-			--top left
-			love.graphics.rectangle("fill", self.selbox.x-size/2, self.selbox.y-size/2, size, size)
-			--top right
-			love.graphics.rectangle("fill", self.selbox.x+self.selbox.w-size/2, self.selbox.y-size/2, size, size)
-			--bottom left
-			love.graphics.rectangle("fill", self.selbox.x-size/2, self.selbox.y+self.selbox.h-size/2, size, size)
-			--bottom right
-			love.graphics.rectangle("fill", self.selbox.x+self.selbox.w-size/2, self.selbox.y+self.selbox.h-size/2, size, size)
-			love.graphics.setLineWidth(lw)
+		--corner markers
+		local size = 5
+		love.graphics.setColor(0,1,0,1)
+		for _, corner in ipairs({ {box.x, box.y}, {box.x+box.w, box.y}, {box.x, box.y+box.h}, {box.x+box.w, box.y+box.h} }) do
+			love.graphics.rectangle("fill", corner[1]-size/2, corner[2]-size/2, size, size)
 		end
+		love.graphics.setLineWidth(lw)
 	end
-
-
 end
 
 
