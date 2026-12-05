@@ -597,12 +597,16 @@ end
 
 
 -- zoom by zoomstep per wheel notch, keeping the map point under the mouse
--- pointer still. The camera follows the player in the editor, so both move
+-- pointer still. The camera follows the player in the editor, so both move.
+-- While play testing (edit toggle off) the player is a real one, so it
+-- stays put (moving it could put it inside a platform), and the zoom is
+-- about the player
 function editor:zoom(notches)
 	local mx, my = love.mouse.getPosition()
 	local before_x, before_y = camera:toWorldCoords(mx, my)
 	camera.scale = math.max(self.mincamerascale, math.min(self.maxcamerascale,
 		camera.scale * self.zoomstep ^ notches))
+	if not editing then return end
 	local after_x, after_y = camera:toWorldCoords(mx, my)
 
 	local dx, dy = before_x - after_x, before_y - after_y

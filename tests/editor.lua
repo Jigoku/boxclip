@@ -1226,3 +1226,34 @@ T.job("a new entity type needs only its own registration", {
 		testkinds = nil
 	end,
 })
+
+
+-- ctrl+wheel zoom while play testing in the editor (edit toggle off) is
+-- about the player: the player isn't moved, so doesn't end up in a
+-- platform and fall through it
+T.job("zoom while play testing leaves the player be", {
+	frames = 90,
+	setup = function(job)
+		T.loadmap("newmap.lua", "editing")
+		editing = false
+		love.mouse.setPosition(20, 20)
+	end,
+	each = function(job)
+		if job.frame == 60 then
+			-- on the ground by now
+			job.x, job.y = player.x, player.y
+			for _, n in ipairs({ 3, -5, 4, -2 }) do
+				editor:zoom(n)
+				if player.x ~= job.x or player.y ~= job.y then
+					T.fail("zooming moved the player from %d,%d to %d,%d", job.x, job.y, player.x, player.y)
+					break
+				end
+			end
+		end
+	end,
+	finish = function(job)
+		T.check(math.abs(player.y - job.y) < 1, "the player went from y %d to %d after zooming", job.y, player.y)
+		editing = true
+		camera.scale = 1
+	end,
+})
