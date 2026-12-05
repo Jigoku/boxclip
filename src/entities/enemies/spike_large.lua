@@ -17,13 +17,11 @@ local spike_large = enemies:register("spike_large", {})
 enemies.textures["spike_large"] = {love.graphics.newImage( "data/images/enemies/spike_large.png"),}
 
 function spike_large:worldInsert(x,y,movespeed,movedist,dir,name)
-	if dir == 0 or dir == 2 then
-		width = enemies.textures[name][1]:getWidth()
-		height = enemies.textures[name][1]:getHeight()
-	end
+	-- turned on its side (dir 1 or 3), its width and height swap
+	local width = enemies.textures[name][1]:getWidth()
+	local height = enemies.textures[name][1]:getHeight()
 	if dir == 3 or dir == 1 then
-		width = enemies.textures[name][1]:getHeight()
-		height = enemies.textures[name][1]:getWidth()
+		width, height = height, width
 	end
 	table.insert(world.entities.enemy, {		
 		x = x or 0,

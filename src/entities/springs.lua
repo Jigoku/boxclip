@@ -29,6 +29,7 @@ springs.textures = textures:load(springs.path)
 function springs:add(x,y,dir,type)
 	for i,spring in ipairs(springs.list) do
 		if spring == type then
+			local vel
 			if type == "spring_s" then
 				vel = 1200
 			elseif type == "spring_m" then

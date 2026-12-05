@@ -93,6 +93,7 @@ function crusher:update(object, dt)
 			object.movespeed = -object.movespeed
 		end
 
+		local mv_speed
 		if(object.movespeed>0) then
 			mv_speed = object.movespeed *6
 		else
