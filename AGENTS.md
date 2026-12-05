@@ -85,5 +85,8 @@ Do not report gameplay or visual behaviour as working unless it was actually obs
 
 ## Commits
 
+- Each task gets its own branch: before its first commit, branch off `master` (`git switch -c <short-task-name>`) and commit the task's work there.
+- Ask before each commit. Don't open diffs for review.
+- When the task is done and tested, and the user has confirmed it works, ask to merge the branch into `master`. After merging, delete the branch.
+- Push only when asked.
 - Do not commit `dist/`, swap or backup files, or LÖVE save data.
-- Before asking to commit, open each changed file's diff in VS Code for review: `code --diff <copy of the file at HEAD> <file>`. Skip files under `tests/`.
