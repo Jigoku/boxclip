@@ -68,30 +68,33 @@ T.job("hole cuts a platform", {
 })
 
 
--- the inside of a hole has false depth: a shadow along its bottom edge,
--- a light lip along its top, and the middle still shows what is behind
+-- the inside of a hole shows the platform's depth: its inner walls along
+-- the bottom and right, in the platform's own texture and colour but
+-- darker, while the rest of the hole still shows what is behind
 T.job("hole depth", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
 		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0)
-		holes:add(5050, 5020, 60, 40)
 		local p = world.entities.platform[#world.entities.platform]
+		local face = render(p, 4990, 4990, 260, 120)
+		holes:add(5050, 5020, 60, 40)
 		local img = render(p, 4990, 4990, 260, 120)
-		-- the hole spans x 60..120, y 30..70 in the image
-		local edge = alpha(img, 90, 68)
-		T.check(edge > 0.3 and edge < 1, "no shadow along the bottom edge (alpha %.2f)", edge)
-		local fade = alpha(img, 90, 60)
-		T.check(fade < edge, "the shadow does not fade inward (%.2f at the edge, %.2f further in)", edge, fade)
-		local right = alpha(img, 118, 45)
-		T.check(right > 0 and right < edge, "no lighter shadow along the right edge (alpha %.2f)", right)
-		T.check(alpha(img, 61, 45) < 0.5 and alpha(img, 61, 45) > 0, "no lip along the left edge (alpha %.2f)", alpha(img, 61, 45))
-		local lip = alpha(img, 90, 30)
-		T.check(lip > 0 and lip < 0.5, "no light lip along the top edge (alpha %.2f)", lip)
-		-- canvas colours are multiplied by alpha: white reads as r = g = b = alpha
-		local r, g, b = img:getPixel(90, 30)
-		T.check(math.min(r, g, b) > lip * 0.9, "the lip is not light (%.2f %.2f %.2f at alpha %.2f)", r, g, b, lip)
-		T.check(alpha(img, 90, 45) == 0, "the middle of the hole is drawn (alpha %.2f)", alpha(img, 90, 55))
+
+		-- the hole spans x 60..120, y 30..70 in the image; the walls show
+		-- holes.depth (here a third of 40) px in from its bottom and right
+		local function check(x, y, brightness, what)
+			local fr, fg, fb = face:getPixel(x, y)
+			local r, g, b, a = img:getPixel(x, y)
+			T.check(a == 1, "the %s is not drawn (alpha %.2f)", what, a)
+			local ratio = (r + g + b) / math.max(0.001, fr + fg + fb)
+			T.check(math.abs(ratio - brightness) < 0.05,
+				"the %s is %.2f as bright as the platform, want %.2f", what, ratio, brightness)
+		end
+		check(80, 66, holes.floor, "bottom wall")
+		check(116, 40, holes.side, "right wall")
+		T.check(alpha(img, 65, 35) == 0, "the top left of the hole is drawn (alpha %.2f)", alpha(img, 65, 35))
+		T.check(alpha(img, 85, 45) == 0, "the middle of the hole is drawn (alpha %.2f)", alpha(img, 85, 45))
 	end,
 })
 

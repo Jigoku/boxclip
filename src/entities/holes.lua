@@ -25,13 +25,13 @@
 
 holes = {}
 
--- the false depth drawn inside a hole, as if the platform had thickness:
--- an inner shadow along the bottom and right edges, fading over depth
--- px, and a light lip along the top and left
-holes.depth = 12        -- px, at most a third of the hole's size
-holes.steps = 6         -- strips the shadow fades over
-holes.shade = 0.55      -- shadow alpha at the bottom edge (the right is lighter)
-holes.lip = 0.18        -- alpha of the light lip
+-- the false depth drawn inside a hole: the platform's inner walls along
+-- the bottom and right, as if seen a little from the top left, drawn with
+-- the platform's own texture and theme colour, darkened
+holes.depth = 14        -- px the walls show, at most a third of the hole's size
+holes.floor = 0.6       -- brightness of the bottom wall (it faces the light)
+holes.side = 0.4        -- brightness of the right wall
+holes.edge = 0.35       -- alpha of the dark line where the walls end
 
 table.insert(editor.entities, {"hole", "hole"})
 
@@ -79,43 +79,51 @@ function holes:drawdepth(platform)
 	local dx, dy = platform.x - px, platform.y - py
 	local r = platforms.radius
 
-	-- 1 over the platform, 2 where a hole is: draw only where both are
-	love.graphics.stencil(function()
-		love.graphics.rectangle("fill", platform.x, platform.y, pw, ph, r, r)
-	end, "replace", 1)
-	love.graphics.stencil(function()
-		for _, hole in ipairs(world.entities.hole) do
-			if hole.x < px + pw and px < hole.x + hole.w
-			and hole.y < py + ph and py < hole.y + hole.h then
-				love.graphics.rectangle("fill", hole.x + dx, hole.y + dy, hole.w, hole.h, r, r)
-			end
-		end
-	end, "increment", 1, true)
-	love.graphics.setStencilTest("equal", 2)
-
 	for _, hole in ipairs(world.entities.hole) do
 		if hole.x < px + pw and px < hole.x + hole.w
 		and hole.y < py + ph and py < hole.y + hole.h then
 			local x, y, w, h = hole.x + dx, hole.y + dy, hole.w, hole.h
 			local d = math.min(self.depth, w / 3, h / 3)
-			local s = d / self.steps
 
-			-- inner shadow, darkest at the edge
-			for i = 0, self.steps - 1 do
-				local a = self.shade * (1 - i / self.steps)
-				love.graphics.setColor(0, 0, 0, a)
-				love.graphics.rectangle("fill", x, y + h - (i + 1) * s, w, s)
-				love.graphics.setColor(0, 0, 0, a * 0.6)
-				love.graphics.rectangle("fill", x + w - (i + 1) * s, y, s, h - s * self.steps)
-			end
+			-- the far opening is the hole moved d up and left; between its
+			-- edges and the hole's, the walls show, meeting at a diagonal
+			local floor = { x - d, y + h - d, x + w - d, y + h - d, x + w, y + h, x, y + h }
+			local side = { x + w - d, y - d, x + w, y, x + w, y + h, x + w - d, y + h - d }
 
-			-- light lip on the other edges
-			love.graphics.setColor(1, 1, 1, self.lip)
-			love.graphics.rectangle("fill", x, y, w, 2)
-			love.graphics.rectangle("fill", x, y + 2, 2, h - 2)
+			self:drawwall(platform, x, y, w, h, floor, self.floor)
+			self:drawwall(platform, x, y, w, h, side, self.side)
+
+			-- where the walls end
+			love.graphics.stencil(function()
+				love.graphics.rectangle("fill", x, y, w, h, r, r)
+			end, "replace", 1)
+			love.graphics.setStencilTest("greater", 0)
+			love.graphics.setColor(0, 0, 0, self.edge)
+			love.graphics.setLineWidth(2)
+			love.graphics.line(x - d, y + h - d, x + w - d, y + h - d, x + w - d, y - d)
+			love.graphics.setLineWidth(1)
+			love.graphics.setStencilTest()
 		end
 	end
+end
 
+
+-- the platform's texture, darkened to brightness, only inside polygon
+-- wall and the hole (x, y, w, h) on the platform
+function holes:drawwall(platform, x, y, w, h, wall, brightness)
+	local r = platforms.radius
+	love.graphics.stencil(function()
+		love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h, r, r)
+	end, "replace", 1)
+	love.graphics.stencil(function()
+		love.graphics.rectangle("fill", x, y, w, h, r, r)
+	end, "increment", 1, true)
+	love.graphics.stencil(function()
+		love.graphics.polygon("fill", wall)
+	end, "increment", 1, true)
+	love.graphics.setStencilTest("equal", 3)
+	love.graphics.setColor(brightness, brightness, brightness, 1)
+	love.graphics.draw(platform.mesh, platform.x, platform.y)
 	love.graphics.setStencilTest()
 end
 
