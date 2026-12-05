@@ -403,8 +403,8 @@ function editor:drawsettings()
 		local r = l.rows[field.id]
 		if r.label then
 			love.graphics.setFont(f.body)
-			ui.color(focus == field.id and c.text or c.textdim)
-			love.graphics.print(r.label, l.x + 16, r.y + math.floor((r.h - f.body:getHeight()) / 2))
+			ui.shadowprint(r.label, l.x + 16, r.y + math.floor((r.h - f.body:getHeight()) / 2),
+				focus == field.id and c.text or c.subtitleworld)
 		end
 		if field.kind == "text" then
 			local placeholder = field.id == "description" and "shown under the title when the map starts" or nil
@@ -420,8 +420,7 @@ function editor:drawsettings()
 	ui.colourgrid(self:settingsgrid(), l.grid.x, l.grid.y, l.grid.w, l.grid.h, s.hue, 1 - s.light)
 	ui.slider(l.slider.x, l.slider.y, l.slider.w, s.sat)
 	love.graphics.setFont(f.small)
-	ui.color(c.textfaint)
-	love.graphics.print("Saturation", l.slider.x - 8, l.slider.y + 10)
+	ui.shadowprint("Saturation", l.slider.x - 8, l.slider.y + 10, c.subtitleworld)
 
 	local sw = l.swatch
 	love.graphics.setColor(world:getcolour(world.colourslots[s.slot].key))
@@ -430,8 +429,7 @@ function editor:drawsettings()
 	love.graphics.rectangle("line", sw.x + 0.5, sw.y + 0.5, sw.w - 1, sw.h - 1, ui.theme.radius.chip, ui.theme.radius.chip)
 	if world.colours[world.colourslots[s.slot].key] == nil then
 		love.graphics.setFont(f.small)
-		ui.color(c.textfaint)
-		love.graphics.print("from the theme", sw.x, l.rows.hex.y + l.rows.hex.h + 6)
+		ui.shadowprint("from the theme", sw.x, l.rows.hex.y + l.rows.hex.h + 6, c.subtitleworld)
 	end
 
 	ui.chips(self.settingshints, l.hints.x, l.hints.y, l.hints.w)

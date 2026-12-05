@@ -32,6 +32,8 @@ ui.theme = {
 
 		-- text
 		eyebrow    = {0.95, 0.74, 0.32, 0.9},  -- small label above a title
+		eyebrowworld = {1, 0.86, 0.5, 1},      -- the same, on a textured panel
+		subtitleworld = {1, 1, 1, 0.8},
 		title      = {1, 1, 1, 0.96},
 		subtitle   = {1, 1, 1, 0.48},
 		text       = {1, 1, 1, 1},
@@ -76,6 +78,29 @@ ui.theme = {
 		chip = 8,
 	},
 
+	-- the world look's textures and colours (see ui/world.lua). Meadow is
+	-- checker dirt with grass, in the sunny theme's colours. The editor's
+	-- is dark and grey, with no surface, so its windows stay quiet over
+	-- the map (mono: crates and signposts drawn in grey too)
+	materials = {
+		meadow = {
+			texture = 1,                 -- platforms/0001
+			surface = 2,                 -- surfaces/0002
+			wood = 9,                    -- platforms/0009, for signposts
+			tint = {1, 0.7, 0.4},        -- the platform
+			top = {0.36, 0.67, 0.31},    -- its surface
+			move = {0.93, 0.67, 0.39},   -- the cursor, a moving platform
+		},
+		editor = {
+			texture = 1,
+			surface = false,
+			wood = 9,
+			tint = {0.27, 0.28, 0.3},
+			move = {0.5, 0.51, 0.54},
+			mono = true,
+		},
+	},
+
 	fonts = {
 		eyebrow  = fonts.menu,
 		title    = fonts.huge,
@@ -87,3 +112,7 @@ ui.theme = {
 		mono     = fonts.console,
 	},
 }
+
+
+-- the material in use; the editor switches to its own while it draws
+ui.theme.material = ui.theme.materials.meadow

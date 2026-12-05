@@ -439,7 +439,7 @@ function world:drawscoreboard()
 	}
 	local w = math.max(sb.w, f.title:getWidth(sb.title) + 60)
 	local _, rowsh = ui.keyvaluesize(rows, 0, f.subtitle)
-	local h = 140 + rowsh + 24
+	local h = 140 + rowsh + 36
 	local x = math.floor((love.graphics.getWidth() - w) / 2)
 	local y = math.floor((love.graphics.getHeight() - h) / 2)
 
@@ -448,8 +448,8 @@ function world:drawscoreboard()
 	local next = #world.stack > 0 and "Going back in " or "Next map in "
 	ui.header(x, y, "Goal reached", sb.title, next .. math.ceil(sb.timer) .. "s")
 	ui.alpha = 1
-	ui.rule(x + 28, y + 124, w - 56, sb.opacity)
-	ui.keyvalue(rows, x + 28, y + 140, w - 56, f.subtitle, sb.opacity)
+	ui.well(x + 18, y + 126, w - 36, rowsh + 28, sb.opacity)
+	ui.keyvalue(rows, x + 32, y + 140, w - 64, f.subtitle, sb.opacity)
 end
 
 

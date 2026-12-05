@@ -20,8 +20,13 @@
 
 ui = {}
 
+-- true while a tool (the console) draws: widgets take the plain flat look
+-- instead of the world's (see ui/world.lua)
+ui.flat = false
+
 require("ui/theme")
 require("ui/widgets")
+require("ui/world")
 require("ui/list")
 require("ui/grid")
 require("ui/colour")

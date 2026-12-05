@@ -30,7 +30,7 @@ function game:drawfps()
 	local w, h = ui.keyvaluesize(rows, 140)
 	local bw, bh = w + pad * 2, h + pad * 2
 	local x = love.graphics.getWidth() - bw - margin
-	ui.panel(x, margin, bw, bh, { compact = true, solid = true })
+	ui.panel(x, margin, bw, bh, { compact = true, solid = true, flat = true })
 	ui.keyvalue(rows, x + pad, margin + pad + 1, w)
 	self.fpsbox = { x = x, y = margin, w = bw, h = bh }
 end

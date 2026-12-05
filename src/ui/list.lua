@@ -158,6 +158,12 @@ end
 -- the glowing selection cursor; rows and fonts may be smaller than the title's
 function ui.list:drawcursor(alpha)
 	if self.cursor_h <= 1 then return end
+	if ui.world() then
+		-- a small moving platform
+		ui.platform(self.x, self.cursor_y, self.w, self.cursor_h,
+			{ compact = true, tint = ui.theme.material.move, alpha = alpha })
+		return
+	end
 	local c, r = ui.theme.colors, ui.theme.radius
 	local glow = 0.55 + math.sin(self.pulse) * 0.12
 	local mark = math.max(4, math.min(10, self.cursor_h / 5))
@@ -212,13 +218,22 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 	end
 
 	love.graphics.setFont(f.item)
-	ui.color(active and c.textactive or c.text, (item.disabled and 0.38 or 1) * (alpha or 1))
-	love.graphics.print(item[1] or "", x + 22, y + 6)
+	if active and ui.world() then
+		-- on the cursor's platform: shadowed white
+		ui.shadowprint(item[1] or "", x + 22, y + 6, c.text, alpha)
+	else
+		ui.color(active and c.textactive or c.text, (item.disabled and 0.38 or 1) * (alpha or 1))
+		love.graphics.print(item[1] or "", x + 22, y + 6)
+	end
 
 	if item.hint and not item.disabled then
 		love.graphics.setFont(f.body)
-		ui.color(active and c.hintactive or c.textfaint, alpha)
-		love.graphics.print(item.hint, x + 22, y + 30)
+		if active and ui.world() then
+			ui.shadowprint(item.hint, x + 22, y + 30, c.subtitleworld, alpha)
+		else
+			ui.color(active and c.hintactive or c.textfaint, alpha)
+			love.graphics.print(item.hint, x + 22, y + 30)
+		end
 	end
 
 	if item.tag then
@@ -231,9 +246,10 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 		local s = item.slider
 		local value = s.get()
 		local tx, ty, tw = ui.list.slidertrack(x, y, w, h)
-		ui.slider(tx, ty, tw, (value - s.min) / (s.max - s.min), active, alpha)
+		local onplatform = active and ui.world()
+		ui.slider(tx, ty, tw, (value - s.min) / (s.max - s.min), active and not onplatform, alpha)
 		love.graphics.setFont(f.body)
-		ui.color(active and c.textactive or c.value, alpha)
+		ui.color(active and not onplatform and c.textactive or c.value, alpha)
 		local label = s.format and s.format(value) or tostring(value)
 		love.graphics.printf(label, x, ty - f.body:getHeight() / 2, w - 22, "right")
 	end

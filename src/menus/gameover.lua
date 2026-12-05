@@ -62,8 +62,8 @@ function gameover:draw()
 
 	ui.panel(x, y, w, h, { solid = true })
 	ui.header(x, y, "Out of lives", "Game Over", "Thanks for playing")
-	ui.rule(x + 28, y + 124, w - 56)
-	ui.keyvalue(rows, x + 28, y + 140, w - 56, f.subtitle)
+	ui.well(x + 18, y + 126, w - 36, rowsh + 28)
+	ui.keyvalue(rows, x + 32, y + 140, w - 64, f.subtitle)
 	ui.chips({ { keys = "Any key", action = "Title screen" } }, x + 28, y + h - 48, w - 56)
 
 	love.graphics.setFont(fonts.default)

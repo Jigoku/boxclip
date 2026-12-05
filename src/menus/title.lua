@@ -218,7 +218,7 @@ function title:layout()
 		h = panel_h,
 	}
 
-	local header = 118
+	local header = 132
 	local footer = 58
 	self.menu:geometry(panel.x + 28, panel.y + header, panel.w - 56, panel.h - header - footer, 52, 8)
 
@@ -412,6 +412,9 @@ function title:draw()
 
 	ui.panel(panel.x, panel.y, panel.w, panel.h)
 	ui.header(panel.x, panel.y, string.upper(name), self.activemenu.label or name, self.activemenu.subtitle or "")
+	-- the menu, in a well in the panel
+	local m = self.menu
+	ui.well(m.x - 12, m.y - 12, m.w + 24, m.h + 24)
 	self.menu:draw()
 	ui.chips(self.hints, panel.x + 22, panel.y + panel.h - 42, panel.w - 40)
 

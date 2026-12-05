@@ -352,7 +352,7 @@ function editor:browserlayout()
 	l.tabs = ui.tablayout(labels, l.x + 16, top)
 	local gy = top + l.tabs[1].h + 14
 	l.hints = { x = l.x + 16, y = l.y + l.h - 36, w = l.w - 32 }
-	l.grid = { x = l.x + 16, y = gy, w = l.w - 32 - 10, h = l.hints.y - 12 - gy }
+	l.grid = { x = l.x + 26, y = gy + 8, w = l.w - 52 - 10, h = l.hints.y - 20 - gy - 8 }
 	b.grid:geometry(l.grid.x, l.grid.y, l.grid.w, l.grid.h, 112, self.thumbsize + 30, 10)
 	return l
 end
@@ -405,6 +405,8 @@ function editor:drawbrowser()
 	ui.heading(l.x, l.y, l.w, "Entities", self.binds.entbrowser .. " close", nil, f.mono)
 	ui.tabs(l.labels, l.tabs, b.tab, b.tabhover)
 
+	-- the grid, in a well
+	ui.well(l.grid.x - 10, l.grid.y - 10, l.grid.w + 30, l.grid.h + 20)
 	local size = self.thumbsize
 	b.grid:draw(function(n, x, y, w, h, active, hovered)
 		if not active then
@@ -414,7 +416,7 @@ function editor:drawbrowser()
 		love.graphics.setColor(1, 1, 1, 1)
 		love.graphics.draw(self:thumbnail(n), math.floor(x + (w - size) / 2), y + 4)
 		love.graphics.setFont(f.small)
-		ui.color(active and c.textactive or (hovered and c.text or c.textdim))
+		ui.color((active and not ui.world()) and c.textactive or ((active or hovered) and c.text or c.textdim))
 		love.graphics.printf(self.entities[n][1], x + 4, y + h - 22, w - 8, "center")
 	end)
 
@@ -442,18 +444,15 @@ function editor:drawentpanel()
 
 	ui.panel(x, y, w, h, { compact = true, solid = true })
 	local size = h - 16
-	ui.color(c.row)
-	love.graphics.rectangle("fill", x + 8, y + 8, size, size, ui.theme.radius.chip, ui.theme.radius.chip)
+	ui.well(x + 8, y + 8, size, size)
 	love.graphics.setColor(1, 1, 1, 1)
 	local thumb = self:thumbnail(self.entsel)
 	love.graphics.draw(thumb, x + 8, y + 8, 0, size / thumb:getWidth(), size / thumb:getHeight())
 
 	local tx = x + 8 + size + 12
 	love.graphics.setFont(f.heading)
-	ui.color(c.text)
-	love.graphics.print(entry[1], tx, y + 12)
+	ui.shadowprint(entry[1], tx, y + 12, c.text)
 	love.graphics.setFont(f.small)
-	ui.color(c.textfaint)
-	love.graphics.print(entry[2], tx, y + 14 + f.heading:getHeight())
+	ui.shadowprint(entry[2], tx, y + 14 + f.heading:getHeight(), c.subtitleworld)
 	ui.key(self.binds.entbrowser:upper() .. "  browse", tx, y + h - 30, f.small)
 end

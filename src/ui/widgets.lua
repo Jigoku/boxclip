@@ -27,18 +27,29 @@ function ui.color(c, a)
 end
 
 
+-- true where widgets draw the world look (not the console's flat one)
+function ui.world()
+	return not ui.flat
+end
+
+
 --[[
-	a panel: drop shadow, fill, accent bar along the top, border
-	opts (all optional):
+	a panel. In the world look, a platform (ui.platform); else a flat dark
+	panel with an accent bar. opts (all optional):
 		compact = true  smaller radius and shadow, for overlays and toasts
-		accent = false  no accent bar
+		flat = true     the flat panel in the world look too (debug overlays)
+		accent = false  no accent bar (flat)
 		shadow = false  no drop shadow
-		solid = true    opaque fill, for panels over a busy scene
+		solid = true    opaque fill (flat)
 		fill            fill colour, instead of the theme's panel colour
 		alpha           extra alpha factor
 --]]
 function ui.panel(x, y, w, h, opts)
 	opts = opts or {}
+	if ui.world() and not opts.flat then
+		ui.platform(x, y, w, h, { compact = opts.compact, alpha = opts.alpha, shadow = opts.shadow })
+		return
+	end
 	local c, a = ui.theme.colors, opts.alpha
 	local r = opts.compact and ui.theme.radius.compact or ui.theme.radius.panel
 	local sx, sy = 10, 16
@@ -59,32 +70,36 @@ function ui.panel(x, y, w, h, opts)
 	end
 	love.graphics.rectangle("fill", x, y, w, h, r, r)
 
+	ui.color(c.border, a)
+	love.graphics.setLineWidth(1)
+	love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, r, r)
+
 	if opts.accent ~= false then
 		ui.color(c.accent, a)
 		love.graphics.rectangle("fill", x + inset, y, w - inset * 2, opts.compact and 3 or 4, 2, 2)
 	end
-
-	ui.color(c.border, a)
-	love.graphics.setLineWidth(1)
-	love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, r, r)
 end
 
 
 -- large header of a full panel: eyebrow label, title, subtitle
 function ui.header(x, y, eyebrow, title, subtitle)
 	local c, f = ui.theme.colors, ui.theme.fonts
+	-- on a textured panel, shadowed and a little brighter
+	local function text(s, tx, ty, colour, bright)
+		if ui.world() then
+			ui.shadowprint(s or "", tx, ty, bright or colour)
+		else
+			ui.color(colour)
+			love.graphics.print(s or "", tx, ty)
+		end
+	end
 
 	love.graphics.setFont(f.eyebrow)
-	ui.color(c.eyebrow)
-	love.graphics.print(eyebrow or "", x + 28, y + 22)
-
+	text(eyebrow, x + 28, y + 22, c.eyebrow, c.eyebrowworld)
 	love.graphics.setFont(f.title)
-	ui.color(c.title)
-	love.graphics.print(title or "", x + 28, y + 42)
-
+	text(title, x + 28, y + 42, c.title)
 	love.graphics.setFont(f.subtitle)
-	ui.color(c.subtitle)
-	love.graphics.print(subtitle or "", x + 30, y + 88)
+	text(subtitle, x + 30, y + 88, c.subtitle, c.subtitleworld)
 end
 
 
@@ -99,13 +114,21 @@ function ui.heading(x, y, w, title, hint, alpha, hintfont)
 	local pad = 12
 
 	love.graphics.setFont(f.heading)
-	ui.color(c.title, alpha)
-	love.graphics.print(title, x + pad, y + 10)
+	if ui.world() then
+		ui.shadowprint(title, x + pad, y + 10, c.title, alpha)
+	else
+		ui.color(c.title, alpha)
+		love.graphics.print(title, x + pad, y + 10)
+	end
 
 	if hint then
 		love.graphics.setFont(hintfont or f.small)
-		ui.color(c.textfaint, alpha)
-		love.graphics.printf(hint, x, y + 13, w - pad, "right")
+		if ui.world() then
+			ui.shadowprint(hint, x, y + 13, c.subtitleworld, alpha, w - pad, "right")
+		else
+			ui.color(c.textfaint, alpha)
+			love.graphics.printf(hint, x, y + 13, w - pad, "right")
+		end
 	end
 
 	local ry = y + 12 + f.heading:getHeight()
@@ -122,48 +145,43 @@ end
 
 
 --[[
-	key hint chips in a row, eg; {{keys = "Esc", action = "Back"}, ...};
-	shrinks the chips to fit maxw
+	key hint chips in a row, eg; {{keys = "Esc", action = "Back"}, ...}:
+	each key on a crate, its action beside it; shrinks the gaps, then the
+	text, to fit maxw
 --]]
 function ui.chips(hints, x, y, maxw, alpha)
 	local c = ui.theme.colors
 	local font = ui.theme.fonts.small
 	love.graphics.setFont(font)
-	local pad = 8
-	local gap = 6
-	local chips = {}
+	local gap, after = 6, 14
 	local total = 0
 	for _, hint in ipairs(hints) do
-		local width = font:getWidth(hint.keys .. "  " .. hint.action) + 16
-		chips[#chips + 1] = { hint = hint, width = width }
-		total = total + width
+		total = total + font:getWidth(hint.keys) + 16 + gap + font:getWidth(hint.action) + after
 	end
-	total = total + gap * (#chips - 1)
 	local scale = total > maxw and (maxw / total) or 1
-	for _, chip in ipairs(chips) do
-		local width = math.floor(chip.width * scale)
-		ui.color(c.chip, alpha)
-		love.graphics.rectangle("fill", x, y, width, 24, ui.theme.radius.chip, ui.theme.radius.chip)
-		ui.color(c.chipkey, alpha)
-		love.graphics.print(chip.hint.keys, x + pad, y + 5)
-		ui.color(c.chiptext, alpha)
-		love.graphics.print(chip.hint.action, x + pad + font:getWidth(chip.hint.keys .. "  "), y + 5)
-		x = x + width + gap
+	for _, hint in ipairs(hints) do
+		x = x + math.floor((ui.key(hint.keys, x, y, font, alpha) + gap) * scale)
+		if ui.world() then
+			ui.shadowprint(hint.action, x, y + 5, c.text, alpha)
+		else
+			ui.color(c.chiptext, alpha)
+			love.graphics.print(hint.action, x, y + 5)
+		end
+		x = x + math.floor((font:getWidth(hint.action) + after) * scale)
 	end
 end
 
 
--- a key name drawn as a chip, eg; in help lists; returns its width
+-- a key name on a crate, eg; in help lists; returns its width
 function ui.key(text, x, y, font, alpha)
 	local c = ui.theme.colors
 	font = font or ui.theme.fonts.small
 	love.graphics.setFont(font)
-	local w = font:getWidth(text) + 12
-	local h = font:getHeight() + 4
-	ui.color(c.chip, alpha)
-	love.graphics.rectangle("fill", x, y, w, h, 5, 5)
+	local w = font:getWidth(text) + 16
+	local h = font:getHeight() + 10
+	ui.crate(x, y, w, h, alpha)
 	ui.color(c.chipkey, alpha)
-	love.graphics.print(text, x + 6, y + 2)
+	love.graphics.print(text, x + 8, y + 5)
 	return w
 end
 
@@ -223,8 +241,12 @@ function ui.toast(text, cx, y, alpha, font)
 	local x = math.floor(cx - w / 2)
 	ui.panel(x, y, w, h, { compact = true, alpha = alpha })
 	love.graphics.setFont(font)
-	ui.color(ui.theme.colors.text, alpha)
-	love.graphics.printf(text, x, y + 12, w, "center")
+	if ui.world() then
+		ui.shadowprint(text, x, y + 12, ui.theme.colors.text, alpha, w, "center")
+	else
+		ui.color(ui.theme.colors.text, alpha)
+		love.graphics.printf(text, x, y + 12, w, "center")
+	end
 end
 
 
@@ -245,6 +267,7 @@ function ui.tooltip(x, y, title, lines, alpha)
 	y = math.max(4, math.min(y, love.graphics.getHeight() - h - 4))
 
 	ui.panel(x, y, w, h, { compact = true, accent = false, alpha = alpha })
+	if ui.world() then ui.well(x + 3, y + 3, w - 6, h - 6, alpha) end
 	love.graphics.setFont(f.mono)
 	ui.color(c.value, alpha)
 	love.graphics.print(title, x + pad, y + pad)
@@ -282,8 +305,12 @@ end
 function ui.field(x, y, w, h, text, focused, placeholder, alpha)
 	local c, f = ui.theme.colors, ui.theme.fonts.body
 	local r = ui.theme.radius.chip
-	ui.color(c.rowhover, alpha)
-	love.graphics.rectangle("fill", x, y, w, h, r, r)
+	if ui.world() then
+		ui.well(x, y, w, h, alpha)
+	else
+		ui.color(c.rowhover, alpha)
+		love.graphics.rectangle("fill", x, y, w, h, r, r)
+	end
 	if focused then focusring(x, y, w, h, alpha) end
 
 	love.graphics.setFont(f)
@@ -317,8 +344,12 @@ end
 function ui.stepper(x, y, w, h, text, focused, alpha)
 	local c, f = ui.theme.colors, ui.theme.fonts.body
 	local r = ui.theme.radius.chip
-	ui.color(c.rowhover, alpha)
-	love.graphics.rectangle("fill", x, y, w, h, r, r)
+	if ui.world() then
+		ui.well(x, y, w, h, alpha)
+	else
+		ui.color(c.rowhover, alpha)
+		love.graphics.rectangle("fill", x, y, w, h, r, r)
+	end
 	if focused then focusring(x, y, w, h, alpha) end
 
 	local lx, rx = ui.stepperarrows(x, y, w, h)
@@ -337,12 +368,22 @@ end
 function ui.button(x, y, w, h, text, focused, primary, alpha)
 	local c, f = ui.theme.colors, ui.theme.fonts.body
 	local r = ui.theme.radius.chip
+	love.graphics.setFont(f)
+	local ty = y + math.floor((h - f:getHeight()) / 2)
+	if ui.world() then
+		-- a small platform; the primary one in the cursor's colour
+		local m = ui.theme.material
+		ui.platform(x, y, w, h, { compact = true, surface = false, alpha = alpha,
+			tint = primary and m.move or { m.tint[1] * 0.6, m.tint[2] * 0.6, m.tint[3] * 0.6 } })
+		if focused then focusring(x, y, w, h, alpha) end
+		ui.shadowprint(text, x, ty, c.text, alpha, w, "center")
+		return
+	end
 	ui.color(primary and c.cursor or c.rowhover, alpha)
 	love.graphics.rectangle("fill", x, y, w, h, r, r)
 	if focused then focusring(x, y, w, h, alpha) end
-	love.graphics.setFont(f)
 	ui.color(primary and c.textactive or c.text, alpha)
-	love.graphics.printf(text, x, y + math.floor((h - f:getHeight()) / 2), w, "center")
+	love.graphics.printf(text, x, ty, w, "center")
 end
 
 
@@ -377,30 +418,25 @@ function ui.tablayout(labels, x, y, font)
 	font = font or ui.theme.fonts.body
 	local boxes, h = {}, font:getHeight() + 14
 	for i, label in ipairs(labels) do
-		local w = font:getWidth(label) + 28
+		-- room for the signpost's point
+		local w = font:getWidth(label) + 24 + math.floor(h / 2)
 		boxes[i] = { x = x, y = y, w = w, h = h }
-		x = x + w + 4
+		x = x + w + 8
 	end
 	return boxes
 end
 
 
--- a row of tabs (boxes from ui.tablayout): the selected one filled in the
--- accent hue, the hovered one lit
+-- a row of tabs (boxes from ui.tablayout) as signposts: the selected one
+-- lit and raised, the hovered one a little lighter
 function ui.tabs(labels, boxes, selected, hovered, alpha, font)
 	local c = ui.theme.colors
-	local r = ui.theme.radius.chip
 	font = font or ui.theme.fonts.body
 	love.graphics.setFont(font)
 	for i, label in ipairs(labels) do
 		local b = boxes[i]
-		if i == selected then
-			ui.color(c.cursor, alpha)
-		else
-			ui.color(i == hovered and c.rowhover or c.row, alpha)
-		end
-		love.graphics.rectangle("fill", b.x, b.y, b.w, b.h, r, r)
-		ui.color(i == selected and c.textactive or (i == hovered and c.text or c.textdim), alpha)
-		love.graphics.printf(label, b.x, b.y + 7, b.w, "center")
+		local by = ui.signpost(b.x, b.y, b.w, b.h, i == selected, i == hovered, alpha)
+		local colour = i == selected and c.text or (i == hovered and c.text or c.textdim)
+		ui.shadowprint(label, b.x + 12, by + 7, colour, alpha)
 	end
 end

@@ -126,8 +126,7 @@ function editor:drawsaveprompt()
 
 	-- the name being typed, with a blinking caret, then ".lua"
 	local fx, fw, fh = x + 16, pw - 32, f.item:getHeight() + 12
-	ui.color(c.rowhover)
-	love.graphics.rectangle("fill", fx, fy, fw, fh, ui.theme.radius.row, ui.theme.radius.row)
+	ui.well(fx, fy, fw, fh)
 	love.graphics.setFont(f.item)
 	ui.color(c.text)
 	love.graphics.print(self.prompt.name, fx + 12, fy + 6)
@@ -143,8 +142,7 @@ function editor:drawsaveprompt()
 	local warning = self:promptwarning()
 	if warning then
 		love.graphics.setFont(f.small)
-		ui.color(c.warn)
-		love.graphics.print(warning, fx, fy + fh + 8)
+		ui.shadowprint(warning, fx, fy + fh + 8, c.warn)
 	end
 
 	ui.chips(self.prompthints, fx, y + ph - 40, fw)

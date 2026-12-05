@@ -87,7 +87,10 @@ function console:draw()
 	local y = margin - math.floor((1 - fade) * 24)
 
 	ui.alpha = fade
-	ui.panel(x, y, w, h, { fill = ui.theme.colors.console })
+	-- a tool: always the plain flat look
+	local flat = ui.flat
+	ui.flat = true
+	ui.panel(x, y, w, h, { fill = ui.theme.colors.console, flat = true })
 	local top = ui.heading(x, y, w, "Console", "log " .. self.level .. "  |  " .. binds.console .. " close", nil, f.mono)
 
 	-- log lines, oldest first, clipped to the panel
@@ -123,6 +126,7 @@ function console:draw()
 	end
 
 	ui.alpha = 1
+	ui.flat = flat
 end
 
 

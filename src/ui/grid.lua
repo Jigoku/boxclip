@@ -164,6 +164,13 @@ function ui.grid:drawcursor(alpha)
 	local glow = 0.55 + math.sin(self.pulse) * 0.12
 	local x, y = self.cursor_x, self.cursor_y - self.scroll
 	local w, h = math.floor(self.tilew), self.tile
+	if ui.world() then
+		-- a frame of moving platform around a well, so the tile's picture
+		-- stays on a dark ground
+		ui.platform(x - 4, y - 4, w + 8, h + 8, { compact = true, tint = ui.theme.material.move, alpha = alpha })
+		ui.well(x + 3, y + 3, w - 6, h - 6, alpha)
+		return
+	end
 	ui.color(c.cursorglow, glow * (alpha or 1))
 	love.graphics.rectangle("fill", x - 5, y - 5, w + 10, h + 10, r.glow, r.glow)
 	ui.color(c.cursor, glow * (alpha or 1))
@@ -188,7 +195,8 @@ end
 
 -- cursor, then the visible tiles clipped to the grid, and a scroll bar
 function ui.grid:draw(drawtile, alpha)
-	love.graphics.setScissor(self.x - 6, self.y - 6, self.w + 12, self.h + 12)
+	-- room for the cursor's glow, or its frame and surface
+	love.graphics.setScissor(self.x - 6, self.y - 14, self.w + 12, self.h + 20)
 	self:drawcursor(alpha)
 	love.graphics.setScissor(self.x - 6, self.y, self.w + 12, self.h)
 	for i, item in ipairs(self.items) do

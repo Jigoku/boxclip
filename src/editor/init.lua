@@ -995,6 +995,9 @@ end
 
 
 function editor:draw()
+	-- the editor's windows in their own dark grey material
+	local material = ui.theme.material
+	ui.theme.material = ui.theme.materials.editor
 
 
 
@@ -1041,6 +1044,7 @@ function editor:draw()
 		love.graphics.setColor(1,1,1,1)
 		love.graphics.draw(self.mouse.cursors[1], x-self.mouse.hotspotx, y-self.mouse.hotspoty)
 	end
+	ui.theme.material = material
 end
 
 
@@ -1058,7 +1062,7 @@ function editor:drawstatus()
 	end
 	local _, rows_h = ui.keyvaluesize(rows)
 	local header_h = 20 + f.heading:getHeight()
-	local h = header_h + (editing and rows_h + 8 or 0)
+	local h = header_h + (editing and rows_h + 18 or 0)
 
 	local x = love.graphics.getWidth() - w - margin
 	local y = game.fpsbox and (game.fpsbox.y + game.fpsbox.h + 8) or margin
@@ -1067,7 +1071,8 @@ function editor:drawstatus()
 	local top = ui.heading(x, y, w, editing and "Editing" or "Play testing",
 		self.binds.helptoggle .. " help", nil, f.mono)
 	if editing then
-		ui.keyvalue(rows, x + pad, top, w - pad * 2)
+		ui.well(x + 6, top - 4, w - 12, rows_h + 12)
+		ui.keyvalue(rows, x + pad, top + 2, w - pad * 2)
 	end
 end
 
@@ -1145,12 +1150,13 @@ function editor:drawhelpmenu()
 
 	local w = pad * 2 + keycol + 16 + textcol
 	local header_h = 20 + f.heading:getHeight()
-	local h = math.min(love.graphics.getHeight() - 40, header_h + #self.help * lh + pad)
+	local h = math.min(love.graphics.getHeight() - 40, header_h + #self.help * lh + pad + 8)
 	local x = math.floor((love.graphics.getWidth() - w) / 2)
 	local y = math.floor((love.graphics.getHeight() - h) / 2)
 
 	ui.panel(x, y, w, h, { solid = true })
 	local top = ui.heading(x, y, w, "Editor help", self.binds.helptoggle .. " close", nil, f.mono)
+	ui.well(x + 8, top - 6, w - 16, y + h - top - 4)
 
 	love.graphics.setScissor(x, top, w, y + h - top - 8)
 	for i, item in ipairs(self.help) do
