@@ -46,6 +46,9 @@ end
 --]]
 function ui.panel(x, y, w, h, opts)
 	opts = opts or {}
+	-- kept for a heading's title bar, which fits inside it
+	ui.lastpanel = { x = x, y = y, w = w, h = h,
+		r = opts.compact and ui.theme.radius.compact or ui.theme.radius.panel }
 	if ui.world() and not opts.flat then
 		ui.platform(x, y, w, h, { compact = opts.compact, alpha = opts.alpha, shadow = opts.shadow })
 		return
@@ -108,13 +111,34 @@ end
 	hint on the right (eg; the key that closes it): a string, or text
 	with key chips (a list, as ui.keyline), and a rule below.
 	hintfont: eg; the mono font, for key names the body font lacks (`)
-	close: leave room on the right for a close button (ui.closebutton)
+	close: a window with a close button (ui.closebutton): leaves room for
+	it, and draws the material's title bar if it has one
 	returns the y where the panel's content starts
 --]]
 function ui.heading(x, y, w, title, hint, alpha, hintfont, close)
 	local c, f = ui.theme.colors, ui.theme.fonts
 	local pad = 12
 	local hintw = close and w - 46 or w - pad
+	local ry = y + 12 + f.heading:getHeight()
+
+	-- a window's (one with an X): a darker title bar, if the material has
+	-- one, inside the panel's rounded top, in place of the rule
+	local bar = close and ui.world() and ui.theme.material.titlebar
+	if bar then
+		local p = ui.lastpanel
+		if not (p and p.x == x and p.y == y) then p = { x = x, y = y, w = w, h = ry - y + 4, r = 0 } end
+		love.graphics.push("all")
+		love.graphics.stencil(function()
+			love.graphics.rectangle("fill", p.x + 2, p.y + 2, p.w - 4, p.h - 4, p.r - 2, p.r - 2)
+		end, "replace", 1)
+		love.graphics.setStencilTest("greater", 0)
+		love.graphics.setColor(bar[1], bar[2], bar[3], (alpha or 1) * ui.alpha)
+		love.graphics.rectangle("fill", x, y, w, ry + 3 - y)
+		love.graphics.setStencilTest()
+		love.graphics.setColor(0, 0, 0, 0.5 * (alpha or 1) * ui.alpha)
+		love.graphics.rectangle("fill", x + 2, ry + 3, w - 4, 1)
+		love.graphics.pop()
+	end
 
 	love.graphics.setFont(f.heading)
 	if ui.world() then
@@ -139,8 +163,7 @@ function ui.heading(x, y, w, title, hint, alpha, hintfont, close)
 		end
 	end
 
-	local ry = y + 12 + f.heading:getHeight()
-	ui.rule(x + pad, ry, w - pad * 2, alpha)
+	if not bar then ui.rule(x + pad, ry, w - pad * 2, alpha) end
 	return ry + 8
 end
 

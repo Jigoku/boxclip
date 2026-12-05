@@ -1056,7 +1056,7 @@ function editor:drawhelpmenu()
 
 	local w = pad * 2 + keycol + 16 + textcol
 	local header_h = 20 + f.heading:getHeight()
-	local h = math.min(love.graphics.getHeight() - 40, header_h + #self.help * lh + pad + 8)
+	local h = math.min(love.graphics.getHeight() - 40, header_h + #self.help * lh + pad + 14)
 	local x = math.floor((love.graphics.getWidth() - w) / 2)
 	local y = math.floor((love.graphics.getHeight() - h) / 2)
 
@@ -1065,11 +1065,12 @@ function editor:drawhelpmenu()
 	-- kept for the close button's clicks (editor:mousepressed)
 	self.helpclose = ui.closebox(x, y, w)
 	ui.closebutton(self.helpclose, ui.over(self.helpclose, love.mouse.getPosition()))
-	ui.well(x + 8, top - 6, w - 16, y + h - top - 4)
+	-- below the title bar, if there is one
+	ui.well(x + 8, top, w - 16, y + h - top - 10)
 
-	love.graphics.setScissor(x, top, w, y + h - top - 8)
+	love.graphics.setScissor(x, top + 2, w, y + h - top - 14)
 	for i, item in ipairs(self.help) do
-		local ry = top + (i - 1) * lh
+		local ry = top + 6 + (i - 1) * lh
 		ui.key(string.upper(item[1]), x + pad, ry, f.mono)
 		love.graphics.setFont(f.body)
 		ui.color(c.textdim)
