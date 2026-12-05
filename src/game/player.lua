@@ -157,7 +157,7 @@ function player:camera(dt)
 	self.look_down = false
 
 	if self.xvel == 0 and self.carried then
-		if love.keyboard.isDown(binds.up) or joystick:isDown(binds.joystick.up) then
+		if input:held("up") then
 			self.look_time = math.max(0, self.look_time - dt)
 			if self.look_time <= 0 then
 				self.look_time = 0
@@ -166,7 +166,7 @@ function player:camera(dt)
 					camera:follow(focus["x"], focus["y"] - self.look_offset)
 				end
 			end
-		elseif love.keyboard.isDown(binds.down) or joystick:isDown(binds.joystick.down) then
+		elseif input:held("down") then
 			self.look_time = math.max(0, self.look_time - dt)
 			if self.look_time <= 0 then
 				self.look_time = 0
@@ -191,22 +191,22 @@ function player:update(dt)
 	-- player input / movement
 
 	if self.alive then
-		if (love.keyboard.isDown(binds.slide) or joystick:isDown(binds.joystick.slide)) and self.carried then
+		if (input:held("slide")) and self.carried then
 			self.sliding = true
 		end
 
-		if love.keyboard.isDown(binds.right) or joystick:isDown(binds.joystick.right) then
+		if input:held("right") then
 			self:move(1)
 
-		elseif love.keyboard.isDown(binds.left) or joystick:isDown(binds.joystick.left) then
+		elseif input:held("left") then
 			self:move(-1)
 
 		else
 			self.dir = 0
 		end
 
-		if love.keyboard.isDown(binds.jump) or joystick:isDown(binds.joystick.jump) then
-			if love.keyboard.isDown(binds.down) or joystick:isDown(binds.joystick.down) then
+		if input:held("jump") then
+			if input:held("down") then
 				self:drop()
 			else
 				self:jump()

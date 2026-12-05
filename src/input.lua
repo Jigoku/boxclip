@@ -15,6 +15,18 @@
 
  input = {}
 
+-- player actions held by a demo (or a test) instead of the keyboard and
+-- gamepad, eg; { right = true, jump = true }; nil for real input
+input.override = nil
+
+
+-- true while a player action is held: left, right, up, down, jump or slide
+-- (named as in binds and binds.joystick)
+function input:held(action)
+	if self.override then return self.override[action] == true end
+	return love.keyboard.isDown(binds[action]) or joystick:isDown(binds.joystick[action]) or false
+end
+
 
 function input:checkkeys(dt)
 	-- Check additional keys when in the editor

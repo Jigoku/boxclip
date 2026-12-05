@@ -133,3 +133,28 @@ T.job("inview follows the camera", {
 		T.check(world:inview(e), "not in view after the camera moved back")
 	end,
 })
+
+
+-- input.override drives the player like held keys (used by demos)
+T.job("input override", {
+	frames = 90,
+	setup = function(job)
+		T.loadmap("newmap.lua", "game")
+		job.x = player.x
+	end,
+	each = function(job)
+		if job.frame == 10 then
+			T.check(player.carried, "player not standing at the start")
+			job.x = player.x
+			input.override = { right = true }
+		elseif job.frame == 40 then
+			T.check(player.x > job.x + 20, "held right: x %.1f -> %.1f", job.x, player.x)
+			input.override = { jump = true }
+		elseif job.frame == 42 then
+			T.check(player.jumping, "held jump: not jumping")
+		elseif job.frame == 90 then
+			input.override = nil
+			T.check(not input:held("right"), "real input still reads right after the override")
+		end
+	end,
+})
