@@ -358,8 +358,9 @@ end
 -- scroll so the thumb's centre is at screen y (a click or drag on the bar)
 function ui.list:scrollbarto(py)
 	local _, y, _, h, _, th = self:scrollbar()
-	if not y then return end
-	local k = (py - y - th / 2) / (h - th)
+	-- no room to move the thumb (a list barely taller than it)
+	if not y or h - th <= 0 then return end
+	local k = math.max(0, math.min(1, (py - y - th / 2) / (h - th)))
 	self.scroll_target = k * self:maxscroll()
 	self:clampscroll()
 end

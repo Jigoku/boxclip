@@ -156,7 +156,7 @@ function title:init()
 	}
 
 	self.history = {}
-	self.entering = nil
+	self.entering, self.scrolling, self.dragging = nil, nil, nil
 	self.activemenu = self.mainmenu
 	self.menu:setitems(self.mainmenu, 1)
 	self.menu.hover = 0
@@ -175,10 +175,20 @@ function title:open(menu)
 	})
 	self.activemenu = menu
 	self.menu:setitems(menu)
+	self:enddrags()
+end
+
+
+-- let go of the scroll bar or a slider (eg; on leaving the menu), saving
+-- the volume a slider set
+function title:enddrags()
+	if self.dragging then sound:save() end
+	self.scrolling, self.dragging = nil, nil
 end
 
 
 function title:back()
+	self:enddrags()
 	local previous = table.remove(self.history)
 	if previous then
 		self.activemenu = previous.menu
@@ -289,9 +299,7 @@ end
 
 function title:drawplayer()
 	local list = self.menu
-	if list.cursor_h <= 1 then return end
-	-- none while its row is scrolled out of view
-	if list.cursor_y < list.y - 2 or list.cursor_y > list.y + list.h then return end
+	if not self:rowinview() then return end
 	local e = self.entering
 	local frames, frame, alpha = player.sprite.idle, nil, 1
 	if e and e.t >= self.doorfade then
@@ -322,6 +330,17 @@ title.runspeed = 500 -- px/s, as the player runs in game
 
 function title:enter(map)
 	self.entering = { map = map, t = 0, run = 0, gone = 0 }
+	-- its row scrolled into view (it may have been scrolled away)
+	self.menu:ensurevisible()
+end
+
+
+-- true if the selected row is in view, to stand the player (and a door)
+-- on; never in a menu with content (About), which needs the room above
+function title:rowinview()
+	local list = self.menu
+	if list.cursor_h <= 1 or self.contentarea then return false end
+	return list.cursor_y >= list.y - 2 and list.cursor_y <= list.y + list.h
 end
 
 
@@ -358,7 +377,7 @@ end
 
 function title:drawdoor()
 	local e = self.entering
-	if not e or self.menu.cursor_h <= 1 then return end
+	if not e or not self:rowinview() then return end
 	local a = self.wellarea
 	love.graphics.setScissor(a.x - 12, a.y - 12, a.w + 24, a.h + 24)
 	local x, y, w, h = self:doorbounds()
@@ -642,7 +661,7 @@ end
 
 
 function title:wheelmoved(_, y)
-	if self.splash or not self.panel then return end
+	if self.splash or not self.panel or self.entering then return end
 	self.menu:scrollby(-y)
 end
 
@@ -756,7 +775,7 @@ function title:update(dt)
 
 	-- the scroll bar follows the pointer while the button is held
 	if self.scrolling then
-		if love.mouse.isDown(1) then
+		if love.mouse.isDown(1) and not self.entering then
 			self.menu:scrollbarto(self.pointer.y)
 		else
 			self.scrolling = nil
