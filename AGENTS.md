@@ -49,10 +49,11 @@ Existing style (lowercase names, colon methods, global tables, existing indentat
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor, palette enemies, save and reload, broken maps | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone | `src/editor/` |
+| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone, shape mode, undo and redo | `src/editor/`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
+| `slopes` | shaped platforms: standing, walking, landing, walls, ceilings, one-way, downhill slides, `debug_slopes2` run through walking and jumping, at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |
 | `traps` | logs, bridges, bricks, falling platforms, log variations | traps, falling platforms |
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |
