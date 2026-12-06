@@ -315,7 +315,9 @@ end
 
 function physics:platforms(object, dt)
 	for i, platform in ipairs(world.entities.platform) do
-		if collision:swept(object, platform) then
+		-- (a shaped platform stood on is tested even if left in one step,
+		-- so it's left properly: off the end of a slope, launched)
+		if collision:swept(object, platform) or (platform.points and object.ground == platform) then
 
 			if platform.points then
 				-- a shaped platform: its outline, not its box
@@ -433,6 +435,7 @@ end
 --]]
 physics.stepup = 12      -- px: a wall this low is stepped over, by the floor
 physics.slideslope = 0.7 -- of gravity along a slope, speeding a slide down it
+physics.maxlaunch = 1200 -- px/s: the most a slope's end launches upward
 
 function physics:shaped(object, platform, dt)
 	local px, py = platform.x, platform.y
@@ -494,6 +497,7 @@ function physics:shaped(object, platform, dt)
 		self:land(object, platform, floor, dt)
 		object.newY = floor - h + 1 * dt
 		object.ground = platform
+		object.slope = edge
 		-- a slide speeds up down a slope
 		if object.sliding and edge.nx ~= 0 then
 			local down = edge.nx > 0 and 1 or -1
@@ -504,6 +508,12 @@ function physics:shaped(object, platform, dt)
 		-- set by another platform)
 		object.ground = nil
 		platform.carrying = false
+		-- off the end of a slope going up it: launched along it
+		local e = object.slope
+		if e and not object.jumping and e.bx ~= e.ax then
+			local up = -object.xvel * (e.by - e.ay) / (e.bx - e.ax)
+			if up > object.yvel then object.yvel = math.min(up, self.maxlaunch) end
+		end
 	end
 
 	-- ceilings: going up, the head stops under them

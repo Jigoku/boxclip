@@ -396,6 +396,19 @@ scene("editor_shape", {
 	end,
 })
 
+-- debug_slopes2: the first kicker over the spike pit, and the lava lake
+-- with its island
+for _, v in ipairs({ { "spikes", 2850, 0 }, { "lava", 8000, 380 } }) do
+	scene("game_slopes2_" .. v[1], {
+		setup = function()
+			titlescreen()
+			T.loadmap("debug_slopes2.lua", "game")
+			player.x, player.y = v[2], v[3]
+			player.newX, player.newY = player.x, player.y
+		end,
+	})
+end
+
 scene("game_desert", {
 	setup = function()
 		titlescreen()
