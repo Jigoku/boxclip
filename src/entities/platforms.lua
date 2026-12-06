@@ -31,6 +31,8 @@ end
 entities:register("platform", platforms, {
 	draworder = 30, updateorder = 10, beforeplayer = true, saveorder = 10,
 	tab = "Platforms",
+	-- shape mode (Q) shapes it
+	shape = platforms,
 	-- the theme's colours for those in front of the player, and behind
 	mmap = function(e)
 		if e.clip then return platform_r, platform_g, platform_b, 1 end
@@ -254,6 +256,17 @@ function platforms:filloutline(platform)
 end
 
 
+-- a platform's shape filled (for a stencil): its outline, or its
+-- rectangle with rounded corners
+function platforms:fillshape(platform)
+	if platform.tris then
+		self:filloutline(platform)
+	else
+		love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h, self.radius, self.radius)
+	end
+end
+
+
 -- shaded edges inside a shaped platform's outline, darker the more they
 -- face down or aside (as a rectangle's sides and bottom); the stencil
 -- keeps the inner half of each line
@@ -437,7 +450,19 @@ function platforms:draw()
 				love.graphics.draw(platform.mesh, platform.x, platform.y)
 				self:drawedgeshade(platform)
 				love.graphics.setStencilTest()
-				if platform.surface > 0 then self:drawedgesurface(platform) end
+				if platform.surface > 0 then
+					-- (holes cut it too: all of its box, with the surface
+					-- standing out above and below, but the holes)
+					local sh = platforms.grass[platform.surface]:getHeight()
+					love.graphics.stencil(function()
+						love.graphics.rectangle("fill", platform.x - sh, platform.y - sh, platform.w + sh * 2, platform.h + sh * 2)
+					end, "replace", 1)
+					holes:cut(platform)
+					love.graphics.setStencilTest("greater", 0)
+					self:drawedgesurface(platform)
+					love.graphics.setStencilTest()
+				end
+				holes:drawdepth(platform)
 			else
 
 				-- platform rounded corners
