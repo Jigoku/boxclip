@@ -1,0 +1,199 @@
+--[[
+ * Copyright (C) 2015 - 2026 Ricky K. Thomson
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * u should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ --]]
+
+
+--[[
+	slopes: shaped platforms (debug_slopes.lua) at any frame rate: stood
+	on, walked up and over, landed on from a long fall; their steep walls
+	and ceilings stop the player; a one-way shape is jumped through; a
+	slide speeds up downhill; and an outline saves and loads
+--]]
+
+-- the player put at x, y (top left), still
+local function put(x, y)
+	player.x, player.y, player.newX, player.newY = x, y, x, y
+	player.xvel, player.yvel, player.jumping, player.sliding = 0, 0, false, false
+	player.ground = nil
+	camera.x, camera.y = x, y
+end
+
+-- the floor of platform p under world x (the topmost)
+local function floorat(p, x)
+	return collision.edgeat(p, "floor", x, -math.huge)
+end
+
+-- debug_slopes's shaped platforms, in the order the map adds them
+local function shape(n)
+	local i = 0
+	for _, p in ipairs(world.entities.platform) do
+		if p.points then
+			i = i + 1
+			if i == n then return p end
+		end
+	end
+end
+local HILL, HEX, VALLEY, OVERHANG, STEEP = 1, 2, 3, 4, 5
+
+local function slopes(fps)
+	local dt = function() return 1 / fps end
+
+	T.job(("stand on a slope at %dfps"):format(fps), {
+		seconds = 2, dt = dt,
+		setup = function(job)
+			T.loadmap("debug_slopes.lua", "game")
+			put(470, -400)
+		end,
+		each = function(job)
+			if job.t > 1 and not job.x then job.x = player.x end
+		end,
+		finish = function(job)
+			local floor = floorat(shape(HILL), player.x + player.w / 2)
+			T.check(player.carried, "not standing on the slope")
+			T.check(math.abs(player.x - job.x) < 1, "slid %.1fpx on the slope", player.x - job.x)
+			T.check(floor and math.abs(player.y + player.h - floor) < 2, "feet at %.1f, the slope at %s",
+				player.y + player.h, tostring(floor))
+		end,
+	})
+
+	T.job(("walk over the hill at %dfps"):format(fps), {
+		seconds = 3.2, dt = dt,
+		setup = function(job)
+			T.loadmap("debug_slopes.lua", "game")
+			put(150, -80)
+			job.air, job.over = 0, false
+		end,
+		each = function(job)
+			if job.t > 0.3 then T.hold(binds.right) end
+			local cx = player.x + player.w / 2
+			if cx > 420 and cx < 1180 then
+				job.over = true
+				if not player.carried then job.air = job.air + 1 end
+			end
+		end,
+		finish = function(job)
+			T.check(job.over, "never reached the hill: x %.0f", player.x)
+			T.check(job.air <= 2, "off the ground %d frames walking over the hill", job.air)
+			T.check(player.x > 1250, "didn't get over the hill: x %.0f", player.x)
+		end,
+	})
+
+	T.job(("land on a peak at %dfps"):format(fps), {
+		seconds = 2.5, dt = dt,
+		setup = function(job)
+			T.loadmap("debug_slopes.lua", "game")
+			put(1570, -2500)
+		end,
+		finish = function(job)
+			T.check(player.carried and math.abs(player.y + player.h - shape(HEX).y) < 2,
+				"not on the hexagon's top: feet at %.1f, its top at %d", player.y + player.h, shape(HEX).y)
+		end,
+	})
+
+	T.job(("a steep wall stops at %dfps"):format(fps), {
+		seconds = 1.5, dt = dt,
+		setup = function(job)
+			T.loadmap("debug_slopes.lua", "game")
+			put(3150, -80)
+			T.hold(binds.right)
+		end,
+		finish = function(job)
+			local p = shape(STEEP)
+			T.check(player.x + player.w < p.x + 40, "went through the steep wall: x %.0f", player.x)
+			T.check(math.abs(player.y + player.h) < 2, "climbed the steep wall: feet at %.1f", player.y + player.h)
+		end,
+	})
+
+	T.job(("a ceiling stops a jump at %dfps"):format(fps), {
+		seconds = 1.2, dt = dt,
+		setup = function(job)
+			T.loadmap("debug_slopes.lua", "game")
+			put(2850, -80)
+		end,
+		each = function(job)
+			if job.frame == 5 then T.hold(binds.jump) end
+			local p = shape(OVERHANG)
+			local ceil = collision.edgeat(p, "ceil", player.x + player.w / 2, math.huge)
+			if ceil and player.y < ceil - 1 then job.through = player.y end
+			job.top = math.min(job.top or 0, player.y)
+		end,
+		finish = function(job)
+			T.check(not job.through, "the head went through the overhang, to %.1f", job.through or 0)
+			T.check(job.top < -100, "didn't jump: top at %.1f", job.top)
+		end,
+	})
+
+	T.job(("jump through a one-way shape at %dfps"):format(fps), {
+		seconds = 1.5, dt = dt,
+		setup = function(job)
+			T.loadmap("debug_slopes.lua", "game")
+			platforms:add(-200,-120,200,30,false,false,false,0,0,false,0,1,2,false,{0,0,200,0,170,30,30,30})
+			job.p = world.entities.platform[#world.entities.platform]
+			put(-130, -80)
+		end,
+		each = function(job)
+			if job.frame == 5 then T.hold(binds.jump) end
+		end,
+		finish = function(job)
+			T.check(player.carried and math.abs(player.y + player.h - job.p.y) < 2,
+				"not on the one-way shape: feet at %.1f, its top at %d", player.y + player.h, job.p.y)
+		end,
+	})
+
+	T.job(("a slide speeds up downhill at %dfps"):format(fps), {
+		seconds = 0.5, dt = dt,
+		setup = function(job)
+			T.loadmap("debug_slopes.lua", "game")
+			-- on the hill's way down
+			local p = shape(HILL)
+			local x = p.x + 560
+			put(x, floorat(p, x + player.w / 2) - player.h)
+			player.xvel, player.sliding, player.lastdir = 300, true, 1
+			player.dir = 0
+		end,
+		each = function(job)
+			job.fastest = math.max(job.fastest or 0, player.xvel)
+		end,
+		finish = function(job)
+			T.check(job.fastest > 400, "the slide didn't speed up downhill: at most %.0f px/s", job.fastest)
+		end,
+	})
+end
+
+for _, fps in ipairs({ 20, 60, 144 }) do slopes(fps) end
+
+
+T.job("outlines save and load", {
+	frames = 1,
+	setup = function()
+		T.loadmap("debug_slopes.lua", "editing")
+		local save = entities.lists.platform.save
+		local plain, shaped = world.entities.platform[1], shape(HEX)
+		T.check(save(plain):match("false%)$"), "a plain platform saved points: %s", save(plain))
+		local line = save(shaped)
+		T.check(line:match("{[%d,]+}%)$"), "no outline saved: %s", line)
+		local n = #world.entities.platform
+		assert(loadstring(line))()
+		local copy = world.entities.platform[n + 1]
+		T.check(copy and copy.points and #copy.points == #shaped.points, "the outline didn't load back")
+		for i, v in ipairs(shaped.points) do
+			if copy.points[i] ~= v then
+				T.fail("point %d loaded as %s, not %s", i, tostring(copy.points[i]), tostring(v))
+				break
+			end
+		end
+		T.check(copy.x == shaped.x and copy.y == shaped.y and copy.w == shaped.w and copy.h == shaped.h,
+			"the box loaded as %d,%d %dx%d", copy.x, copy.y, copy.w, copy.h)
+	end,
+})

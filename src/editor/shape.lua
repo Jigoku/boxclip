@@ -1,0 +1,362 @@
+--[[
+ * Copyright (C) 2015 - 2026 Ricky K. Thomson
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * u should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ --]]
+
+--[[
+	Shape mode: Q over a platform shows handles round its outline, one at
+	each corner and more every editor.shapestep px along its edges ([ / ]
+	change the step). Drag a handle to move its point (snapped to the grid,
+	or free with Shift); a click on an edge adds a point there, and a right
+	click on a handle removes it. A move that would make the outline cross
+	itself is refused. Q or Escape ends it: points in a straight line with
+	their neighbours are dropped, and a shape left a rectangle is one again
+	(platforms:unshape). See platforms:reshape for what an outline is
+--]]
+
+editor.shaping = nil    -- the platform being shaped
+editor.shapestep = 40   -- px between handles along an edge
+editor.shapestepmin, editor.shapestepmax = 10, 200
+editor.shapedrag = nil  -- the index (of its x) of the point being dragged
+editor.shapehover = nil -- the point under the pointer, or { edge = i }
+editor.shapebad = 0     -- seconds left of a refused move's flash
+editor.shapenote = nil  -- a line shown a moment (eg; why it can't be shaped)
+editor.shapenotetime = 0
+editor.shapehandle = 7  -- px, a handle's radius on screen
+
+
+-- points with more along each edge, every step px; and which of them (by
+-- point, not by index in points) were the outline's own, not along an edge
+local function subdivide(points, step)
+	local out, corner = {}, {}
+	local n = #points
+	for i = 1, n, 2 do
+		local j = i + 2 > n and 1 or i + 2
+		local ax, ay, bx, by = points[i], points[i + 1], points[j], points[j + 1]
+		table.insert(out, ax); table.insert(out, ay)
+		corner[#out / 2] = true
+		local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
+		local k = math.max(1, math.floor(len / step + 0.5))
+		for m = 1, k - 1 do
+			table.insert(out, math.round(ax + (bx - ax) * m / k))
+			table.insert(out, math.round(ay + (by - ay) * m / k))
+			corner[#out / 2] = false
+		end
+	end
+	return out, corner
+end
+
+
+-- points without those in a straight line between their neighbours
+local function simplify(points)
+	local p = { unpack(points) }
+	local removed = true
+	while removed and #p > 6 do
+		removed = false
+		local n = #p
+		for i = 1, n, 2 do
+			local h = i - 2 < 1 and n - 1 or i - 2
+			local j = i + 2 > n and 1 or i + 2
+			local ax, ay, bx, by, cx, cy = p[h], p[h + 1], p[i], p[i + 1], p[j], p[j + 1]
+			local cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx)
+			local dot = (bx - ax) * (cx - bx) + (by - ay) * (cy - by)
+			if math.abs(cross) < 0.5 and dot >= 0 then
+				table.remove(p, i + 1); table.remove(p, i)
+				removed = true
+				break
+			end
+		end
+	end
+	return p
+end
+
+
+-- true if points are just the corners of a w x h box at 0, 0
+local function isbox(points, w, h)
+	if #points ~= 8 then return false end
+	for i = 1, 8, 2 do
+		local x, y = points[i], points[i + 1]
+		if not ((x == 0 or x == w) and (y == 0 or y == h)) then return false end
+	end
+	return true
+end
+
+
+-- a line shown at the top for a moment
+function editor:shapenotice(parts)
+	self.shapenote, self.shapenotetime = parts, 2.5
+end
+
+
+-- Q: start shaping the platform under the pointer
+function editor:startshape()
+	local list, _, e = self:selected()
+	if list ~= "platform" then return end
+	if e.swing then
+		self:shapenotice({ "A swinging platform can't be shaped yet" })
+		return
+	end
+	local points = e.points or { 0, 0, e.w, 0, e.w, e.h, 0, e.h }
+	e.points, self.shapecorner = subdivide(simplify(points), self.shapestep)
+	platforms:reshape(e)
+	self:clearsel()
+	self.selbox, self.selname = nil, "null"
+	self.shaping = e
+	self.shapedrag, self.shapehover = nil, nil
+	self.dragging, self.drawsel = false, false
+	console:debug("editor", "shaping a platform: %d points", #e.points / 2)
+end
+
+
+-- Q or Escape: done; straight runs of points dropped, and a box made a
+-- rectangle again
+function editor:endshape()
+	local e = self.shaping
+	self.shaping, self.shapedrag, self.shapehover = nil, nil, nil
+	if not e or not e.points then return end
+	e.points = simplify(e.points)
+	platforms:refit(e)
+	if isbox(e.points, e.w, e.h) then
+		platforms:unshape(e)
+	else
+		platforms:reshape(e)
+	end
+	collision:newShape(e, e.group)
+	console:debug("editor", "shaped a platform: %s", e.points and (#e.points / 2 .. " points") or "a rectangle")
+end
+
+
+-- the outline's points every step px again ([ / ])
+function editor:reshapestep(d)
+	local e = self.shaping
+	if not e or self.shapedrag then return end
+	self.shapestep = math.max(self.shapestepmin, math.min(self.shapestepmax, self.shapestep + d))
+	e.points, self.shapecorner = subdivide(simplify(e.points), self.shapestep)
+	platforms:reshape(e)
+end
+
+
+-- keys while shaping (it has them all, but the camera's held keys)
+function editor:shapekey(key)
+	if key == self.binds.shape or key == binds.exit then
+		self:endshape()
+	elseif key == self.binds.decmovedist then
+		self:reshapestep(-10)
+	elseif key == self.binds.incmovedist then
+		self:reshapestep(10)
+	elseif key == self.binds.guidetoggle then
+		self.gridscale = (self.gridscale + 1) % (self.gridscalemax + 1)
+	elseif key == self.binds.helptoggle then
+		self.showhelpmenu = not self.showhelpmenu
+	end
+end
+
+
+-- the point (index of its x) or edge ({ edge = index }) near world x, y
+function editor:shapeat(x, y)
+	local e = self.shaping
+	local p, n = e.points, #e.points
+	local r = self.shapehandle * 1.4 / camera.scale
+	local best, bestd
+	for i = 1, n, 2 do
+		local d = math.sqrt((p[i] + e.x - x) ^ 2 + (p[i + 1] + e.y - y) ^ 2)
+		if d <= r and (not bestd or d < bestd) then best, bestd = i, d end
+	end
+	if best then return best end
+	for i = 1, n, 2 do
+		local j = i + 2 > n and 1 or i + 2
+		local ax, ay = p[i] + e.x, p[i + 1] + e.y
+		local bx, by = p[j] + e.x, p[j + 1] + e.y
+		local dx, dy = bx - ax, by - ay
+		local t = math.max(0, math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+		local d = math.sqrt((ax + dx * t - x) ^ 2 + (ay + dy * t - y) ^ 2)
+		if d <= r * 0.8 and (not bestd or d < bestd) then best, bestd = { edge = i }, d end
+	end
+	return best
+end
+
+
+-- the pointer's world position: snapped, or free with Shift held
+function editor:shapepointer()
+	if love.keyboard.isDown("lshift", "rshift") then
+		return math.round(self.mouse.rawx or self.mouse.x), math.round(self.mouse.rawy or self.mouse.y)
+	end
+	return self.mouse.x, self.mouse.y
+end
+
+
+-- true if point b's edges fold back on each other (a, b, c in a line, c
+-- back towards a, or on b): points by index of their x
+local function folds(p, a, b, c)
+	local ux, uy = p[b] - p[a], p[b + 1] - p[a + 1]
+	local vx, vy = p[c] - p[b], p[c + 1] - p[b + 1]
+	return math.abs(ux * vy - uy * vx) < 0.5 and ux * vx + uy * vy <= 0
+end
+
+
+-- move point i to world x, y, if the outline stays a shape; true if it did.
+-- Points it passes over going back along an edge (eg; a corner dragged
+-- down its side over the handles there) are dropped, and the dragged
+-- point's index follows
+function editor:shapemove(i, x, y)
+	local e = self.shaping
+	local before, corners = { unpack(e.points) }, { unpack(self.shapecorner) }
+	local p = e.points
+	p[i], p[i + 1] = x - e.x, y - e.y
+	while #p > 6 do
+		local n = #p
+		local h = i - 2 < 1 and n - 1 or i - 2
+		local hh = h - 2 < 1 and n - 1 or h - 2
+		local j = i + 2 > n and 1 or i + 2
+		local jj = j + 2 > n and 1 or j + 2
+		local drop = folds(p, hh, h, i) and h or folds(p, i, j, jj) and j
+		if not drop then break end
+		table.remove(p, drop); table.remove(p, drop)
+		table.remove(self.shapecorner, (drop + 1) / 2)
+		if drop < i then i = i - 2 end
+	end
+	if not collision.polyvalid(p) then
+		e.points, self.shapecorner = before, corners
+		self.shapebad = 0.3
+		return false
+	end
+	if self.shapedrag then self.shapedrag = i end
+	self.shapecorner[(i + 1) / 2] = true
+	platforms:refit(e)
+	platforms:reshape(e)
+	collision:updateShape(e)
+	return true
+end
+
+
+function editor:shapepressed(x, y, button)
+	local e = self.shaping
+	local at = self:shapeat(x, y)
+	if button == 1 then
+		if type(at) == "number" then
+			self.shapedrag = at
+		elseif at then
+			-- a click on an edge: a point there, being dragged
+			local px, py = self:shapepointer()
+			local i = at.edge + 2
+			table.insert(e.points, i, py - e.y)
+			table.insert(e.points, i, px - e.x)
+			table.insert(self.shapecorner, (i + 1) / 2, true)
+			if collision.polyvalid(e.points) then
+				self.shapedrag = i
+				platforms:reshape(e)
+			else
+				table.remove(e.points, i); table.remove(e.points, i)
+				table.remove(self.shapecorner, (i + 1) / 2)
+				self.shapebad = 0.3
+			end
+		end
+	elseif button == 2 and type(at) == "number" then
+		-- remove a point, keeping a shape of 3 or more
+		if #e.points <= 6 then self.shapebad = 0.3 return end
+		local x1, y1 = e.points[at], e.points[at + 1]
+		table.remove(e.points, at); table.remove(e.points, at)
+		if collision.polyvalid(e.points) then
+			table.remove(self.shapecorner, (at + 1) / 2)
+			platforms:refit(e)
+			platforms:reshape(e)
+			collision:updateShape(e)
+		else
+			table.insert(e.points, at, y1); table.insert(e.points, at, x1)
+			self.shapebad = 0.3
+		end
+	end
+end
+
+
+function editor:shapemoved()
+	local e = self.shaping
+	if self.shapedrag then
+		if not love.mouse.isDown(1) then
+			self.shapedrag = nil
+		else
+			local x, y = self:shapepointer()
+			local i = self.shapedrag
+			if x ~= e.points[i] + e.x or y ~= e.points[i + 1] + e.y then self:shapemove(i, x, y) end
+			return
+		end
+	end
+	self.shapehover = self:shapeat(self.mouse.rawx or self.mouse.x, self.mouse.rawy or self.mouse.y)
+end
+
+
+function editor:updateshape(dt)
+	self.shapebad = math.max(0, self.shapebad - dt)
+	self.shapenotetime = math.max(0, self.shapenotetime - dt)
+	-- gone (eg; another map loaded, or play testing): stop
+	local e = self.shaping
+	if e and not editing then self:endshape() return end
+	if e then
+		for _, p in ipairs(world.entities.platform) do
+			if p == e then return end
+		end
+		self.shaping, self.shapedrag = nil, nil
+	end
+end
+
+
+-- the outline and its handles, in the world (inside the camera)
+function editor:drawshape()
+	local e = self.shaping
+	if not e then return end
+	local p, n = e.points, #e.points
+	local s = 1 / camera.scale
+	local c = ui.theme.colors
+	local bad = self.shapebad > 0
+
+	love.graphics.push("all")
+	love.graphics.setLineWidth(2 * s)
+	for i = 1, n, 2 do
+		local j = i + 2 > n and 1 or i + 2
+		local hovered = type(self.shapehover) == "table" and self.shapehover.edge == i
+		if bad then love.graphics.setColor(1, 0.25, 0.2, 1)
+		elseif hovered then ui.color(c.value)
+		else love.graphics.setColor(1, 1, 1, 0.85) end
+		love.graphics.line(p[i] + e.x, p[i + 1] + e.y, p[j] + e.x, p[j + 1] + e.y)
+	end
+	for i = 1, n, 2 do
+		local x, y = p[i] + e.x, p[i + 1] + e.y
+		local r = self.shapehandle * s
+		local active = self.shapedrag == i or self.shapehover == i
+		if active then r = r * 1.3 end
+		love.graphics.setColor(0.08, 0.08, 0.1, 0.9)
+		love.graphics.circle("fill", x, y, r + 2 * s)
+		if active then ui.color(c.value)
+		else love.graphics.setColor(1, 1, 1, 1) end
+		if self.shapecorner[(i + 1) / 2] then
+			love.graphics.circle("fill", x, y, r)
+		else
+			love.graphics.circle("line", x, y, r * 0.7)
+		end
+	end
+	love.graphics.pop()
+end
+
+
+-- the hint while shaping, or a moment's notice, at the top (on screen)
+function editor:drawshapehint()
+	local f = ui.theme.fonts.body
+	local x, y = love.graphics.getWidth() / 2, 70
+	if self.shaping then
+		ui.toast({ "Drag points,", { key = "Click" }, "adds,", { key = "Right click" }, "removes,",
+			{ key = editor:keyname(self.binds.decmovedist) }, { key = editor:keyname(self.binds.incmovedist) },
+			self.shapestep .. "px apart,", { key = editor:keyname(self.binds.shape) }, "done" }, x, y, 1, f)
+	elseif self.shapenotetime > 0 then
+		ui.toast(self.shapenote, x, y, math.min(1, self.shapenotetime * 2), f)
+	end
+end

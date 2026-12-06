@@ -1285,3 +1285,77 @@ T.job("zoom while play testing leaves the player be", {
 		camera.scale = 1
 	end,
 })
+
+
+-- shape mode: Q over a platform shows its handles, Q or Escape (not to the
+-- title) ends it; a dragged corner moves its point, eating the handles it
+-- folds back over; a move making the outline cross itself is refused;
+-- straight runs are dropped on leaving, and a box is a rectangle again
+T.job("shape a platform", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
+		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
+		platforms:add(cx, cy, 200, 100, true, false, false, 0, 0, false, 0, 1)
+		local p = world.entities.platform[#world.entities.platform]
+		local function shapeit()
+			T.check(hover(p), "could not point at the platform")
+			love.keypressed(editor.binds.shape)
+			return editor.shaping == p
+		end
+
+		-- in and out: Q, then Escape, which stays in the editor
+		T.check(shapeit(), "Q didn't start shaping")
+		T.check(p.points and #p.points > 8, "no handles along the edges: %d points", p.points and #p.points / 2 or 0)
+		love.keypressed(editor.binds.shape)
+		T.check(not editor.shaping and not p.points, "Q didn't end shaping back to a rectangle")
+		T.check(shapeit(), "Q didn't start shaping again")
+		love.keypressed(binds.exit)
+		T.check(mode == "editing" and not editor.shaping, "Escape: mode %s, shaping %s", mode, tostring(editor.shaping))
+		T.check(not p.points, "an unchanged rectangle kept points")
+
+		-- drag the top left corner down its side to (0, 60)
+		T.check(shapeit(), "Q didn't start shaping a third time")
+		local function drag(i, x, y)
+			local sx, sy = camera:toCameraCoords(p.points[i] + p.x, p.points[i + 1] + p.y)
+			editor:mousepressed(sx, sy, 1)
+			T.check(editor.shapedrag == i, "pressed on point %d, dragging %s", i, tostring(editor.shapedrag))
+			local isdown = love.mouse.isDown
+			love.mouse.isDown = function() return true end
+			point(x, y)
+			local ok, err = pcall(editor.shapemoved, editor)
+			love.mouse.isDown = isdown
+			T.check(ok, "dragging crashed: %s", tostring(err))
+			editor:mousereleased(camera:toCameraCoords(x, y))
+			T.check(not editor.shapedrag, "still dragging after the release")
+		end
+		drag(1, cx, cy + 60)
+		T.check(p.x == cx and p.y == cy and p.points[1] == 0 and p.points[2] == 60,
+			"the corner is at %d,%d (box %d,%d), not 0,60", p.points[1], p.points[2], p.x - cx, p.y - cy)
+		T.check(collision.polyvalid(p.points), "the dragged outline isn't valid")
+
+		-- across the far side: refused, the outline unchanged
+		local before = { unpack(p.points) }
+		drag(1, cx + 300, cy + 50)
+		T.check(#p.points == #before, "a crossing move changed the point count")
+		for k, v in ipairs(before) do
+			if p.points[k] ~= v then T.fail("a crossing move moved point %d", (k + 1) / 2) break end
+		end
+
+		-- done: just the corners left
+		love.keypressed(editor.binds.shape)
+		local want = { 0, 60, 40, 0, 200, 0, 200, 100, 0, 100 }
+		local got = p.points and #p.points or 0
+		T.check(got == #want, "left with %d points, not %d", got / 2, #want / 2)
+		if got == #want then
+			-- the same outline, from whichever point
+			local s = ""
+			for k = 1, got do s = s .. p.points[k] .. "," end
+			s = s .. s
+			local w = ""
+			for k = 1, #want do w = w .. want[k] .. "," end
+			T.check(s:find(w, 1, true), "the outline is %s, not %s", s, w)
+		end
+	end,
+})

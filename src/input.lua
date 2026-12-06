@@ -101,6 +101,10 @@ function love.keypressed(key)
 		--and the help window
 		editor:helpkey(key)
 		return
+	elseif mode == "editing" and editor.shaping and key ~= binds.console then
+		--and shaping a platform (Escape ends it, not the editor)
+		editor:shapekey(key)
+		return
 	else
 		if key == binds.console then
 			console:toggle()
