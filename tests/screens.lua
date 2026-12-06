@@ -409,6 +409,16 @@ for _, v in ipairs({ { "spikes", 2850, 0 }, { "lava", 8000, 380 } }) do
 	})
 end
 
+-- the vault theme: showcase_bonus, the player by the springs
+scene("game_vault", {
+	setup = function()
+		titlescreen()
+		T.loadmap("showcase_bonus.lua", "game")
+		player.x, player.y = 420, -80
+		player.newX, player.newY = player.x, player.y
+	end,
+})
+
 scene("game_desert", {
 	setup = function()
 		titlescreen()
