@@ -298,6 +298,7 @@ end
 
 
 function editor:keypressed(key)
+	if self:undokey(key) then return end
 
 	if key == self.binds.edittoggle then
 		editing = not editing
@@ -377,6 +378,16 @@ end
 
 
 function editor:checkkeys(dt)
+	-- a hold of [ / ] is one undo step
+	local attr = love.keyboard.isDown(self.binds.decmovedist, self.binds.incmovedist)
+		and not (console.active or self:modal())
+	if attr and not self.attrheld then
+		self.attrheld = true
+		self:beginchange("attribute")
+	elseif not attr and self.attrheld then
+		self.attrheld = false
+		self:endchange()
+	end
 	if console.active or self:modal() then return end
 
 	local multiplier = 1
@@ -1098,6 +1109,7 @@ function editor:rotate(dy)
 	--four directions, 0,1,2,3 at 90degree angles; springs and spikes
 	--act on the direction they face
 	e.dir = (e.dir + notches) % 4
+	if e.dirorigin then e.dirorigin = e.dir end
 
 	-- an odd number of quarter turns swaps width and height
 	if notches % 2 == 1 then
@@ -1248,6 +1260,7 @@ require "editor/browser"
 require "editor/toolbar"
 require "editor/help"
 require "editor/shape"
+require "editor/undo"
 
 
 -- true while a window (save prompt, map settings, entity browser, help)

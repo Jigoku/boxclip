@@ -39,7 +39,7 @@ entities:register("platform", platforms, {
 	save = function(e)
 		-- a shaped platform's outline last, only when it has one
 		local points = e.points and ","..platforms:pointstext(e.points) or ""
-		return "platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..e.movespeed..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..","..e.surface..","..tostring(e.fall)..points..")"
+		return "platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..(e.speedorigin or e.movespeed)..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..","..e.surface..","..tostring(e.fall)..points..")"
 	end,
 	-- a pasted shaped platform gets its own outline, and mesh
 	paste = function(e)
@@ -121,6 +121,8 @@ function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleor
 		movex = movex or false,
 		movey = movey or false,
 		movespeed = movespeed or 100,
+		-- as added: movespeed's sign flips as it turns; this is saved
+		speedorigin = movespeed or 100,
 		movedist = movedist or 200,
 		clip = clip or false,
 		xorigin = x,

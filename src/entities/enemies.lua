@@ -26,10 +26,11 @@ entities:register("enemy", enemies, {
 	draworder = 110, updateorder = 110, saveorder = 70,
 	tab = "Enemies",
 	mmap = {1, 0.19, 0.19, 1},
-	-- a start angle (eg; a spikeball's) only when it has one
+	-- a start angle (eg; a spikeball's) only when it has one; the speed and
+	-- direction it was added with, not the way it's going now
 	save = function(e)
 		local angle = e.angleorigin and e.angleorigin ~= 0 and ","..math.round(e.angleorigin * 1000) / 1000 or ""
-		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.movespeed..","..e.movedist ..","..e.dir..","..mapio.quote(e.type)..angle..")"
+		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..(e.speedorigin or e.movespeed)..","..e.movedist ..","..(e.dirorigin or e.dir)..","..mapio.quote(e.type)..angle..")"
 	end,
 	-- [ / ] as the enemy's type has it
 	attribute = function(e, dir, dt)
@@ -101,6 +102,9 @@ function enemies:add(x,y,movespeed,movedist,dir,name,angle)
 		return false
 	end
 	def:worldInsert(x,y,movespeed,movedist,dir,name,angle)
+	-- as added (movers turn, flipping these): what's saved
+	local e = world.entities.enemy[#world.entities.enemy]
+	e.speedorigin, e.dirorigin = e.movespeed, e.dir
 	return true
 end
 

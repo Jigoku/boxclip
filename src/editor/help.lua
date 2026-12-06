@@ -85,6 +85,8 @@ editor.help = {
 		{ { key(b.showinfo) }, "show its position" },
 	} },
 	{ "General", {
+		{ { key("lctrl"), "+", key(b.undo) }, "undo" },
+		{ { key("lctrl"), "+", key("lshift"), "+", key(b.undo) }, "redo" },
 		{ { key(b.edittoggle) }, "play test / edit" },
 		{ { key(b.pause) }, "pause moving things" },
 		{ { key(b.helptoggle) }, "this help" },

@@ -42,21 +42,50 @@ function love.mousemoved(x,y,dx,dy)
 end
 
 
+-- In the editor, a change the press, release, wheel or key makes is an
+-- undo step (editor:beginchange, editor/undo.lua); a press and its release
+-- are one, so a drag is one step
+local function changes(label, merge, f, ...)
+	if mode ~= "editing" then return f(...) end
+	editor:beginchange(label, merge)
+	f(...)
+	editor:endchange()
+end
+
+-- the numpad nudges: repeats close together are one undo step
+local function nudge(key)
+	local b = editor.binds
+	return key == b.moveup or key == b.movedown or key == b.moveleft or key == b.moveright
+end
+
+
 function love.mousepressed(x, y, button)
 	if mode == "title" then title:mousepressed(x,y,button)
-	elseif mode == "editing" then editor:mousepressed(x,y,button) end
+	elseif mode == "editing" then
+		-- (closed on its release; or here, if that never came)
+		if editor.mousechange then editor:endchange() end
+		editor.mousechange = true
+		editor:beginchange("mouse")
+		editor:mousepressed(x,y,button)
+	end
 end
 
 
 function love.mousereleased(x, y, button)
 	-- Mouse input is only used whilst in the editor
-	if mode == "editing" then editor:mousereleased(x,y,button) end
+	if mode == "editing" then
+		editor:mousereleased(x,y,button)
+		if editor.mousechange then
+			editor.mousechange = false
+			editor:endchange()
+		end
+	end
 end
 
 
 function love.wheelmoved(x, y)
 	if mode == "title" then title:wheelmoved(x,y)
-	elseif mode == "editing" then editor:wheelmoved(x,y) end
+	elseif mode == "editing" then changes("wheel", true, editor.wheelmoved, editor, x, y) end
 end
 
 
@@ -79,7 +108,13 @@ function love.joystickremoved(js)
 end
 
 
+local keypressed
+
 function love.keypressed(key)
+	changes("key " .. key, mode == "editing" and nudge(key), keypressed, key)
+end
+
+function keypressed(key)
 
 	--debug mode console
 	if console.active then

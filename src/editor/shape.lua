@@ -30,8 +30,8 @@ editor.shapestepmin, editor.shapestepmax = 10, 200
 editor.shapedrag = nil  -- the index (of its x) of the point being dragged
 editor.shapehover = nil -- the point under the pointer, or { edge = i }
 editor.shapebad = 0     -- seconds left of a refused move's flash
-editor.shapenote = nil  -- a line shown a moment (eg; why it can't be shaped)
-editor.shapenotetime = 0
+editor.note = nil  -- a line shown a moment (eg; why it can't be shaped)
+editor.notetime = 0
 editor.shapehandle = 7  -- px, a handle's radius on screen
 
 
@@ -92,9 +92,10 @@ local function isbox(points, w, h)
 end
 
 
--- a line shown at the top for a moment
-function editor:shapenotice(parts)
-	self.shapenote, self.shapenotetime = parts, 2.5
+-- a line shown at the top for a moment (eg; why it can't be shaped, or
+-- an undo)
+function editor:notice(parts)
+	self.note, self.notetime = parts, 2.5
 end
 
 
@@ -103,9 +104,11 @@ function editor:startshape()
 	local list, _, e = self:selected()
 	if list ~= "platform" then return end
 	if e.swing then
-		self:shapenotice({ "A swinging platform can't be shaped yet" })
+		self:notice({ "A swinging platform can't be shaped yet" })
 		return
 	end
+	-- the whole session is one undo step (ended in endshape)
+	self:beginchange("shape")
 	local points = e.points or { 0, 0, e.w, 0, e.w, e.h, 0, e.h }
 	e.points, self.shapecorner = subdivide(simplify(points), self.shapestep)
 	platforms:reshape(e)
@@ -123,7 +126,7 @@ end
 function editor:endshape()
 	local e = self.shaping
 	self.shaping, self.shapedrag, self.shapehover = nil, nil, nil
-	if not e or not e.points then return end
+	if not e or not e.points then self:endchange() return end
 	e.points = simplify(e.points)
 	platforms:refit(e)
 	if isbox(e.points, e.w, e.h) then
@@ -132,6 +135,7 @@ function editor:endshape()
 		platforms:reshape(e)
 	end
 	collision:newShape(e, e.group)
+	self:endchange()
 	console:debug("editor", "shaped a platform: %s", e.points and (#e.points / 2 .. " points") or "a rectangle")
 end
 
@@ -297,7 +301,7 @@ end
 
 function editor:updateshape(dt)
 	self.shapebad = math.max(0, self.shapebad - dt)
-	self.shapenotetime = math.max(0, self.shapenotetime - dt)
+	self.notetime = math.max(0, self.notetime - dt)
 	-- gone (eg; another map loaded, or play testing): stop
 	local e = self.shaping
 	if e and not editing then self:endshape() return end
@@ -306,6 +310,7 @@ function editor:updateshape(dt)
 			if p == e then return end
 		end
 		self.shaping, self.shapedrag = nil, nil
+		self:endchange()
 	end
 end
 
@@ -356,7 +361,7 @@ function editor:drawshapehint()
 		ui.toast({ "Drag points,", { key = "Click" }, "adds,", { key = "Right click" }, "removes,",
 			{ key = editor:keyname(self.binds.decmovedist) }, { key = editor:keyname(self.binds.incmovedist) },
 			self.shapestep .. "px apart,", { key = editor:keyname(self.binds.shape) }, "done" }, x, y, 1, f)
-	elseif self.shapenotetime > 0 then
-		ui.toast(self.shapenote, x, y, math.min(1, self.shapenotetime * 2), f)
+	elseif self.notetime > 0 then
+		ui.toast(self.note, x, y, math.min(1, self.notetime * 2), f)
 	end
 end

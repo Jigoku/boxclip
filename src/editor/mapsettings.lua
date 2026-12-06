@@ -52,6 +52,8 @@ editor.settingshints = {
 
 
 function editor:opensettings()
+	-- the form, open to closed, is one undo step (none if cancelled)
+	if not self.settings then self:beginchange("settings") end
 	local themes = {}
 	for _, t in ipairs(self.themes) do themes[#themes + 1] = t end
 	table.sort(themes)
@@ -79,6 +81,7 @@ end
 
 
 function editor:closesettings()
+	if self.settings then self:endchange() end
 	self.settings = nil
 	input.override = nil
 	love.keyboard.setTextInput(console.active)
