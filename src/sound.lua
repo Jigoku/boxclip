@@ -25,9 +25,18 @@ function sound:init()
 end
 
 
--- set the master volume from sound.volume and sound.enabled
+-- set the master volume from sound.volume and sound.enabled; silent
+-- while the window is out of focus (sound:setfocus)
 function sound:apply()
-	love.audio.setVolume(self.enabled and self.volume / 100 or 0)
+	love.audio.setVolume(self.enabled and not self.unfocused and self.volume / 100 or 0)
+end
+
+
+-- the window lost or regained focus: everything goes on playing, muted
+-- while it's out of focus
+function sound:setfocus(focused)
+	self.unfocused = not focused
+	self:apply()
 end
 
 
