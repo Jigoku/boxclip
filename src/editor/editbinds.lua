@@ -35,4 +35,5 @@ editor.binds = {
 	camera = "lctrl",
 	cameraboost = "lshift",
 	pause = "p",
+	shape = "q",
 }

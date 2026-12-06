@@ -198,6 +198,7 @@ function editor:update(dt)
 
 	--update active entity selection (not under the save prompt or settings)
 	if not self:modal() then self:selection() end
+	self:updateshape(dt)
 
 	--adjust mmap scale
 	self.mmapscale = camera.scale*self.mmapzoom
@@ -318,6 +319,7 @@ function editor:keypressed(key)
 		if key == self.binds.entselup then self.entsel = math.min(#self.entities, self.entsel + 1) end
 		if key == self.binds.entseldown then self.entsel = math.max(1, self.entsel - 1) end
 		if key == self.binds.pause then self.paused = not self.paused end
+		if key == self.binds.shape then self:startshape() end
 		if key == self.binds.delete then self:remove() end
 		if key == self.binds.entcopy then self:copy() end
 		if key == self.binds.entpaste then self:paste() end
@@ -407,6 +409,7 @@ end
 
 -- [ / ] adjust the selected entity: swing angle, travel distance or scroll speed
 function editor:setattribute(dir,dt)
+	if self.shaping then return end
 	-- travel and scroll speed change by attrrate a second in whole units,
 	-- carrying the remainder, so values stay whole at any frame rate
 	self.attrcarry = (self.attrcarry or 0) + dir * self.attrrate * dt
@@ -532,6 +535,10 @@ function editor:mousepressed(x,y,button)
 	end
 
 	local world_x, world_y = self:mouseworld(x, y)
+	if self.shaping then
+		self:shapepressed(world_x, world_y, button)
+		return
+	end
 	self.mouse.pressed.x = self:snap(world_x)
 	self.mouse.pressed.y = self:snap(world_y)
 	self.mouse.old_pos.x = self.mouse.pressed.x
@@ -552,6 +559,10 @@ function editor:mousereleased(x,y,button)
 		return
 	end
 	if not editing then return end
+	if self.shaping then
+		self.shapedrag = nil
+		return
+	end
 
 	local world_x, world_y = self:mouseworld(x, y)
 	self.mouse.released.x = self:snap(world_x)
@@ -802,8 +813,12 @@ function editor:draw()
 
 		camera:attach()
 			self:drawgrid()
-			self:drawselbox()
-			self:drawcursor()
+			if self.shaping then
+				self:drawshape()
+			else
+				self:drawselbox()
+				self:drawcursor()
+			end
 		camera:detach()
 
 
@@ -822,6 +837,7 @@ function editor:draw()
 	if self.showmmap then self:drawmmap() end
 	self:drawstatus()
 	self:drawtoolbar()
+	self:drawshapehint()
 
 	-- selected entity's info, next to the cursor and above the panels
 	if editing then
@@ -910,6 +926,18 @@ function editor:drawselbox()
 			love.graphics.setLineWidth(lw)
 		end
 
+	elseif self.selbox and self.entity_selected.points then
+		--a shaped platform's outline
+		local e = self.entity_selected
+		local lw = love.graphics.getLineWidth()
+		love.graphics.setLineWidth(3)
+		love.graphics.setColor(0,0.9,0,1)
+		love.graphics.push()
+		love.graphics.translate(e.x, e.y)
+		love.graphics.polygon("line", e.points)
+		love.graphics.pop()
+		love.graphics.setLineWidth(lw)
+
 	elseif self.selbox then
 		--box around the selected entity
 		local box = self.selbox
@@ -971,6 +999,9 @@ function editor:selection()
 	-- no need to find a selection if we are placing a new entity
 	if self.placing then return end
 
+	-- nor while shaping a platform: it's the only one
+	if self.shaping then return end
+
 	self:clearsel()
 
 	-- the pointer itself, not its snapped position
@@ -987,7 +1018,10 @@ function editor:selection()
 		for _, e in ripairs(world.entities[list]) do
 			if world:inview(e) then
 				local bx, by, bw, bh = self:bounds(e)
-				if collision:check(px,py,1,1,bx,by,bw,bh) then
+				-- a shaped platform by its outline, so a click in an empty
+				-- corner of its box finds what's behind
+				if collision:check(px,py,1,1,bx,by,bw,bh)
+				and not (e.points and not collision.inpoly(e, px, py)) then
 					e.selected = true
 					self.is_selected = true
 					self.entity_selected = e
@@ -1189,6 +1223,11 @@ function editor:mousemoved(x,y,dx,dy)
 	-- miss a small entity under the pointer
 	self.mouse.rawx, self.mouse.rawy = world_x, world_y
 
+	if self.shaping then
+		self:shapemoved()
+		return
+	end
+
 	if self.dragging and not love.mouse.isDown(1) then
 		self.dragging = false
 	end
@@ -1208,6 +1247,7 @@ require "editor/mapsettings"
 require "editor/browser"
 require "editor/toolbar"
 require "editor/help"
+require "editor/shape"
 
 
 -- true while a window (save prompt, map settings, entity browser, help)

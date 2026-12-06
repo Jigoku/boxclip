@@ -360,6 +360,42 @@ scene("game_splash", {
 	end,
 })
 
+-- shaped platforms: the hill and the hexagon in debug_slopes, the player
+-- on the hill's top
+scene("game_slopes", {
+	setup = function()
+		titlescreen()
+		T.loadmap("debug_slopes.lua", "game")
+		player.x, player.y = 1050, -400
+		player.newX, player.newY = player.x, player.y
+		camera.x, camera.y = 1200, -250
+	end,
+})
+
+-- shape mode on debug_slopes's hexagon, a handle hovered
+scene("editor_shape", {
+	setup = function()
+		titlescreen()
+		T.loadmap("debug_slopes.lua", "editing")
+		editor.paused = true
+		player.x, player.y = 1350, -400
+		player.newX, player.newY = player.x, player.y
+	end,
+	each = function(job)
+		if job.frame == 60 then
+			local hex
+			for _, p in ipairs(world.entities.platform) do
+				if p.points and #p.points == 12 then hex = p end
+			end
+			editor.mouse.x, editor.mouse.y = hex.x + hex.w / 2, hex.y + hex.h / 2
+			editor.mouse.rawx, editor.mouse.rawy = editor.mouse.x, editor.mouse.y
+			editor:selection()
+			editor:startshape()
+		end
+		if editor.shaping then editor.shapehover = 3 end
+	end,
+})
+
 scene("game_desert", {
 	setup = function()
 		titlescreen()

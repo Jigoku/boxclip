@@ -37,7 +37,16 @@ entities:register("platform", platforms, {
 		return platform_behind_r, platform_behind_g, platform_behind_b, 1
 	end,
 	save = function(e)
-		return "platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..e.movespeed..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..","..e.surface..","..tostring(e.fall)..")"
+		-- a shaped platform's outline last, only when it has one
+		local points = e.points and ","..platforms:pointstext(e.points) or ""
+		return "platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..e.movespeed..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..","..e.surface..","..tostring(e.fall)..points..")"
+	end,
+	-- a pasted shaped platform gets its own outline, and mesh
+	paste = function(e)
+		if e.points then
+			e.points = { unpack(e.points) }
+			platforms:reshape(e)
+		end
 	end,
 	-- the wheel steps through the textures, the surface wheel the
 	-- surfaces (0 for none); new platforms take the last chosen
@@ -93,7 +102,9 @@ platforms.wobble = 1.5     -- px, side to side while shaking
 dragged("platform_f", true, false, false, 0, 0, true)
 dragged("platform_fb", false, false, false, 0, 0, true)
 
-function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleorigin,texture,surface,fall)
+-- points: a shaped platform's outline, { x1, y1, x2, y2, ... } local to
+-- x, y (see platforms:reshape); w and h are then its bounding box
+function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleorigin,texture,surface,fall,points)
 
 
 	table.insert(world.entities.platform, {
@@ -135,13 +146,156 @@ function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleor
 
 	})
 	local platform = world.entities.platform[#world.entities.platform]
+	if points then
+		if collision.polyvalid(points) and not swing then
+			platform.points = { unpack(points) }
+			self:refit(platform)
+		else
+			console:warn("platform", "outline at %d,%d isn't a shape; a rectangle instead", x or 0, y or 0)
+		end
+	end
 	self:settexture(platform,texture)
 	collision:newShape(platform, platform.group)
 
 end
 
 
+--[[
+	Shaped platforms. A platform with points has that outline instead of
+	its rectangle. Its edges are found once each time the outline changes:
+	each with its outward normal and its kind, by the way it faces: a
+	"floor" faces up within platforms.maxslope, a "ceil" down within it,
+	and the rest are walls. The outline's triangles fill its mesh and its
+	stencil. physics:shaped stands things on its floors and stops them at
+	its walls and ceilings
+--]]
+platforms.maxslope = math.rad(50) -- the steepest floor that can be stood on
+
+
+-- an outline as Lua, for a map: {x1,y1,x2,y2,...}
+function platforms:pointstext(points)
+	-- (by hand: tools.lua replaces table.concat)
+	local s = ""
+	for i, v in ipairs(points) do s = s .. (i > 1 and "," or "") .. math.round(v) end
+	return "{" .. s .. "}"
+end
+
+
+-- move a shaped platform's outline to start at 0, 0 (moving the platform
+-- the other way, so it stays put), and fit its w and h to it
+function platforms:refit(platform)
+	local p = platform.points
+	local minx, miny, maxx, maxy = math.huge, math.huge, -math.huge, -math.huge
+	for i = 1, #p, 2 do
+		minx, maxx = math.min(minx, p[i]), math.max(maxx, p[i])
+		miny, maxy = math.min(miny, p[i + 1]), math.max(maxy, p[i + 1])
+	end
+	for i = 1, #p, 2 do
+		p[i], p[i + 1] = p[i] - minx, p[i + 1] - miny
+	end
+	platform.x, platform.y = platform.x + minx, platform.y + miny
+	platform.xorigin = (platform.xorigin or platform.x) + minx
+	platform.yorigin = (platform.yorigin or platform.y) + miny
+	platform.w, platform.h = maxx - minx, maxy - miny
+end
+
+
+-- after its outline changes: clockwise, its edges, triangles and mesh
+function platforms:reshape(platform)
+	local p = platform.points
+	if collision.polyarea(p) < 0 then
+		-- reverse the points' order, keeping each x with its y
+		local r = {}
+		for i = #p - 1, 1, -2 do r[#r + 1] = p[i]; r[#r + 1] = p[i + 1] end
+		for i = 1, #r do p[i] = r[i] end
+	end
+
+	local steep = math.cos(self.maxslope)
+	platform.edges = {}
+	for i = 1, #p, 2 do
+		local j = i + 2 > #p and 1 or i + 2
+		local ax, ay, bx, by = p[i], p[i + 1], p[j], p[j + 1]
+		local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
+		-- outward, on a clockwise outline
+		local nx, ny = (by - ay) / len, -(bx - ax) / len
+		local kind = ny <= -steep and "floor" or ny >= steep and "ceil" or "wall"
+		table.insert(platform.edges, { ax = ax, ay = ay, bx = bx, by = by, nx = nx, ny = ny, len = len, kind = kind })
+	end
+
+	local tex = self.textures[platform.texture]
+	local tw, th = tex:getWidth(), tex:getHeight()
+	platform.tris = love.math.triangulate(p)
+	platform.verts = {}
+	for _, t in ipairs(platform.tris) do
+		for k = 1, 6, 2 do
+			table.insert(platform.verts, { t[k], t[k + 1], t[k] / tw, t[k + 1] / th })
+		end
+	end
+	platform.mesh = love.graphics.newMesh(#platform.verts, "triangles", "static")
+end
+
+
+-- a shaped platform back to its rectangle
+function platforms:unshape(platform)
+	platform.points, platform.edges, platform.tris = nil, nil, nil
+	platform.mesh = love.graphics.newMesh(4, "fan", "static")
+	self:settexture(platform, platform.texture)
+end
+
+
+-- a shaped platform's outline, as triangles (for a stencil)
+function platforms:filloutline(platform)
+	love.graphics.push()
+	love.graphics.translate(platform.x, platform.y)
+	for _, t in ipairs(platform.tris) do love.graphics.polygon("fill", t) end
+	love.graphics.pop()
+end
+
+
+-- shaded edges inside a shaped platform's outline, darker the more they
+-- face down or aside (as a rectangle's sides and bottom); the stencil
+-- keeps the inner half of each line
+function platforms:drawedgeshade(platform)
+	local offset = (platform.w < 40 or platform.h < 40) and 5 or 15
+	love.graphics.setLineWidth(offset * 2)
+	love.graphics.setLineJoin("bevel")
+	for _, e in ipairs(platform.edges) do
+		if e.kind ~= "floor" then
+			love.graphics.setColor(0, 0, 0, 0.33)
+			love.graphics.line(platform.x + e.ax, platform.y + e.ay, platform.x + e.bx, platform.y + e.by)
+		end
+	end
+	love.graphics.setLineWidth(1)
+end
+
+
+-- the surface along each of a shaped platform's floors, turned to its
+-- slope and centred on it, each overlapping the next a little
+function platforms:drawedgesurface(platform)
+	local surface = platforms.grass[platform.surface]
+	local sh = surface:getHeight()
+	surface:setWrap("repeat", "repeat")
+	love.graphics.setColor(platform_top_r, platform_top_g, platform_top_b, 1)
+	for _, e in ipairs(platform.edges) do
+		if e.kind == "floor" then
+			local len = e.len + 4
+			if not e.quad or e.quadlen ~= len or e.quadn ~= platform.surface then
+				e.quad = love.graphics.newQuad(0, 0, len, sh, surface:getDimensions())
+				e.quadlen, e.quadn = len, platform.surface
+			end
+			local angle = math.atan2(e.by - e.ay, e.bx - e.ax)
+			love.graphics.draw(surface, e.quad, platform.x + e.ax, platform.y + e.ay, angle, 1, 1, 2, sh / 2)
+		end
+	end
+end
+
+
 function platforms:settexture(platform,texture)
+	if platform.points then
+		platform.texture = texture
+		self:reshape(platform)
+		return
+	end
 
 	local cols = platform.w/platforms.textures[texture]:getWidth()
 	local rows = platform.h/platforms.textures[texture]:getHeight()
@@ -272,31 +426,44 @@ function platforms:draw()
 				love.graphics.translate(love.math.random(-self.wobble, self.wobble), 0)
 			end
 
-			-- platform rounded corners
-			local function stencil()
-				love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h, self.radius, self.radius)
-			end
+			if platform.points then
+				-- a shaped platform: its outline, its edges shaded, and the
+				-- surface along its floors
+				love.graphics.stencil(function() self:filloutline(platform) end, "replace", 1)
+				holes:cut(platform)
+				love.graphics.setStencilTest("greater", 0)
+				love.graphics.draw(platform.mesh, platform.x, platform.y)
+				self:drawedgeshade(platform)
+				love.graphics.setStencilTest()
+				if platform.surface > 0 then self:drawedgesurface(platform) end
+			else
 
-			love.graphics.stencil(stencil, "replace", 1)
-			holes:cut(platform)
-			love.graphics.setStencilTest("greater", 0)
-			love.graphics.draw(platform.mesh, platform.x, platform.y)
-			self:drawshadow(platform)
-			love.graphics.setStencilTest()
-
-			-- rounded surface corners
-			if platform.surface > 0 then
+				-- platform rounded corners
 				local function stencil()
-					love.graphics.rectangle("fill", platform.x, platform.y-platforms.grass[platform.surface]:getHeight()/2, platform.w, platform.h, self.radius, self.radius)
+					love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h, self.radius, self.radius)
 				end
+
 				love.graphics.stencil(stencil, "replace", 1)
 				holes:cut(platform)
 				love.graphics.setStencilTest("greater", 0)
-				self:drawsurface(platform)
+				love.graphics.draw(platform.mesh, platform.x, platform.y)
+				self:drawshadow(platform)
 				love.graphics.setStencilTest()
-			end
 
-			holes:drawdepth(platform)
+				-- rounded surface corners
+				if platform.surface > 0 then
+					local function stencil()
+						love.graphics.rectangle("fill", platform.x, platform.y-platforms.grass[platform.surface]:getHeight()/2, platform.w, platform.h, self.radius, self.radius)
+					end
+					love.graphics.stencil(stencil, "replace", 1)
+					holes:cut(platform)
+					love.graphics.setStencilTest("greater", 0)
+					self:drawsurface(platform)
+					love.graphics.setStencilTest()
+				end
+
+				holes:drawdepth(platform)
+			end
 
 			if wobble then love.graphics.pop() end
 
@@ -311,15 +478,27 @@ end
 function platforms:drawdebug(platform, i)
 	-- debug mode drawing
 
+	-- a shaped platform's outline: floors green, walls red, ceilings blue
+	if platform.points then
+		love.graphics.setLineWidth(2)
+		for _, e in ipairs(platform.edges) do
+			if e.kind == "floor" then love.graphics.setColor(0.2, 1, 0.3, 0.9)
+			elseif e.kind == "ceil" then love.graphics.setColor(0.3, 0.6, 1, 0.9)
+			else love.graphics.setColor(1, 0.25, 0.2, 0.9) end
+			love.graphics.line(platform.x + e.ax, platform.y + e.ay, platform.x + e.bx, platform.y + e.by)
+		end
+		love.graphics.setLineWidth(1)
+	end
+
 	-- collision area
-	if not platform.swing and platform.clip then
+	if not platform.swing and platform.clip and not platform.points then
 		love.graphics.setColor(1,0,0,0.15)
 		love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h)
 		love.graphics.setColor(1,0,0,1)
 		love.graphics.rectangle("line", platform.x, platform.y, platform.w, platform.h)
 	end
 
-	if not platform.clip then
+	if not platform.clip and not platform.points then
 		love.graphics.setColor(0,1,0,0.15)
 		love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h)
 		love.graphics.setColor(1,0,0,1)

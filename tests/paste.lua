@@ -18,6 +18,33 @@
 	keep running so the pasted copies are updated and drawn
 --]]
 
+-- a pasted shaped platform has its own outline: changing one leaves the other
+T.job("copy/paste a shaped platform", {
+	frames = 10,
+	setup = function()
+		T.loadmap("newmap.lua", "editing")
+		platforms:add(820, -400, 200, 100, true, false, false, 0, 0, false, 0, 1, 2, false, { 0, 100, 100, 0, 200, 100 })
+		local list = world.entities.platform
+		local e = list[#list]
+		editor:clearsel()
+		e.selected = true
+		editor.is_selected, editor.entity_selected, editor.selectedlist = true, e, "platform"
+		editor.mouse.x, editor.mouse.y = 0, -800
+		editor.mouse.rawx, editor.mouse.rawy = 0, -800
+		editor:copy()
+		editor:paste()
+		local copy = list[#list]
+		T.check(copy ~= e and copy.points, "the paste has no outline")
+		if copy ~= e and copy.points then
+			T.check(copy.points ~= e.points and copy.tris ~= e.tris and copy.mesh ~= e.mesh,
+				"the paste shares its outline, triangles or mesh")
+			copy.points[4] = 50
+			T.check(e.points[4] == 0, "moving the paste's point moved the original's")
+		end
+	end,
+})
+
+
 T.job("place one of each entity", {
 	frames = 2,
 	setup = function()
@@ -63,4 +90,5 @@ T.job("place one of each entity", {
 		end
 	end,
 })
+
 

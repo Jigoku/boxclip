@@ -317,6 +317,12 @@ function physics:platforms(object, dt)
 	for i, platform in ipairs(world.entities.platform) do
 		if collision:swept(object, platform) then
 
+			if platform.points then
+				-- a shaped platform: its outline, not its box
+				self:shaped(object, platform, dt)
+
+			else
+
 			-- if anything collides, check which sides did
 			-- adjust position/velocity if neccesary
 
@@ -351,60 +357,162 @@ function physics:platforms(object, dt)
 
 			-- top side
 			if collision:top(object,platform) then
-				object.carried = true
-				platform.carrying = true
-				if platform.fall and object.group == "players" then platform.ridden = true end
-
-				if platform.clip then
-					object.candrop = false
-				else
-					object.candrop = true
-				end
-
-				if object.yvel < 0 then
-					if object.bounce then
-						self:bounce(object)
-					elseif object.jumping then
-						sound:play(sound.effects["hit"])
-						object.jumping = false
-						object.yvel = 0
-					else
-						object.yvel = 0
-					end
-
-					object.newY = platform.y - object.h +1 *dt
-				end
-
-				-- a slide ends when it stops (its sound: player:slidesound)
-				if not (object.xvel ~= 0 and object.sliding) then
-					object.sliding = false
-				end
-
-				if platform.movex then
-					-- move along x-axis with platform
-					object.newX = object.newX + platform.movespeed *dt
-				end
-
-				if platform.swing then
-					object.newX =  object.newX + platform.x_dist
-					object.newY = platform.y - object.h+1 *dt
-					object.yvel = -player.jumpheight/2 -- this looks okay at half jumpheight, but still needs fixing properly
-				end
-
-				if platform.movey and not object.jumping then
-					if platform.movespeed <= 0 then
-						--going up
-						object.newY = platform.y - object.h +1 - (platform.movespeed *dt)
-					else
-						--going down
-						object.newY = platform.y - object.h +1 + (platform.movespeed *dt)
-					end
-				end
+				self:land(object, platform, platform.y, dt)
 			else
 				platform.carrying = false
 				object.carried = false
 
 			end
+			end
+		end
+	end
+end
+
+
+-- object is on platform, whose top (or floor, if shaped) is at top here:
+-- carried by it, landing if it was falling, and moved with it
+function physics:land(object, platform, top, dt)
+	object.carried = true
+	platform.carrying = true
+	if platform.fall and object.group == "players" then platform.ridden = true end
+
+	if platform.clip then
+		object.candrop = false
+	else
+		object.candrop = true
+	end
+
+	if object.yvel < 0 then
+		if object.bounce then
+			self:bounce(object)
+		elseif object.jumping then
+			sound:play(sound.effects["hit"])
+			object.jumping = false
+			object.yvel = 0
+		else
+			object.yvel = 0
+		end
+
+		object.newY = top - object.h +1 *dt
+	end
+
+	-- a slide ends when it stops (its sound: player:slidesound)
+	if not (object.xvel ~= 0 and object.sliding) then
+		object.sliding = false
+	end
+
+	if platform.movex then
+		-- move along x-axis with platform
+		object.newX = object.newX + platform.movespeed *dt
+	end
+
+	if platform.swing then
+		object.newX =  object.newX + platform.x_dist
+		object.newY = top - object.h+1 *dt
+		object.yvel = -player.jumpheight/2 -- this looks okay at half jumpheight, but still needs fixing properly
+	end
+
+	if platform.movey and not object.jumping then
+		if platform.movespeed <= 0 then
+			--going up
+			object.newY = top - object.h +1 - (platform.movespeed *dt)
+		else
+			--going down
+			object.newY = top - object.h +1 + (platform.movespeed *dt)
+		end
+	end
+end
+
+
+--[[
+	object against a shaped platform's outline (platforms:reshape): its
+	walls (solid platforms only) stop it sideways, its floors carry it,
+	following their slopes, and its ceilings stop it going up. Each tests
+	where the object was against where it's going, so it can't pass
+	through an edge between updates
+--]]
+physics.stepup = 12      -- px: a wall this low is stepped over, by the floor
+physics.slideslope = 0.7 -- of gravity along a slope, speeding a slide down it
+
+function physics:shaped(object, platform, dt)
+	local px, py = platform.x, platform.y
+	local w, h = object.w, object.h
+
+	-- walls: sideways, over the object's height above its step
+	if platform.clip then
+		local top, bottom = object.newY + 1, object.newY + h - self.stepup
+		for _, e in ipairs(platform.edges) do
+			if e.kind == "wall" then
+				local ay, by = e.ay + py, e.by + py
+				local lo, hi = math.max(top, math.min(ay, by)), math.min(bottom, math.max(ay, by))
+				if lo < hi then
+					-- the wall's x over that span: the most it reaches out
+					local ax, bx = e.ax + px, e.bx + px
+					local x1 = ax + (lo - ay) / (by - ay) * (bx - ax)
+					local x2 = ax + (hi - ay) / (by - ay) * (bx - ax)
+					if e.nx > 0 then
+						-- solid to the left
+						local wx = math.max(x1, x2)
+						if object.x >= wx - 1 and object.newX < wx then
+							object.newX, object.xvel, object.xvelboost = wx + self.gap, 0, 0
+						end
+					else
+						local wx = math.min(x1, x2)
+						if object.x + w <= wx + 1 and object.newX + w > wx then
+							object.newX, object.xvel, object.xvelboost = wx - w - self.gap, 0, 0
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- floors: under the feet's middle (or, past a floor's end, a corner),
+	-- the nearest below where the feet were, less a step up the slope
+	local feet, newfeet = object.y + h, object.newY + h
+	local reach = 10 + math.abs(object.newX - object.x) * math.tan(platforms.maxslope)
+	local from = feet - reach
+	local floor, edge = collision.edgeat(platform, "floor", object.newX + w / 2, from)
+	if not floor then
+		local f1, e1 = collision.edgeat(platform, "floor", object.newX + 1, from)
+		local f2, e2 = collision.edgeat(platform, "floor", object.newX + w - 1, from)
+		if f1 and (not f2 or f1 < f2) then floor, edge = f1, e1 else floor, edge = f2, e2 end
+	end
+
+	local landed = false
+	if floor and object.yvel <= 0 then
+		if newfeet >= floor then
+			-- reached it (or walking up it)
+			landed = true
+		elseif object.ground == platform and not object.jumping and floor - newfeet <= self.stepup + reach then
+			-- walking down it: kept on it, not launched off
+			landed = true
+		end
+	end
+
+	if landed then
+		self:land(object, platform, floor, dt)
+		object.newY = floor - h + 1 * dt
+		object.ground = platform
+		-- a slide speeds up down a slope
+		if object.sliding and edge.nx ~= 0 then
+			local down = edge.nx > 0 and 1 or -1
+			object.xvel = object.xvel + down * world.gravity * math.abs(edge.nx) * self.slideslope * dt
+		end
+	elseif object.ground == platform then
+		-- off it (carried is cleared each update by its owner, and may be
+		-- set by another platform)
+		object.ground = nil
+		platform.carrying = false
+	end
+
+	-- ceilings: going up, the head stops under them
+	if platform.clip and object.yvel > 0 then
+		local head, newhead = object.y, object.newY
+		local ceil = collision.edgeat(platform, "ceil", object.newX + w / 2, head + 1)
+		if ceil and newhead < ceil then
+			object.newY = ceil + 1 * dt
+			object.yvel = 0
 		end
 	end
 end

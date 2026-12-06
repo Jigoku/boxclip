@@ -67,7 +67,10 @@ function editor:toolbaritems()
 
 	local right = {}
 	local list, n, e = self:selected()
-	if e then
+	if self.shaping then
+		local s = self.shaping
+		table.insert(right, { "shaping", #s.points / 2 .. " points  " .. math.round(s.w) .. "x" .. math.round(s.h) })
+	elseif e then
 		table.insert(right, { (e.type or e.group) .. "#" .. n,
 			math.round(e.x) .. ", " .. math.round(e.y) .. "  " .. math.round(e.w or 0) .. "x" .. math.round(e.h or 0) })
 	end
