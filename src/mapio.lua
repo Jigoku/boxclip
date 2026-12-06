@@ -70,36 +70,63 @@ function mapio:savemap(map)
 		return false
 	end
 
-	fh:write("world.gravity = ".. world.gravity .."\n")
-	if world.mapmusic then
-		fh:write("world.mapmusic = ".. q(world.mapmusic) .."\n")
-	end
-	fh:write("world.mapambient = "..world.mapambient.."\n")
-	fh:write("world.maptitle = ".. q(world.maptitle or "unnamed map") .."\n")
-	fh:write("world.mapdescription = ".. q(world.mapdescription or "") .."\n")
-	fh:write("world.nextmap = ".. q(world.nextmap or "title") .."\n")
-	fh:write("world.deadzone = ".. world.deadzone .."\n")
-	fh:write("world:settheme("..q(world.theme)..")\n")
-	fh:write("world:setbackground("..q(world.background or "mountains")..")\n")
-	if world.weather then
-		fh:write("world.weather = "..q(world.weather).."\n")
-	end
-	--the map's own colours, after the theme's, in slot order
-	for _, slot in ipairs(world.colourslots) do
-		if world.colours[slot.key] then
-			fh:write("world:setcolour("..q(slot.key)..", "..q(world.colours[slot.key])..")\n")
-		end
-	end
-
-
-	--each entity as a call that adds it again (entities:register)
-	entities:save(fh)
+	fh:write(self:maptext())
 
 	if fh:close() then
 		console:info("map", "saved %s/%s", self.path, filename)
 		return true
 	end
 	return false
+end
+
+
+-- strings joined, pairwise (not table.concat: tools.lua replaces it), so
+-- each line isn't copied once for each line after it
+local function join(parts)
+	if #parts == 0 then return "" end
+	while #parts > 1 do
+		local merged = {}
+		for i = 1, #parts, 2 do
+			merged[#merged + 1] = parts[i] .. (parts[i + 1] or "")
+		end
+		parts = merged
+	end
+	return parts[1]
+end
+
+
+-- the map as it would be saved: its settings, then each entity as a call
+-- that adds it again (entities:register); also the editor's undo steps
+function mapio:maptext()
+	local parts = {}
+	local out = { write = function(_, s) parts[#parts + 1] = s end }
+
+	out:write("world.gravity = ".. world.gravity .."\n")
+	if world.mapmusic then
+		out:write("world.mapmusic = ".. q(world.mapmusic) .."\n")
+	end
+	out:write("world.mapambient = "..world.mapambient.."\n")
+	out:write("world.maptitle = ".. q(world.maptitle or "unnamed map") .."\n")
+	out:write("world.mapdescription = ".. q(world.mapdescription or "") .."\n")
+	out:write("world.nextmap = ".. q(world.nextmap or "title") .."\n")
+	out:write("world.deadzone = ".. world.deadzone .."\n")
+	out:write("world:settheme("..q(world.theme)..")\n")
+	out:write("world:setbackground("..q(world.background or "mountains")..")\n")
+	if world.weather then
+		out:write("world.weather = "..q(world.weather).."\n")
+	end
+	--the map's own colours, after the theme's, in slot order
+	for _, slot in ipairs(world.colourslots) do
+		if world.colours[slot.key] then
+			out:write("world:setcolour("..q(slot.key)..", "..q(world.colours[slot.key])..")\n")
+		end
+	end
+
+
+	--each entity as a call that adds it again (entities:register)
+	entities:save(out)
+
+	return join(parts)
 end
 
 

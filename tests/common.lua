@@ -192,8 +192,11 @@ function love.update(dt)
 		T.started = true
 		love.audio.setVolume(0) -- after sound:init, which sets the volume
 		love.math.setRandomSeed(1) -- the same "random" values on every run
-		-- ignore the real mouse: tests call the mouse handlers themselves,
-		-- and a pointer moving over the window must not change results
+		-- ignore the real mouse: tests call the mouse handlers themselves
+		-- (the game's, as T.mouse has them), and a pointer moving over the
+		-- window must not change results
+		T.mouse = { moved = love.mousemoved, pressed = love.mousepressed,
+			released = love.mousereleased, wheel = love.wheelmoved }
 		love.mousemoved, love.mousepressed, love.mousereleased, love.wheelmoved = nil, nil, nil, nil
 		joystick.pads, joystick.active = {}, false
 		nextjob()

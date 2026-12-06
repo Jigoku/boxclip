@@ -1357,5 +1357,95 @@ T.job("shape a platform", {
 			for k = 1, #want do w = w .. want[k] .. "," end
 			T.check(s:find(w, 1, true), "the outline is %s, not %s", s, w)
 		end
+
+		-- the session is one undo step: back to the rectangle
+		T.check(#editor.undos == 1, "%d undo steps from shaping, not 1", #editor.undos)
+		T.hold("lctrl")
+		love.keypressed(editor.binds.undo)
+		T.releaseall()
+		local back = world.entities.platform[#world.entities.platform]
+		T.check(back.x == cx and back.y == cy and back.w == 200 and back.h == 100 and not back.points,
+			"undone to %d,%d %dx%d, points %s", back.x - cx, back.y - cy, back.w, back.h, tostring(back.points))
+	end,
+})
+
+
+-- Ctrl+Z, Ctrl+Shift+Z: through the game's input handlers (T.mouse), each
+-- change a step; undone and redone in order, keeping the camera and the
+-- player; a new change drops what was undone; no step for a click that
+-- changes nothing, even with things moving while the button is down
+T.job("undo and redo", {
+	frames = 90,
+	setup = function(job)
+		editmap()
+		editor.paused = false
+		T.check(#editor.undos == 0 and #editor.redos == 0, "steps left from before the map loaded")
+		local crates, plats = world.entities.crate, world.entities.platform
+		job.crates, job.plats = #crates, #plats
+
+		-- place a crate (it stays put) at the top of the view
+		choose("crate")
+		local sx, sy = love.graphics.getWidth() / 2, 60
+		T.mouse.moved(sx, sy, 0, 0)
+		editor:selection()
+		T.mouse.pressed(sx, sy, 1)
+		T.mouse.released(sx, sy, 1)
+		T.check(#world.entities.crate == job.crates + 1, "the click didn't place a crate")
+
+		-- remove a platform
+		local p = firstinview("platform")
+		T.check(hover(p), "could not point at a platform")
+		love.keypressed(editor.binds.delete)
+		T.check(#world.entities.platform == job.plats - 1, "Delete didn't remove the platform")
+		T.check(#editor.undos == 2, "%d steps, not 2", #editor.undos)
+
+		-- back, twice, the camera and player where they were
+		local cx, cy, px, py = camera.x, camera.y, player.x, player.y
+		T.hold("lctrl")
+		love.keypressed(editor.binds.undo)
+		T.check(#world.entities.platform == job.plats and #world.entities.crate == job.crates + 1,
+			"the first undo: %d platforms, %d crates", #world.entities.platform, #world.entities.crate)
+		love.keypressed(editor.binds.undo)
+		T.check(#world.entities.crate == job.crates, "the second undo left %d crates", #world.entities.crate)
+		T.check(camera.x == cx and camera.y == cy and player.x == px and player.y == py, "undo moved the camera or player")
+		love.keypressed(editor.binds.undo)
+		T.check(#editor.undos == 0 and #editor.redos == 2, "%d back, %d forward", #editor.undos, #editor.redos)
+
+		-- forward, twice
+		T.hold("lshift")
+		love.keypressed(editor.binds.undo)
+		love.keypressed(editor.binds.undo)
+		T.check(#world.entities.crate == job.crates + 1 and #world.entities.platform == job.plats - 1,
+			"redo: %d crates, %d platforms", #world.entities.crate, #world.entities.platform)
+		T.releaseall()
+
+		-- undo, then a new change: nothing to redo
+		T.hold("lctrl")
+		love.keypressed(editor.binds.undo)
+		T.releaseall()
+		T.mouse.pressed(sx, sy, 1)
+		T.mouse.released(sx, sy, 1)
+		T.check(#editor.redos == 0, "%d steps forward after a new change", #editor.redos)
+		job.steps = #editor.undos
+
+		-- a right click on nothing, held while the map moves
+		local nx, ny
+		for y = 120, love.graphics.getHeight() - 120, 40 do
+			for x = 40, love.graphics.getWidth() - 40, 40 do
+				if not nx then
+					T.mouse.moved(x, y, 0, 0)
+					editor:selection()
+					if not editor.is_selected then nx, ny = x, y end
+				end
+			end
+		end
+		T.check(nx, "nowhere in view with nothing under the pointer")
+		job.nx, job.ny = nx, ny
+		T.mouse.pressed(nx, ny, 2)
+	end,
+	finish = function(job)
+		T.mouse.released(job.nx, job.ny, 2)
+		T.check(#editor.undos == job.steps, "a click changing nothing made %d steps", #editor.undos - job.steps)
+		editor.paused = false
 	end,
 })

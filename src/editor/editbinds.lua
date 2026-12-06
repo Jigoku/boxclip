@@ -36,4 +36,5 @@ editor.binds = {
 	cameraboost = "lshift",
 	pause = "p",
 	shape = "q",
+	undo = "z", -- with Ctrl; Ctrl+Shift for redo
 }
