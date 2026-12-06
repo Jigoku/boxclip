@@ -70,7 +70,7 @@ T.job("open and back", {
 		press("down"); press("down")
 		press("return")
 		T.check(title.activemenu == title.graphicsmenu, "enter on Graphics did not open graphics")
-		T.check(selected() == "Back", "disabled rows are skipped: %s", tostring(selected()))
+		T.check(selected() == "VSync", "graphics opens on %s", tostring(selected()))
 		press("escape")
 		T.check(title.activemenu == title.optionsmenu, "escape did not go back to options")
 		T.check(selected() == "Graphics", "back restores the row: %s", tostring(selected()))
@@ -165,6 +165,91 @@ T.job("sound volume", {
 		love.audio.setVolume = setvolume
 		love.audio.setVolume(0)
 		config:set("volume", nil)
+	end,
+})
+
+-- Options > Graphics: VSync steps through off, on and adaptive, FPS Limit
+-- through game.fpslimits, Fullscreen toggles (as F5 does); all kept in game.cfg and read back. The window
+-- calls are stubbed, so the test window doesn't change
+T.job("graphics options", {
+	frames = 2,
+	setup = function()
+		local w = love.window
+		local setvsync, getvsync, setfull, getfull = w.setVSync, w.getVSync, w.setFullscreen, w.getFullscreen
+		local vsync, full = 0, false
+		w.setVSync = function(v) vsync = v end
+		w.getVSync = function() return vsync end
+		w.setFullscreen = function(on) full = on return true end
+		w.getFullscreen = function() return full end
+
+		start()
+		title:open(title.optionsmenu)
+		title:open(title.graphicsmenu)
+		T.check(selected() == "VSync", "graphics opens on %s", tostring(selected()))
+		local row = title.activemenu[title.menu.selected]
+		T.check(row.choice.get() == "Off", "vsync shown as %s", tostring(row.choice.get()))
+		press("right")
+		T.check(vsync == 1 and row.choice.get() == "On", "right: vsync %s", vsync)
+		press("right")
+		T.check(vsync == -1 and row.choice.get() == "Adaptive", "right: vsync %s", vsync)
+		press("right")
+		T.check(vsync == 0, "right wraps to off: vsync %s", vsync)
+		press("left")
+		T.check(vsync == -1 and config:get("vsync") == "-1", "left: vsync %s, saved %s",
+			vsync, tostring(config:get("vsync")))
+
+		-- the fps limit: off, then each in game.fpslimits; saved only when set
+		press("down")
+		T.check(selected() == "FPS Limit" and game.fpslimit == 0, "down: %s, limit %s",
+			tostring(selected()), game.fpslimit)
+		press("right")
+		T.check(game.fpslimit == 30 and config:get("fpslimit") == "30", "right: limit %s, saved %s",
+			game.fpslimit, tostring(config:get("fpslimit")))
+		press("left")
+		T.check(game.fpslimit == 0 and config:get("fpslimit") == nil, "left: limit %s, saved %s",
+			game.fpslimit, tostring(config:get("fpslimit")))
+		press("left")
+		T.check(game.fpslimit == 240, "left wraps to the last: limit %s", game.fpslimit)
+
+		-- a frame waits out the rest of its time under the limit
+		local sleep, gettime = love.timer.sleep, love.timer.getTime
+		local now, slept = 10, 0
+		love.timer.getTime = function() return now end
+		love.timer.sleep = function(s) slept = s now = now + s end
+		game:setfpslimit(50)
+		game:limitframe()
+		now = now + 0.005
+		game:limitframe()
+		T.check(math.abs(slept - 0.015) < 1e-9, "a frame 5ms in slept %s", slept)
+		now, slept = now + 1, 0
+		game:limitframe()
+		T.check(slept == 0, "a late frame slept %s", slept)
+		love.timer.sleep, love.timer.getTime = sleep, gettime
+		game:setfpslimit(0)
+
+		press("down")
+		T.check(selected() == "Fullscreen", "down: %s", tostring(selected()))
+		press("return")
+		T.check(full and config:get("fullscreen") == "true", "enter: fullscreen %s, saved %s",
+			tostring(full), tostring(config:get("fullscreen")))
+		love.keypressed(binds.fullscreen)
+		T.check(not full and config:get("fullscreen") == "false", "F5: fullscreen %s, saved %s",
+			tostring(full), tostring(config:get("fullscreen")))
+
+		-- read back from game.cfg
+		config:set("vsync", 1)
+		config:set("fullscreen", true)
+		config:set("fpslimit", 60)
+		vsync, full = 0, false
+		config:load()
+		game:loaddisplay()
+		T.check(vsync == 1 and full and game.fpslimit == 60, "loaded: vsync %s, fullscreen %s, limit %s",
+			vsync, tostring(full), game.fpslimit)
+
+		game:setfpslimit(0, true)
+		config:set("vsync", nil)
+		config:set("fullscreen", nil)
+		w.setVSync, w.getVSync, w.setFullscreen, w.getFullscreen = setvsync, getvsync, setfull, getfull
 	end,
 })
 
