@@ -8,7 +8,7 @@ A 2D platformer engine with a built-in map editor, made with [LÖVE](https://lov
 
 ## Quick start
 
-1. **Install [LÖVE](https://love2d.org/) 11** (11.1 or newer).
+1. **Install [LÖVE](https://love2d.org/) 11.5.**
 
 2. **Clone the repository with its submodules.** The engine uses [HC](https://github.com/vrld/HC) for collisions and [STALKER-X](https://github.com/SSYGEN/STALKER-X) for the camera. These are git submodules, so `--recursive` is needed:
 

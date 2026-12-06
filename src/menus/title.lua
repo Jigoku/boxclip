@@ -91,10 +91,42 @@ title.inputmenu = {
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
 }
 
+-- vsync, steps through game.vsyncmodes
+local function stepvsync(steps)
+	local modes, now = game.vsyncmodes, love.window.getVSync()
+	local i = 1
+	for k, v in ipairs(modes) do if v == now then i = k end end
+	game:setvsync(modes[(i - 1 + steps) % #modes + 1], true)
+	return true
+end
+
+-- the fps limit, steps through game.fpslimits
+local function stepfpslimit(steps)
+	local limits = game.fpslimits
+	local i = 1
+	for k, v in ipairs(limits) do if v == game.fpslimit then i = k end end
+	game:setfpslimit(limits[(i - 1 + steps) % #limits + 1], true)
+	return true
+end
+
+local function togglefullscreen()
+	game:setfullscreen(not love.window.getFullscreen(), true)
+	return true
+end
+
 title.graphicsmenu = {
 	label = "Graphics",
-	subtitle = "Not wired up yet",
-	{ "Unimplemented", hint = "Coming later", disabled = true, select=function() return end },
+	subtitle = "Display settings",
+	-- Enter or right steps to the next, left back
+	{ "VSync", hint = "Off, on or adaptive",
+		choice = { get = function() return game:vsyncname() end },
+		select = function() stepvsync(1) end, step = stepvsync },
+	{ "FPS Limit", hint = "Frames per second at most",
+		choice = { get = function() return game:fpslimitname() end },
+		select = function() stepfpslimit(1) end, step = stepfpslimit },
+	{ "Fullscreen", hint = "Also F5",
+		choice = { get = function() return love.window.getFullscreen() and "On" or "Off" end },
+		select = togglefullscreen, step = togglefullscreen },
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
 }
 

@@ -175,6 +175,8 @@ function love.draw()
 
 	game.dtick_time = love.timer.getTime( )*1000 - game.dtick_start
 
+	-- the fps limit from Options > Graphics, if one is set
+	game:limitframe()
 end
 
 

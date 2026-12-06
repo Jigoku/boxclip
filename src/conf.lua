@@ -8,7 +8,7 @@ default_height = 768
 
 function love.conf(t)
 	t.identity = "boxclip"
-	t.version = "11.1"
+	t.version = "11.5"
 	t.window.title = name .. " " .. version
 	t.window.width = default_width
 	t.window.height = default_height
@@ -19,10 +19,11 @@ function love.conf(t)
 	t.modules.touch = false
 	t.modules.video = false
 	t.window.msaa = 0
-	t.window.fsaa = 0
 	t.window.display = 1
 	t.window.resizable = true
-	t.window.vsync = false
+	-- 1 on, 0 off, -1 adaptive (on, but late frames tear rather than wait);
+	-- the Graphics options keep a choice in game.cfg (see game:setvsync)
+	t.window.vsync = -1
 	t.window.fullscreen = false
 	t.window.fullscreentype = "desktop"
 

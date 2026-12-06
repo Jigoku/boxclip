@@ -39,6 +39,8 @@ for name in "$@"; do
 	tmp=$(mktemp -d)
 	cp -r "${SRC:-$root/src}/." "$tmp/game"
 	sed -i 's/t.identity = "boxclip"/t.identity = "boxclip_test"/' "$tmp/game/conf.lua"
+	# vsync off, so frames aren't held to the display's rate
+	sed -i 's/t.window.vsync = -1/t.window.vsync = 0/' "$tmp/game/conf.lua"
 	cat "$tests/common.lua" "$tests/$name.lua" >> "$tmp/game/main.lua"
 	rm -rf "$savedir"
 

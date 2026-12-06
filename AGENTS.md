@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Boxclip: a GPLv3 2D platformer and map editor in Lua for LÖVE 11.1. The app root is `src/`, the entry point `src/main.lua`.
+Boxclip: a GPLv3 2D platformer and map editor in Lua for LÖVE 11.5. The app root is `src/`, the entry point `src/main.lua`.
 
 ## Commands
 

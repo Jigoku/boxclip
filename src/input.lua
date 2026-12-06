@@ -177,27 +177,10 @@ function keypressed(key)
 		console:info("input", "screenshot saved %s/%s", mapio.path, file)
 	end
 
-	--toggle fullscreen
+	--toggle fullscreen (kept, as Options > Graphics does)
 	if key == binds.fullscreen then
-
-		local fs, fstype = love.window.getFullscreen()
-
-		if fs then
-
-			local success = love.window.setMode( default_width,default_height, {resizable=true, vsync=false, minwidth=default_width, minheight=default_height})
-			if mode == "game" or mode =="editing" then
-				world:resetcamera()
-			end
-		else
-			local success = love.window.setFullscreen( true, "desktop" )
-		end
-
-
-		if not success then
-			console:error("input", "failed to toggle fullscreen")
-		end
-
-	 end
+		game:setfullscreen(not love.window.getFullscreen(), true)
+	end
 
 	--toggle sound
 	if key == binds.mute then

@@ -1,8 +1,5 @@
 game = {}
 game.w, game.h, game.flags = love.window.getMode()
-game.max_fps = tonumber(game.flags.refreshrate) or 60
-if game.max_fps <= 0 then game.max_fps = 60 end
-game.min_dt = 1 / game.max_fps
 game.icon = love.image.newImageData("data/images/icon.png")
 game.runtime = os.time()
 game.ticks = 0
@@ -44,3 +41,82 @@ require("game/weather")
 require("game/world")
 require("game/player")
 require("game/popups")
+
+
+--[[
+	Display settings, chosen in Options > Graphics and kept in game.cfg:
+	vsync (game.vsyncmodes; until one is chosen, conf.lua's), fullscreen
+	("true" or "false"; desktop fullscreen, as F5 toggles it) and an fps
+	limit (game.fpslimits; 0 none, the default)
+--]]
+game.vsyncmodes = { 0, 1, -1 }
+game.vsyncnames = { [0] = "Off", [1] = "On", [-1] = "Adaptive" }
+game.fpslimits = { 0, 30, 60, 120, 144, 240 }
+game.fpslimit = 0
+
+
+-- vsync: 1 on, 0 off, -1 adaptive (the driver may give on instead); save:
+-- keep it in game.cfg
+function game:setvsync(v, save)
+	love.window.setVSync(v)
+	if save then config:set("vsync", v) end
+end
+
+
+function game:vsyncname()
+	return self.vsyncnames[love.window.getVSync()] or tostring(love.window.getVSync())
+end
+
+
+-- into or out of (desktop) fullscreen; save: keep it in game.cfg
+function game:setfullscreen(on, save)
+	local ok = love.window.setFullscreen(on, "desktop")
+	if not ok then
+		console:error("game", "failed to %s fullscreen", on and "enter" or "leave")
+	elseif not on and (mode == "game" or mode == "editing") then
+		world:resetcamera()
+	end
+	if save then config:set("fullscreen", on) end
+	return ok
+end
+
+
+-- frames per second at most, 0 for no limit; save: keep it in game.cfg
+function game:setfpslimit(n, save)
+	self.fpslimit = n
+	self.nextframe = nil
+	if save then config:set("fpslimit", n ~= 0 and n or nil) end
+end
+
+
+function game:fpslimitname()
+	return self.fpslimit > 0 and tostring(self.fpslimit) or "Off"
+end
+
+
+-- at the end of a frame: wait until the next one is due under the limit.
+-- A frame that ran late starts the count again, rather than hurrying the
+-- ones after it
+function game:limitframe()
+	if self.fpslimit <= 0 then return end
+	local now = love.timer.getTime()
+	local due = (self.nextframe or now) + 1 / self.fpslimit
+	if due <= now then
+		self.nextframe = now
+	else
+		love.timer.sleep(due - now)
+		self.nextframe = due
+	end
+end
+
+
+-- the saved display settings, at startup
+function game:loaddisplay()
+	local v = tonumber(config:get("vsync"))
+	if v and self.vsyncnames[v] then love.window.setVSync(v) end
+	local n = tonumber(config:get("fpslimit"))
+	self:setfpslimit(n and n > 0 and math.floor(n) or 0)
+	if config:get("fullscreen") == "true" then self:setfullscreen(true) end
+end
+
+game:loaddisplay()
