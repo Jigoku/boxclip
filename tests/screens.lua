@@ -409,6 +409,36 @@ for _, v in ipairs({ { "spikes", 2850, 0 }, { "lava", 8000, 380 } }) do
 	})
 end
 
+-- holes: an arch cut in a solid platform, a box hole off its edge (cut
+-- only where it overlaps), and a hole over a platform behind (not cut)
+scene("game_holes", {
+	setup = function()
+		titlescreen()
+		T.loadmap("newmap.lua", "game")
+		-- above the spawn, clear of the map
+		local x, y = math.round(player.spawnX) - 400, math.round(player.spawnY) - 700
+		platforms:add(x, y, 400, 240, true, false, false, 0, 0, false, 0, 4, 0)
+		holes:add(x + 60, y + 40, 120, 160, { 0, 60, 30, 10, 60, 0, 90, 10, 120, 60, 120, 160, 0, 160 })
+		holes:add(x + 330, y + 60, 140, 80)
+		platforms:add(x + 500, y, 240, 240, false, false, false, 0, 0, false, 0, 4, 0)
+		holes:add(x + 560, y + 60, 120, 120)
+		player.x, player.y = x + 240, y - player.h - 1
+		player.newX, player.newY = player.x, player.y
+	end,
+})
+
+-- debug_holes: the porthole and the cross, and the shaped platform
+for _, v in ipairs({ { "shapes", 2150 }, { "slope", 5000 } }) do
+	scene("game_debug_holes_" .. v[1], {
+		setup = function()
+			titlescreen()
+			T.loadmap("debug_holes.lua", "game")
+			player.x, player.y = v[2], -81
+			player.newX, player.newY = player.x, player.y
+		end,
+	})
+end
+
 -- the vault theme: showcase_bonus, the player by the springs
 scene("game_vault", {
 	setup = function()
