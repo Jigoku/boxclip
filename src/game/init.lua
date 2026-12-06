@@ -44,3 +44,16 @@ require("game/weather")
 require("game/world")
 require("game/player")
 require("game/popups")
+
+
+-- into or out of (desktop) fullscreen; save: keep it in game.cfg
+function game:setfullscreen(on, save)
+	local ok = love.window.setFullscreen(on, "desktop")
+	if not ok then
+		console:error("game", "failed to %s fullscreen", on and "enter" or "leave")
+	elseif not on and (mode == "game" or mode == "editing") then
+		world:resetcamera()
+	end
+	if save then config:set("fullscreen", on) end
+	return ok
+end
