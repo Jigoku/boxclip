@@ -42,6 +42,8 @@ local path = "entities/"
 		attribute(e, dir, dt) [ / ] held (dir -1 or 1); return true if
 		                  handled (else swing angle, travel or scroll speed)
 		paste(e)          a copy of it was pasted
+	and shape, a module with refit(e), reshape(e) and unshape(e): shape mode
+	(Q, editor/shape.lua) can give its entities an outline (as platforms)
 	module:selectbounds(e) may give its fixed selectable area (editor:bounds)
 
 	entities:palette(name, list, opts) adds a type to the editor's palette

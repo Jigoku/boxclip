@@ -14,17 +14,25 @@
  --]]
 
 --[[
-	Shape mode: Q over a platform shows handles round its outline, one at
+	Shape mode: Q over a platform (or anything registered with a shape
+	module: a hole) shows handles round its outline, one at
 	each corner and more every editor.shapestep px along its edges ([ / ]
 	change the step). Drag a handle to move its point (snapped to the grid,
 	or free with Shift); a click on an edge adds a point there, and a right
 	click on a handle removes it. A move that would make the outline cross
 	itself is refused. Q or Escape ends it: points in a straight line with
 	their neighbours are dropped, and a shape left a rectangle is one again
-	(platforms:unshape). See platforms:reshape for what an outline is
+	(platforms:unshape). See platforms:reshape for what an outline is.
+
+	What can be shaped is given by its registration (entities:register):
+	def.shape, a module with refit(e), reshape(e) and unshape(e), as
+	platforms and holes have. Its entities have x, y, w, h, and points,
+	local to x, y, when shaped
 --]]
 
-editor.shaping = nil    -- the platform being shaped
+editor.shaping = nil    -- the platform (or hole) being shaped
+editor.shaper = nil     -- its shape module (def.shape)
+editor.shapelist = nil  -- its list in world.entities
 editor.shapestep = 40   -- px between handles along an edge
 editor.shapestepmin, editor.shapestepmax = 10, 200
 editor.shapedrag = nil  -- the index (of its x) of the point being dragged
@@ -102,7 +110,8 @@ end
 -- Q: start shaping the platform under the pointer
 function editor:startshape()
 	local list, _, e = self:selected()
-	if list ~= "platform" then return end
+	local def = list and entities.lists[list]
+	if not (def and def.shape) then return end
 	if e.swing then
 		self:notice({ "A swinging platform can't be shaped yet" })
 		return
@@ -111,7 +120,8 @@ function editor:startshape()
 	self:beginchange("shape")
 	local points = e.points or { 0, 0, e.w, 0, e.w, e.h, 0, e.h }
 	e.points, self.shapecorner = subdivide(simplify(points), self.shapestep)
-	platforms:reshape(e)
+	self.shaper, self.shapelist = def.shape, list
+	self.shaper:reshape(e)
 	self:clearsel()
 	self.selbox, self.selname = nil, "null"
 	self.shaping = e
@@ -128,15 +138,16 @@ function editor:endshape()
 	self.shaping, self.shapedrag, self.shapehover = nil, nil, nil
 	if not e or not e.points then self:endchange() return end
 	e.points = simplify(e.points)
-	platforms:refit(e)
+	self.shaper:refit(e)
 	if isbox(e.points, e.w, e.h) then
-		platforms:unshape(e)
+		self.shaper:unshape(e)
 	else
-		platforms:reshape(e)
+		self.shaper:reshape(e)
 	end
-	collision:newShape(e, e.group)
+	-- (a platform's collision shape, a rectangle or its outline)
+	if e.shape then collision:newShape(e, e.group) end
 	self:endchange()
-	console:debug("editor", "shaped a platform: %s", e.points and (#e.points / 2 .. " points") or "a rectangle")
+	console:debug("editor", "shaped a %s: %s", e.group, e.points and (#e.points / 2 .. " points") or "a rectangle")
 end
 
 
@@ -146,7 +157,7 @@ function editor:reshapestep(d)
 	if not e or self.shapedrag then return end
 	self.shapestep = math.max(self.shapestepmin, math.min(self.shapestepmax, self.shapestep + d))
 	e.points, self.shapecorner = subdivide(simplify(e.points), self.shapestep)
-	platforms:reshape(e)
+	self.shaper:reshape(e)
 end
 
 
@@ -236,9 +247,9 @@ function editor:shapemove(i, x, y)
 	end
 	if self.shapedrag then self.shapedrag = i end
 	self.shapecorner[(i + 1) / 2] = true
-	platforms:refit(e)
-	platforms:reshape(e)
-	collision:updateShape(e)
+	self.shaper:refit(e)
+	self.shaper:reshape(e)
+	self:syncentity(e)
 	return true
 end
 
@@ -258,7 +269,7 @@ function editor:shapepressed(x, y, button)
 			table.insert(self.shapecorner, (i + 1) / 2, true)
 			if collision.polyvalid(e.points) then
 				self.shapedrag = i
-				platforms:reshape(e)
+				self.shaper:reshape(e)
 			else
 				table.remove(e.points, i); table.remove(e.points, i)
 				table.remove(self.shapecorner, (i + 1) / 2)
@@ -272,9 +283,9 @@ function editor:shapepressed(x, y, button)
 		table.remove(e.points, at); table.remove(e.points, at)
 		if collision.polyvalid(e.points) then
 			table.remove(self.shapecorner, (at + 1) / 2)
-			platforms:refit(e)
-			platforms:reshape(e)
-			collision:updateShape(e)
+			self.shaper:refit(e)
+			self.shaper:reshape(e)
+			self:syncentity(e)
 		else
 			table.insert(e.points, at, y1); table.insert(e.points, at, x1)
 			self.shapebad = 0.3
@@ -306,7 +317,7 @@ function editor:updateshape(dt)
 	local e = self.shaping
 	if e and not editing then self:endshape() return end
 	if e then
-		for _, p in ipairs(world.entities.platform) do
+		for _, p in ipairs(world.entities[self.shapelist] or {}) do
 			if p == e then return end
 		end
 		self.shaping, self.shapedrag = nil, nil

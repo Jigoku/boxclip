@@ -14,9 +14,11 @@
  --]]
 
 --[[
-	holes: a hole cuts through the platform drawn under it, moves with a
-	moving platform, is placed by dragging in the editor, survives save and
-	reload, and does not change collisions
+	holes: a hole cuts through the solid platform drawn under it (not a
+	platform behind), moves with a moving platform, is placed by dragging in
+	the editor and shaped there (Q), survives save and reload, and does not
+	change collisions. A shaped hole cuts by its outline, holes cut shaped
+	platforms too, and nothing a hole draws shows where it cuts no platform
 --]]
 
 -- draw only platform p into a canvas, with (ox, oy) in the world at the
@@ -139,5 +141,168 @@ T.job("reload a map with a hole", {
 		local h = world.entities.hole[1]
 		T.check(#world.entities.hole == 1 and h.x == -100 and h.y == 20 and h.w == 240 and h.h == 40,
 			"hole not kept on save and reload (%d holes)", #world.entities.hole)
+	end,
+})
+
+
+-- a platform behind (not clip) is not cut
+T.job("hole leaves a platform behind", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		platforms:add(5000, 5000, 200, 100, false, false, false, 0, 0, false, 0, 1, 0)
+		holes:add(5050, 5020, 60, 40)
+		local p = world.entities.platform[#world.entities.platform]
+		local img = render(p, 4990, 4990, 260, 120)
+		T.check(alpha(img, 90, 50) == 1, "a platform behind is cut (alpha %.2f)", alpha(img, 90, 50))
+	end,
+})
+
+
+-- a shaped hole: a triangle, its corner at the box's top left. In it is
+-- cut; in its box but past its long side is not
+T.job("shaped hole cuts by its outline", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0)
+		holes:add(5050, 5020, 80, 60, { 0, 0, 80, 0, 0, 60 })
+		local p = world.entities.platform[#world.entities.platform]
+		local h = world.entities.hole[#world.entities.hole]
+		T.check(h.points and h.tris, "the hole has no outline")
+		local img = render(p, 4990, 4990, 260, 120)
+		-- the hole's box is x 60..140, y 30..90 in the image
+		T.check(alpha(img, 68, 38) == 0, "inside the triangle is drawn (alpha %.2f)", alpha(img, 68, 38))
+		T.check(alpha(img, 132, 84) == 1, "past the triangle, in its box, is cut (alpha %.2f)", alpha(img, 132, 84))
+	end,
+})
+
+
+-- a hole in a shaped platform: cut, with its depth showing
+T.job("hole in a shaped platform", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0,
+			false, { 0, 40, 200, 0, 200, 100, 0, 100 })
+		local p = world.entities.platform[#world.entities.platform]
+		T.check(p.points, "the platform isn't shaped")
+		local face = render(p, 4990, 4990, 260, 120)
+		holes:add(5050, 5045, 60, 40)
+		local img = render(p, 4990, 4990, 260, 120)
+		-- the hole is x 60..120, y 55..95 in the image
+		T.check(alpha(img, 75, 65) == 0, "the hole is drawn (alpha %.2f)", alpha(img, 75, 65))
+		local fr, fg, fb = face:getPixel(90, 91)
+		local r, g, b, a = img:getPixel(90, 91)
+		local ratio = (r + g + b) / math.max(0.001, fr + fg + fb)
+		T.check(a == 1 and math.abs(ratio - holes.floor) < 0.05,
+			"the bottom wall is %.2f as bright (alpha %.2f), want %.2f", ratio, a, holes.floor)
+	end,
+})
+
+
+-- in the editor, a hole half over a platform: filled over the platform,
+-- and nothing filled where it cuts none
+T.job("hole shows only where it cuts", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "editing")
+		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0)
+		holes:add(5150, 5020, 100, 40)
+		camera.x, camera.y, camera.scale = 5150, 5050, 1
+		local canvas = love.graphics.newCanvas(300, 120)
+		love.graphics.push("all")
+		love.graphics.setCanvas({ canvas, stencil = true })
+		love.graphics.clear(0, 0, 0, 0)
+		love.graphics.origin()
+		love.graphics.translate(-4990, -4990)
+		holes:draw()
+		love.graphics.pop()
+		local img = canvas:newImageData()
+		-- the hole is x 160..260, y 30..70; the platform ends at x 210
+		T.check(alpha(img, 185, 50) > 0, "no fill over the platform (alpha %.2f)", alpha(img, 185, 50))
+		T.check(alpha(img, 235, 50) == 0, "fill past the platform (alpha %.2f)", alpha(img, 235, 50))
+	end,
+})
+
+
+-- Q over a hole shapes it, as a platform; kept on save and reload
+T.job("shape a hole in the editor", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "editing")
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
+		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
+		platforms:add(cx - 100, cy - 100, 400, 300, true, false, false, 0, 0, false, 0, 1)
+		holes:add(cx, cy, 200, 100)
+		local h = world.entities.hole[#world.entities.hole]
+		editor.mouse.x, editor.mouse.y = cx + 100, cy + 50
+		editor.mouse.rawx, editor.mouse.rawy = cx + 100, cy + 50
+		editor:selection()
+		love.keypressed(editor.binds.shape)
+		T.check(editor.shaping == h, "Q didn't start shaping the hole (shaping %s)", tostring(editor.shaping and editor.shaping.group))
+		if editor.shaping ~= h then return end
+		-- the top left corner along to x 60: a trapezoid
+		T.check(editor:shapemove(1, cx + 60, cy), "moving the corner was refused")
+		love.keypressed(editor.binds.shape)
+		-- (the left side keeps its middle handle, as a platform's would)
+		T.check(not editor.shaping and h.points and #h.points >= 8 and collision.polyvalid(h.points),
+			"shaped to %s points", tostring(h.points and #h.points / 2))
+		T.check(h.x == cx and h.y == cy and h.w == 200 and h.h == 100, "the hole's box is %d,%d %dx%d",
+			h.x - cx, h.y - cy, h.w, h.h)
+		-- selected by its outline: the cut-off corner finds the platform
+		editor.mouse.x, editor.mouse.y = cx + 5, cy + 5
+		editor.mouse.rawx, editor.mouse.rawy = cx + 5, cy + 5
+		editor:selection()
+		T.check(editor.entity_selected ~= h, "the hole is selected outside its outline")
+		mapio:savemap("test_holes_shaped.lua")
+		T.check(T.loadmap("test_holes_shaped.lua", "editing"), "saved map did not load")
+		local back = world.entities.hole[#world.entities.hole]
+		local s = back and back.points and platforms:pointstext(back.points)
+		T.check(s and s == platforms:pointstext(h.points), "the outline is %s after reload, was %s",
+			tostring(s), platforms:pointstext(h.points))
+	end,
+})
+
+
+-- debug_holes.lua, a map of holes of many shapes: at each hole's middle,
+-- every solid platform there is cut and every other one is not. (Each
+-- hole's middle is on a platform, and in its opening, not its walls)
+local function middle(h)
+	if not h.points then return h.x + h.w / 2, h.y + h.h / 2 end
+	local p, a, cx, cy = h.points, 0, 0, 0
+	for i = 1, #p, 2 do
+		local j = i + 2 > #p and 1 or i + 2
+		local c = p[i] * p[j + 1] - p[j] * p[i + 1]
+		a, cx, cy = a + c, cx + (p[i] + p[j]) * c, cy + (p[i + 1] + p[j + 1]) * c
+	end
+	return h.x + cx / (3 * a), h.y + cy / (3 * a)
+end
+
+local function on(p, x, y)
+	if p.points then return collision.inpoly(p, x, y) end
+	return x > p.x + 2 and x < p.x + p.w - 2 and y > p.y + 2 and y < p.y + p.h - 2
+end
+
+T.job("debug_holes: each hole cuts what it should", {
+	frames = 2,
+	setup = function()
+		T.check(T.loadmap("debug_holes.lua", "game"), "debug_holes.lua did not load")
+		T.check(#world.entities.hole >= 20, "only %d holes", #world.entities.hole)
+		for i, h in ipairs(world.entities.hole) do
+			local x, y = middle(h)
+			x, y = math.floor(x), math.floor(y)
+			local found = 0
+			for _, p in ipairs(world.entities.platform) do
+				if on(p, x, y) then
+					found = found + 1
+					local a = alpha(render(p, x - 1, y - 1, 3, 3), 1, 1)
+					local solid = p.clip and not p.swing
+					T.check(a == (solid and 0 or 1), "hole %d at %d,%d: a %s platform is %s (alpha %.2f)",
+						i, x, y, solid and "solid" or "behind", a == 0 and "cut" or "drawn", a)
+				end
+			end
+			T.check(found > 0, "hole %d at %d,%d is on no platform", i, x, y)
+		end
 	end,
 })
