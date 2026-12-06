@@ -18,7 +18,9 @@
 	slopes: shaped platforms (debug_slopes.lua) at any frame rate: stood
 	on, walked up and over, landed on from a long fall; their steep walls
 	and ceilings stop the player; a one-way shape is jumped through; a
-	slide speeds up downhill; and an outline saves and loads
+	slide speeds up downhill; the end of a slope launches; an outline saves
+	and loads; and debug_slopes2 can be run through to its goal, walking
+	off each ramp or jumping from it
 --]]
 
 -- the player put at x, y (top left), still
@@ -172,6 +174,46 @@ local function slopes(fps)
 end
 
 for _, fps in ipairs({ 20, 60, 144 }) do slopes(fps) end
+
+
+-- debug_slopes2 from spawn to goal, holding right (its walkers taken out):
+-- every ramp's launch clears its gap walking, or jumping at its lip
+local lips = { 3000, 5200, 7600, 8350 }
+local function runthrough(fps, jumping)
+	T.job(("run debug_slopes2 %s at %dfps"):format(jumping and "jumping" or "walking", fps), {
+		seconds = 24, dt = function() return 1 / fps end,
+		setup = function(job)
+			T.loadmap("debug_slopes2.lua", "game")
+			for i, e in ripairs(world.entities.enemy) do
+				if e.type == "walker" then table.remove(world.entities.enemy, i) end
+			end
+			job.goal = false
+		end,
+		each = function(job)
+			T.releaseall()
+			T.hold(binds.right)
+			local feet = player.x + player.w
+			if jumping then
+				for _, x in ipairs(lips) do
+					if feet > x - 40 and feet < x + 10 then T.hold(binds.jump) end
+				end
+			end
+			if not player.alive and not job.died then job.died = player.x end
+			for _, p in ipairs(world.entities.portal) do
+				if p.type == "goal" and p.activated then job.goal = true end
+			end
+		end,
+		finish = function(job)
+			T.releaseall()
+			T.check(not job.died, "%s: died at x %.0f", job.label, job.died or 0)
+			T.check(job.goal, "%s: didn't reach the goal: x %.0f", job.label, player.x)
+		end,
+	})
+end
+for _, fps in ipairs({ 20, 60, 144 }) do
+	runthrough(fps, false)
+	runthrough(fps, true)
+end
 
 
 T.job("outlines save and load", {
