@@ -4,7 +4,11 @@ A 2D platformer engine with a built-in map editor, made with [LÖVE](https://lov
 
 > **Alpha software:** there is no stable release yet, and anything may change.
 
-[![Boxclip](screenshots/1.jpg)](screenshots/1.jpg)
+<p>
+<a href="screenshots/1.jpg"><img src="screenshots/1.jpg" alt="Boxclip" width="32%"></a>
+<a href="screenshots/2.jpg"><img src="screenshots/2.jpg" alt="Shaping a slope in the editor" width="32%"></a>
+<a href="screenshots/3.jpg"><img src="screenshots/3.jpg" alt="The entity browser" width="32%"></a>
+</p>
 
 ## Quick start
 
@@ -47,8 +51,6 @@ Only want to play? Get a [release build](https://github.com/Jigoku/boxclip/relea
 **Editor:** choose *Edit Map* on the title screen, or *New Map* to start from an empty one. Press `E` to browse the entities to place, by kind, `H` for the full list of editor keys, `F1` to switch between editing and playing, `F2` for the map settings (title, description, theme, background, music and colours), and `F3` to save the map under a name you choose.
 
 See the [Wiki](https://github.com/Jigoku/boxclip/wiki) for more help with the game and editor.
-
-[![The editor](screenshots/2.jpg)](screenshots/2.jpg)
 
 ## Features
 
@@ -94,5 +96,3 @@ make clean         # remove dist/
 ## License
 
 Boxclip is free software under the [GNU GPL v3](LICENSE).
-
-[![A level](screenshots/3.jpg)](screenshots/3.jpg)
