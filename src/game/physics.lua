@@ -359,9 +359,10 @@ function physics:platforms(object, dt)
 			if collision:top(object,platform) then
 				self:land(object, platform, platform.y, dt)
 			else
+				-- (not object.carried: its owner clears that each update,
+				-- and another platform, eg; the floor under a wall, may
+				-- have set it this update)
 				platform.carrying = false
-				object.carried = false
-
 			end
 			end
 		end
