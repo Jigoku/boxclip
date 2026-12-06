@@ -133,7 +133,9 @@ end
 
 
 -- the game pauses when its window loses focus (love.focus); a test must
--- not depend on which window has focus, so ignore it
+-- not depend on which window has focus, so ignore it (T.focus is the
+-- game's own, for tests of it)
+T.focus = love.focus
 function love.focus() end
 
 

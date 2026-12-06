@@ -193,19 +193,21 @@ function love.resize(w,h)
 end
 
 
+-- out of focus the sound is muted: on the title the music goes on, so
+-- it carries on where it is; a game (or the editor) pauses, its music
+-- too, and both resume when the window is back in focus
 function love.focus(focused)
+	if sound and sound.setfocus then sound:setfocus(focused) end
 	if not focused then
 		if (mode == "game" or mode == "editing") and not paused then
 			game.focus_paused = true
 			paused = true
+			if sound then sound:pausemap() end
 		end
-		if sound and sound.bgm then sound.bgm:pause() end
-		if sound and sound.ambient then sound.ambient:pause() end
 	elseif game.focus_paused then
 		game.focus_paused = false
 		paused = false
-		if sound and sound.bgm then sound.bgm:play() end
-		if sound and sound.ambient then sound.ambient:play() end
+		if sound then sound:resumemap() end
 	end
 end
 

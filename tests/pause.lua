@@ -15,7 +15,8 @@
 
 --[[
 	pause: the pause key pauses and resumes the game, its music and its
-	ambient sound, and works on a map with neither
+	ambient sound, and works on a map with neither; out of focus the sound
+	is muted, the music going on on the title and pausing in a game
 --]]
 
 local function press()
@@ -54,6 +55,35 @@ T.job("pause with music and ambient sound", {
 		paused = false
 		sound:playbgm(nil)
 		sound:playambient(0)
+	end,
+})
+
+
+-- out of focus the sound is muted; on the title the music goes on, in a
+-- game it pauses with the game; back in focus it's heard (and the game
+-- and its music resume)
+T.job("music out of focus", {
+	frames = 2,
+	setup = function()
+		local enabled = sound.enabled
+		sound.enabled = true
+		for _, m in ipairs({ "title", "game" }) do
+			if m == "title" then title:init() else T.loadmap("newmap.lua", "game") end
+			sound:playbgm(sound.musiclist[1])
+			T.focus(false)
+			T.check(sound.bgm:isPlaying() == (m == "title"), "%s: the music %s out of focus", m,
+				sound.bgm:isPlaying() and "played on" or "stopped")
+			T.check(love.audio.getVolume() == 0, "%s: not muted out of focus: %.2f", m, love.audio.getVolume())
+			T.check((m == "game") == (paused == true), "%s: paused is %s out of focus", m, tostring(paused))
+			T.focus(true)
+			T.check(sound.bgm:isPlaying(), "%s: the music isn't playing back in focus", m)
+			T.check(love.audio.getVolume() > 0, "%s: still muted back in focus", m)
+			T.check(not paused, "%s: still paused back in focus", m)
+		end
+		sound:playbgm(nil)
+		sound.enabled = enabled
+		love.audio.setVolume(0) -- the tests stay quiet
+		paused = false
 	end,
 })
 
