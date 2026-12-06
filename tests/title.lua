@@ -525,3 +525,41 @@ T.job("scroll bar", {
 		T.check(title.menu.scroll_target == 0, "a click at its top scrolled to %d", title.menu.scroll_target)
 	end,
 })
+
+
+-- while a map is entered the list can't scroll, and its row is brought
+-- into view first; no player on About; a drag ends with its menu; a list
+-- too short for its scroll bar's thumb ignores clicks on it
+T.job("title review fixes", {
+	frames = 10,
+	setup = function()
+		start()
+		title:open(title:listmaps(0))
+		title:layout()
+		local list = title.menu
+		-- the selected (first) row scrolled away, then picked
+		list.scroll_target, list.scroll = list:maxscroll(), list:maxscroll()
+		title:enter(list.items[1][1])
+		T.check(list.scroll_target == 0, "picking a row scrolled out of view left it there: %d", list.scroll_target)
+		title:wheelmoved(0, -3)
+		T.check(list.scroll_target == 0, "the wheel scrolled while entering: %d", list.scroll_target)
+		title.entering = nil
+
+		title.scrolling = true
+		title:back()
+		T.check(not title.scrolling, "a scroll bar drag outlived its menu")
+
+		title:open(title.aboutmenu)
+		title:layout()
+		list.cursor_h, list.cursor_y = list.row, list.y
+		T.check(not title:rowinview(), "the player would stand on About's rows")
+		title:back()
+
+		local short = ui.list.new()
+		short:setitems({ {"a"}, {"b"}, {"c"} })
+		short:geometry(0, 0, 100, 20, 46, 4)
+		short:scrollbarto(10)
+		T.check(short.scroll_target == short.scroll_target and short.scroll_target == 0,
+			"a click on a too-short scroll bar scrolled to %s", tostring(short.scroll_target))
+	end,
+})
