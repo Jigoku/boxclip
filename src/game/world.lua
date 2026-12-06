@@ -101,6 +101,8 @@ end
 
 -- how much the stars show: 0 by day, 1 on a dark night
 function world:starlight()
+	-- (none indoors or underground, however dark: see themes/default.lua)
+	if nostars then return 0 end
 	local t = (self.starsfrom - self:daylight()) / (self.starsfrom - self.starsfull)
 	return math.max(0, math.min(1, t))
 end

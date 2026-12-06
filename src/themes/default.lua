@@ -31,3 +31,5 @@ sky_b = 1
 accent_r = nil
 accent_g = nil
 accent_b = nil
+-- true for a theme indoors or underground: no stars, however dark its sky
+nostars = false
