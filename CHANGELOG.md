@@ -1,6 +1,6 @@
 # Changelog
 
-What changed for players and map makers, newest first. Add a line under Unreleased with each change people will notice; leave out refactors and tests. At a release, the Unreleased section becomes the release notes (see `docs/release.md`). Releases up to 0.3.0 are described on the [GitHub releases](https://github.com/Jigoku/boxclip/releases) page.
+What changed for players and map makers, newest first. Add a line under Unreleased with each change people will notice; leave out refactors and tests. At a release, the Unreleased section becomes the release notes (see `docs/release.md`). Only Unreleased and the latest release are kept here; every release's notes are on the [GitHub releases](https://github.com/Jigoku/boxclip/releases) page.
 
 ## Unreleased
 
