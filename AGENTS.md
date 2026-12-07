@@ -35,7 +35,7 @@ Keep this structure unless asked for a broader refactor.
 
 ## Conventions
 
-Existing style (lowercase names, colon methods, global tables, existing indentation), the GPL header on new Lua files, LÖVE APIs and forward-slash paths (`data/images/...`). Keep changes focused.
+Existing style (lowercase names, colon methods, global tables, existing indentation), the GPL header on new Lua files, LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
 
 ## Verification
 
