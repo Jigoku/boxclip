@@ -22,11 +22,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Build, then deploy in a job of its own: deploying in the same job as
+  # the upload sometimes ran before the artifact could be found ("No
+  # artifacts named github-pages"); a second job starts after it's listed
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -46,9 +45,17 @@ jobs:
           cp README.md LICENSE _site/
           cp -r screenshots _site/
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: '_site'
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
