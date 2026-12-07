@@ -50,6 +50,7 @@ A new entity type needs only its own file (see AGENTS.md).
 | `editor/snap.lua` | snapping: `snapsize`, `gridfade`, `snapstep`, `snap`, `anchor`, `stepfrom`, `togglesnap` (N) |
 | `editor/selection.lua` | selecting: what's under the pointer (`editor:selection`), an entity's selectable area (`bounds`, or its `selectbounds`), `entname`, `behind`, `clearsel`, `selected`, `isdraggable` |
 | `editor/draw/grid.lua` | drawing the grid (`drawgrid`) and the checkerboard while editing (`drawchecker`, `editor.checker*`) |
+| `editor/draw/selection.lua` | drawing selection: the selection box or a shaped platform's outline (`drawselbox`), what a click would place, the pointer (`drawcursor`), the yellow squares on swing pivots (`drawpivots`) |
 | `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
 | `editor/help.lua` | the help window (H), built from the binds |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
