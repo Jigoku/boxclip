@@ -1,0 +1,75 @@
+# Writing tests
+
+`tests/run.sh <name>` appends `common.lua` and `<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE. AGENTS.md says which test covers what and when to run one. This page covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
+
+## Jobs
+
+```lua
+T.job("what it checks", {
+	setup  = function(job) ... end,      -- once, before the first frame
+	frames = 90,                         -- or seconds = 3 (simulated time)
+	dt     = function() return 1/165 end, -- frame time; default 1/60
+	each   = function(job) ... end,      -- after every frame (job.frame, job.t)
+	finish = function(job) ... end,      -- after the last frame
+})
+```
+
+- Jobs run one after another inside the real game loop, so the game updates and draws between frames.
+- A job with no `frames` or `seconds` ends after one frame. Put state on `job` (`job.x = ...`) to carry it between `each` calls.
+- An error in any part of a job is a failure, and the run moves on to the next job.
+- **Frame-rate checks:** run the same job at 30, 60, 144 or 165 fps through `dt`. A rate-dependent bug shows as a difference between them. See `fall`, `slopes` and `editor` ("the camera trails...").
+
+## The harness (`common.lua`)
+
+| | |
+|---|---|
+| `T.check(cond, fmt, ...)` | a failure if `cond` is false; returns `cond` |
+| `T.fail` / `T.log` | report; `T.log` is the only output shown (`print` is dropped) |
+| `T.knownfail(fmt, ...)` | a known, unfixed bug: reported, not counted |
+| `T.try(label, f, ...)` | call `f`, an error becoming a failure |
+| `T.loadmap(name, mode)` | load a map in `"game"` or `"editing"`, no splash or fade; `mapio.newmap` is a blank map |
+| `T.maps()` | the built-in maps |
+| `T.hold(key)` / `T.releaseall()` | simulated held keys, the only ones `love.keyboard.isDown` sees; released between jobs |
+| `T.join(list, sep)` | the real `table.concat`: `tools.lua` replaces `table.concat` with a list merge |
+| `T.enemysummary()` | `"type=count ..."` of enemies, to compare worlds |
+| `T.mouse` | the game's mouse handlers (the real mouse is disconnected) |
+| `T.focus` | the game's `love.focus` (focus changes are ignored) |
+
+## Input
+
+- **The real input is disconnected.** The real keyboard, mouse and gamepads don't reach the game. Call the handlers yourself:
+  - `editor:keypressed(key)`, `title:keypressed(key)`, `love.keypressed(key)`;
+  - `editor:mousepressed(sx, sy, 1)` and `editor:mousemoved(...)`, with screen coordinates (`camera:toCameraCoords`).
+- **Held keys:** `T.hold` takes key names. Use the binds tables rather than letters: `binds.*` in game, `editor.binds.*` in the editor.
+- **The mouse button:** `love.mouse.isDown` is always false. Replace it for a drag and put it back:
+  `local d = love.mouse.isDown; love.mouse.isDown = function() return true end ... love.mouse.isDown = d`
+
+## Helpers inside test files
+
+- **`editor.lua`:**
+  - `editmap()`: act 1, editing, grid 1.
+  - `point(x, y)`: the pointer, in world units.
+  - `pick(e)`: select `e`, even a made-up one.
+  - `hover(e)`: select by pointing.
+  - `firstinview(group or fn)`.
+  - `dragthen(e, fn)`.
+  - `clickon`, `choose`, `dragplace`.
+- **`title.lua`:**
+  - `start()`: title, no splash or fade.
+  - `press(key)`.
+  - `selected()`: the selected row's label.
+  - `rowpos(i)`.
+- **Made-up entities:** put a table in `world.entities.probe = { e }` and `pick(e)` it to drive editor code without a real entity. Set it to `nil` afterwards.
+
+## Stubbing
+
+- **Window, timer and system calls** (`love.window.setVSync`, `getMode`, `setFullscreen`, `love.timer.sleep`, `getTime`, `love.system.openURL`): replace them for the check, keep the originals, and put them back in the same job. Otherwise the test window changes, or later jobs see the stubs. See `title` ("graphics options").
+- **Config:** settings written with `config:set` land in the test save folder (`boxclip_test`), which is wiped after each run.
+
+## Gotchas
+
+- **Animations and eased values take frames:** the title cursor grows into a row, fades run, and the camera eases. Check them a few dozen frames in, not on frame 1 or 2.
+- **The editor reselects under the pointer every frame** (`editor:selection()`), unless dragging, placing or shaping.
+- **Editor state carries over between jobs**, including `gridscale`, `snapping`, `paused`, `camera.scale`, `editor.attrtime` and `attrsteps`. Restore what a job changes. Calling `setattribute` directly bypasses the key-press reset of `attrtime`/`attrsteps`.
+- **Randomness:** the random seed is fixed (1), so runs repeat. Moving enemies and particles still differ slightly between source trees.
+- **Old code:** a test of new behaviour can't run on old code (`SRC=`). To show a bug existed, check it by hand or explain it; don't run tests on old trees as routine.
