@@ -72,6 +72,6 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 ## Commits
 
 - Each task gets its own branch off `master` (`git switch -c <short-task-name>`), committed there.
-- Ask before each commit. Don't open diffs for review.
-- When it's done, tested and confirmed by the user, ask to merge into `master`, then delete the branch. Push only when asked.
+- Ask before each commit. Don't open diffs for review. Push only when asked.
+- Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in. How a finished branch lands (a pull request, or a fast-forward into `master`) is the user's call.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
