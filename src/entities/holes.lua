@@ -48,7 +48,7 @@ entities:palette("hole", "hole", {
 	thumbarea = { 60, 36 },
 	-- a hole shows in the platform it cuts
 	thumbsetup = function()
-		platforms:add(-30, -20, 120, 76, true, false, false, 0, 0, false, 0, editor.texturesel, editor.surfacesel)
+		platforms:add({ x = -30, y = -20, w = 120, h = 76, clip = true, texture = editor.texturesel, surface = editor.surfacesel })
 	end,
 })
 

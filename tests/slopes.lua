@@ -128,7 +128,7 @@ local function slopes(fps)
 		seconds = 1.5, dt = dt,
 		setup = function(job)
 			T.loadmap("debug_slopes.lua", "game")
-			platforms:add(-200,-120,200,30,false,false,false,0,0,false,0,1,2,false,{0,0,200,0,170,30,30,30})
+			platforms:add({ x = -200, y = -120, w = 200, h = 30, points = {0,0,200,0,170,30,30,30} })
 			job.p = world.entities.platform[#world.entities.platform]
 			put(-130, -80)
 		end,
@@ -210,9 +210,9 @@ T.job("outlines save and load", {
 		T.loadmap("debug_slopes.lua", "editing")
 		local save = entities.lists.platform.save
 		local plain, shaped = world.entities.platform[1], shape(HEX)
-		T.check(save(plain):match("false%)$"), "a plain platform saved points: %s", save(plain))
+		T.check(not save(plain):match("points="), "a plain platform saved points: %s", save(plain))
 		local line = save(shaped)
-		T.check(line:match("{[%d,]+}%)$"), "no outline saved: %s", line)
+		T.check(line:match("points={[%d,]+}}%)$"), "no outline saved: %s", line)
 		local n = #world.entities.platform
 		assert(loadstring(line))()
 		local copy = world.entities.platform[n + 1]

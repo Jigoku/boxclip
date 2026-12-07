@@ -122,7 +122,7 @@ world.nextmap = "title"
 world.deadzone = 2000
 world:settheme("sunny")
 world:setbackground("mountains")
-platforms:add(-300,0,600,80,true,false,false,0,0,false,0,1,2)
+platforms:add({ x = -300, y = 0, w = 600, h = 80, clip = true })
 portals:add(-player.w/2,-player.h,"spawn")
 ]]
 

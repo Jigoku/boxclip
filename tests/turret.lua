@@ -99,7 +99,7 @@ end)
 watch("a turret doesn't see through a platform", 60, function()
 	local t = place(220)
 	-- a wall between them
-	platforms:add(player.x + 110, t.y - 200, 40, 240, true, false, false, 0, 0, false, 0, 1)
+	platforms:add({ x = player.x + 110, y = t.y - 200, w = 40, h = 240, clip = true })
 	return t
 end, function(job)
 	T.check(not job.tracked and job.fired == 0, "the turret saw through a wall: tracked %s, fired %d",

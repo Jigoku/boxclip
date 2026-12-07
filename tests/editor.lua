@@ -456,7 +456,7 @@ T.job("swing pivots marked", {
 	setup = function()
 		editmap()
 		local x, y = camera.x, camera.y
-		platforms:add(x - 300, y - 200, 120, 30, false, false, false, 0, 0, true, 0, 1)
+		platforms:add({ x = x - 300, y = y - 200, w = 120, h = 30, swing = true, movespeed = 0, movedist = 0, angleorigin = 0 })
 		enemies:add(x + 300, y - 200, 0, 0, 0, "spikeball")
 		local swings = {
 			world.entities.platform[#world.entities.platform],
@@ -935,7 +935,7 @@ T.job("solid or one-way (B)", {
 
 		-- a solid platform, with a hole in it
 		local cx, cy = math.round(camera.x), math.round(camera.y)
-		platforms:add(cx, cy - 2000, 300, 100, true, false, false, 0, 0, false, 0, 1, 0, false)
+		platforms:add({ x = cx, y = cy - 2000, w = 300, h = 100, clip = true, surface = 0 })
 		local plats = world.entities.platform
 		local p = plats[#plats]
 		holes:add(cx + 100, cy - 1980, 60, 60)
@@ -978,7 +978,7 @@ T.job("solid or one-way (B)", {
 		T.check(#editor.undos == undos, "B over nothing made an undo step")
 
 		-- a moving platform stays one-way
-		platforms:add(cx, cy - 2500, 200, 30, false, true, false, 100, 200, false, 0, 1, 0, false)
+		platforms:add({ x = cx, y = cy - 2500, w = 200, h = 30, movex = true, movespeed = 100, movedist = 200, surface = 0 })
 		local m = world.entities.platform[#world.entities.platform]
 		pick(m)
 		editor.selectedlist = "platform"
@@ -1443,7 +1443,7 @@ T.job("shape a platform", {
 		editmap()
 		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
 		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
-		platforms:add(cx, cy, 200, 100, true, false, false, 0, 0, false, 0, 1)
+		platforms:add({ x = cx, y = cy, w = 200, h = 100, clip = true })
 		local p = world.entities.platform[#world.entities.platform]
 		local function shapeit()
 			T.check(hover(p), "could not point at the platform")

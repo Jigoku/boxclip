@@ -93,7 +93,7 @@ T.job("crate debris on a shaped platform's outline", {
 		T.loadmap("newmap.lua", "game")
 		world.splash.opacity = 0
 		local x, y = player.x + 3000, player.y - 2000
-		platforms:add(x, y, 300, 150, true, false, false, 0, 0, false, 0, 1, 0, false, { 0, 150, 300, 0, 300, 150 })
+		platforms:add({ x = x, y = y, w = 300, h = 150, clip = true, surface = 0, points = { 0, 150, 300, 0, 300, 150 } })
 		job.p = world.entities.platform[#world.entities.platform]
 		-- a crate inside the box, above the low end of the slope
 		crates:add(x + 40, y + 30, "gem")

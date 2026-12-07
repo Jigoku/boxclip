@@ -21,6 +21,38 @@ for _, mode in ipairs({"game", "editing"}) do
 end
 
 
+-- platforms:add takes its fields one by one, as older maps pass them, or
+-- as a table, and both make the same platform
+T.job("platform fields", {
+	frames = 2,
+	setup = function()
+		T.loadmap("1_act1.lua", "editing")
+		local pts = { 0, 40, 200, 0, 200, 100, 0, 100 }
+		local cases = {
+			{ { 10, 20, 200, 100, true, false, false, 0, 0, false, 0, 1, 2 },
+				{ x = 10, y = 20, w = 200, h = 100, clip = true } },
+			{ { 10, 20, 200, 30, false, true, false, 120, 300, false, 0, 4, 0, false },
+				{ x = 10, y = 20, w = 200, h = 30, movex = true, movespeed = 120, movedist = 300, texture = 4, surface = 0 } },
+			{ { 10, 20, 100, 20, false, false, false, 1.5, 0, true, 30, 5, 0 },
+				{ x = 10, y = 20, w = 100, h = 20, swing = true, movespeed = 1.5, movedist = 0, angleorigin = 30, texture = 5, surface = 0 } },
+			{ { 10, 20, 160, 30, false, false, false, 0, 0, false, 0, 1, 2, true },
+				{ x = 10, y = 20, w = 160, h = 30, fall = true } },
+			{ { 10, 20, 200, 100, true, false, false, 0, 0, false, 0, 3, 0, false, pts },
+				{ x = 10, y = 20, w = 200, h = 100, clip = true, texture = 3, surface = 0, points = pts } },
+		}
+		local list = world.entities.platform
+		for i, c in ipairs(cases) do
+			platforms:add(unpack(c[1]))
+			local a = platforms:savetext(list[#list])
+			platforms:add(c[2])
+			local b = platforms:savetext(list[#list])
+			T.check(a == b, "case %d: one by one saves as %s, a table as %s", i, a, b)
+			T.log("case %d: %s", i, b)
+		end
+	end,
+})
+
+
 -- every palette enemy, placed the way the editor does it
 local palette = {}
 T.job("place palette enemies", {

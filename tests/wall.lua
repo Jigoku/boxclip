@@ -27,13 +27,13 @@ local function build(wall)
 
 	-- a floor under the player, and a wall either side
 	local fy = player.y + player.h + 2
-	platforms:add(player.x - 400, fy, 1200, 40, true, false, false, 0, 0, false, 0, 1)
+	platforms:add({ x = player.x - 400, y = fy, w = 1200, h = 40, clip = true })
 	for _, wx in ipairs({ player.x + 200, player.x - 260 }) do
 		if wall == "solid" then
-			platforms:add(wx, fy - 300, 60, 300, true, false, false, 0, 0, false, 0, 1)
+			platforms:add({ x = wx, y = fy - 300, w = 60, h = 300, clip = true })
 		elseif wall == "stacked" then
 			for y = fy - 300, fy - 20, 20 do
-				platforms:add(wx, y, 60, 20, true, false, false, 0, 0, false, 0, 1)
+				platforms:add({ x = wx, y = y, w = 60, h = 20, clip = true })
 			end
 		elseif wall == "crate" then
 			local h = crates.textures[1]:getHeight()

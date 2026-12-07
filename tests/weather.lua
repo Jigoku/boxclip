@@ -134,7 +134,7 @@ end
 
 -- add a platform (solid or a background one), and keep its box
 local function add(boxes, name, x, y, w, h, solid)
-	platforms:add(x, y, w, h, solid, false, false, 0, 0, false, 0, 1)
+	platforms:add({ x = x, y = y, w = w, h = h, clip = solid })
 	boxes[#boxes + 1] = { name = name, x = x, y = y, w = w, h = h, order = #world.entities.platform }
 end
 
@@ -184,8 +184,7 @@ T.job("splashes on a shaped platform's outline", {
 		weather:update(1 / 60)
 		local left, top, w, h = weather:view()
 		local pw, ph = w * 0.6, h * 0.4
-		platforms:add(left + w * 0.2, top + h * 0.4, pw, ph, true, false, false, 0, 0, false, 0, 1, 0, false,
-			{ 0, 0, pw, ph * 0.75, pw, ph, 0, ph })
+		platforms:add({ x = left + w * 0.2, y = top + h * 0.4, w = pw, h = ph, clip = true, surface = 0, points = { 0, 0, pw, ph * 0.75, pw, ph, 0, ph } })
 		local p = world.entities.platform[#world.entities.platform]
 		job.p, job.on, job.off = p, 0, 0
 		job.splash = weather.splash

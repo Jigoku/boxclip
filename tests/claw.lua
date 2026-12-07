@@ -139,7 +139,7 @@ end, { seconds = 2 })
 
 watch("a claw doesn't drop through a platform", 60, function()
 	local s = hang(300)
-	platforms:add(player.x - 100, player.y - 150, 300, 30, true, false, false, 0, 0, false, 0, 1)
+	platforms:add({ x = player.x - 100, y = player.y - 150, w = 300, h = 30, clip = true })
 	return s
 end, function(job)
 	T.check(not job.seen.warn, "it dropped through a platform")

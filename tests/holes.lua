@@ -39,7 +39,7 @@ T.job("hole cuts a platform", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
-		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0)
+		platforms:add({ x = 5000, y = 5000, w = 200, h = 100, clip = true, surface = 0 })
 		holes:add(5050, 5020, 60, 40)
 		local p = world.entities.platform[#world.entities.platform]
 
@@ -65,7 +65,7 @@ T.job("hole depth", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
-		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0)
+		platforms:add({ x = 5000, y = 5000, w = 200, h = 100, clip = true, surface = 0 })
 		local p = world.entities.platform[#world.entities.platform]
 		local face = render(p, 4990, 4990, 260, 120)
 		holes:add(5050, 5020, 60, 40)
@@ -138,7 +138,7 @@ T.job("hole leaves a platform behind", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
-		platforms:add(5000, 5000, 200, 100, false, false, false, 0, 0, false, 0, 1, 0)
+		platforms:add({ x = 5000, y = 5000, w = 200, h = 100, surface = 0 })
 		holes:add(5050, 5020, 60, 40)
 		local p = world.entities.platform[#world.entities.platform]
 		local img = render(p, 4990, 4990, 260, 120)
@@ -153,7 +153,7 @@ T.job("shaped hole cuts by its outline", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
-		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0)
+		platforms:add({ x = 5000, y = 5000, w = 200, h = 100, clip = true, surface = 0 })
 		holes:add(5050, 5020, 80, 60, { 0, 0, 80, 0, 0, 60 })
 		local p = world.entities.platform[#world.entities.platform]
 		local h = world.entities.hole[#world.entities.hole]
@@ -171,8 +171,7 @@ T.job("hole in a shaped platform", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "game")
-		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0,
-			false, { 0, 40, 200, 0, 200, 100, 0, 100 })
+		platforms:add({ x = 5000, y = 5000, w = 200, h = 100, clip = true, surface = 0, points = { 0, 40, 200, 0, 200, 100, 0, 100 } })
 		local p = world.entities.platform[#world.entities.platform]
 		T.check(p.points, "the platform isn't shaped")
 		local face = render(p, 4990, 4990, 260, 120)
@@ -195,7 +194,7 @@ T.job("hole shows only where it cuts", {
 	frames = 2,
 	setup = function()
 		T.loadmap("newmap.lua", "editing")
-		platforms:add(5000, 5000, 200, 100, true, false, false, 0, 0, false, 0, 1, 0)
+		platforms:add({ x = 5000, y = 5000, w = 200, h = 100, clip = true, surface = 0 })
 		holes:add(5150, 5020, 100, 40)
 		camera.x, camera.y, camera.scale = 5150, 5050, 1
 		local canvas = love.graphics.newCanvas(300, 120)
@@ -221,7 +220,7 @@ T.job("shape a hole in the editor", {
 		T.loadmap("newmap.lua", "editing")
 		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
 		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
-		platforms:add(cx - 100, cy - 100, 400, 300, true, false, false, 0, 0, false, 0, 1)
+		platforms:add({ x = cx - 100, y = cy - 100, w = 400, h = 300, clip = true })
 		holes:add(cx, cy, 200, 100)
 		local h = world.entities.hole[#world.entities.hole]
 		editor.mouse.x, editor.mouse.y = cx + 100, cy + 50

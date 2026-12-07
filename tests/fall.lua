@@ -50,11 +50,11 @@ end
 
 local things = {
 	platform = function(x, y)
-		platforms:add(x, y, 200, 20, false, false, false, 0, 0, false, 0, 1)
+		platforms:add({ x = x, y = y, w = 200, h = 20 })
 		return y
 	end,
 	["clip platform"] = function(x, y)
-		platforms:add(x, y, 200, 20, true, false, false, 0, 0, false, 0, 1)
+		platforms:add({ x = x, y = y, w = 200, h = 20, clip = true })
 		return y
 	end,
 	crate = function(x, y)
@@ -88,7 +88,7 @@ local function offedge(fps, slide)
 				for i = #group, 1, -1 do table.remove(group, i) end
 			end
 			world.deadzone = 100000
-			platforms:add(0, 0, 400, 40, true, false, false, 0, 0, false, 0, 1)
+			platforms:add({ x = 0, y = 0, w = 400, h = 40, clip = true })
 			player.x, player.y = 20, -player.h
 			player.newX, player.newY = player.x, player.y
 			player.xvel, player.yvel = 0, 0
@@ -126,7 +126,7 @@ T.job("motion lines on a fast fall", {
 			for i = #group, 1, -1 do table.remove(group, i) end
 		end
 		world.deadzone = 100000
-		platforms:add(-200, 0, 400, 40, true, false, false, 0, 0, false, 0, 1)
+		platforms:add({ x = -200, y = 0, w = 400, h = 40, clip = true })
 		player.x, player.y = 0, -player.h
 		player.newX, player.newY = player.x, player.y
 		player.xvel, player.yvel = 0, 0

@@ -106,8 +106,8 @@ for _, fps in ipairs({ 144, 60, 30 }) do
 		dt = function() return 1 / fps end,
 		setup = function(job)
 			emptymap(100, 0)
-			platforms:add(0, 0, 300, 40, true, false, false, 0, 0, false, 0, 1, 2, true)
-			platforms:add(-300, 300, 700, 40, true, false, false, 0, 0, false, 0, 1, 2)
+			platforms:add({ x = 0, y = 0, w = 300, h = 40, clip = true, fall = true })
+			platforms:add({ x = -300, y = 300, w = 700, h = 40, clip = true })
 			job.f, job.catcher = world.entities.platform[1], world.entities.platform[2]
 			job.offs = 0
 		end,
@@ -167,7 +167,7 @@ T.job("falling platform comes back", {
 	seconds = 8,
 	setup = function(job)
 		emptymap(100, 0)
-		platforms:add(0, 0, 300, 40, false, false, false, 0, 0, false, 0, 1, 2, true)
+		platforms:add({ x = 0, y = 0, w = 300, h = 40, fall = true })
 		job.f = world.entities.platform[1]
 	end,
 	each = function(job)
@@ -193,7 +193,7 @@ T.job("falling platform ignores others", {
 	seconds = 2,
 	setup = function(job)
 		emptymap(-3000, 0)
-		platforms:add(0, 0, 300, 40, true, false, false, 0, 0, false, 0, 1, 2, true)
+		platforms:add({ x = 0, y = 0, w = 300, h = 40, clip = true, fall = true })
 		job.f = world.entities.platform[1]
 		crates:add(100, -200, "gem")
 		coins:add(200, -100)

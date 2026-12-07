@@ -22,11 +22,7 @@ entities:register("platform", platforms, {
 		if e.clip then return platform_r, platform_g, platform_b, 1 end
 		return platform_behind_r, platform_behind_g, platform_behind_b, 1
 	end,
-	save = function(e)
-		-- a shaped platform's outline last, only when it has one
-		local points = e.points and ","..platforms:pointstext(e.points) or ""
-		return "platforms:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..e.w..","..e.h..","..tostring(e.clip)..","..tostring(e.movex)..","..tostring(e.movey)..","..(e.speedorigin or e.movespeed)..","..e.movedist..","..tostring(e.swing)..","..e.angleorigin..","..e.texture..","..e.surface..","..tostring(e.fall)..points..")"
-	end,
+	save = function(e) return platforms:savetext(e) end,
 	-- a pasted shaped platform gets its own outline, and mesh
 	paste = function(e)
 		if e.points then
@@ -85,7 +81,7 @@ local function dragged(name, clip, movex, movey, movespeed, movedist, fall)
 		drag = function(x, y, w, h)
 			local c = clip
 			if chosen then c = editor.thumbnailing or platforms.placeclip end
-			platforms:add(x,y,w,h,c,movex,movey,movespeed,movedist,false,0,editor.texturesel,editor.surfacesel,fall)
+			platforms:add({ x = x, y = y, w = w, h = h, clip = c, movex = movex, movey = movey, fall = fall, movespeed = movespeed, movedist = movedist, texture = editor.texturesel, surface = editor.surfacesel })
 		end,
 		thumbarea = { 160, 48 },
 		subtitle = chosen and function() return platforms.placeclip and "solid" or "one-way" end or nil,
@@ -98,7 +94,7 @@ dragged("platform_y", false, false, true, 100, 200)
 -- a swinging platform, placed by a click at its pivot
 entities:palette("platform_s", "platform", {
 	place = function(x, y)
-		platforms:add(x,y,100,20,false,false,false,1.5,0,true,0,editor.texturesel,editor.surfacesel)
+		platforms:add({ x = x, y = y, w = 100, h = 20, swing = true, movespeed = 1.5, movedist = 0, angleorigin = 0, texture = editor.texturesel, surface = editor.surfacesel })
 	end,
 })
 -- falling platforms (fall = true): once the player stands on one it shakes
@@ -113,10 +109,48 @@ platforms.wobble = 1.5     -- px, side to side while shaking
 
 dragged("platform_f", nil, false, false, 0, 0, true)
 
+-- a platform's fields, in the order older maps pass them to platforms:add
+-- one by one (platforms:add(x,y,w,h,clip,movex,...)); maps now pass one
+-- table of them, leaving out what is its default
+platforms.fields = { "x", "y", "w", "h", "clip", "movex", "movey", "movespeed", "movedist",
+	"swing", "angleorigin", "texture", "surface", "fall", "points" }
+
+-- a platform's line in a map file: platforms:add({x=...,y=...,w=...,h=...}) with its place
+-- and size, then only what isn't the default: true flags, a mover's or
+-- swing's speed and travel, a swing's angle, a texture or surface other
+-- than 1 and 2, and a shaped platform's outline
+function platforms:savetext(e)
+	local t = { "x=" .. math.round(e.xorigin), "y=" .. math.round(e.yorigin), "w=" .. e.w, "h=" .. e.h }
+	local moves = e.movex or e.movey or e.swing
+	for _, name in ipairs({ "clip", "movex", "movey", "swing", "fall" }) do
+		if e[name] then t[#t + 1] = name .. "=true" end
+	end
+	if moves then
+		t[#t + 1] = "movespeed=" .. (e.speedorigin or e.movespeed)
+		t[#t + 1] = "movedist=" .. e.movedist
+	end
+	if e.swing then t[#t + 1] = "angleorigin=" .. e.angleorigin end
+	if e.texture ~= 1 then t[#t + 1] = "texture=" .. e.texture end
+	if e.surface ~= 2 then t[#t + 1] = "surface=" .. e.surface end
+	if e.points then t[#t + 1] = "points=" .. self:pointstext(e.points) end
+	local text = t[1]
+	for i = 2, #t do text = text .. "," .. t[i] end
+	return "platforms:add({" .. text .. "})"
+end
+
+-- add a platform from a table of its fields (platforms.fields; any left
+-- out take their defaults), or from the fields one by one, in that order
 -- points: a shaped platform's outline, { x1, y1, x2, y2, ... } local to
 -- x, y (see platforms:reshape); w and h are then its bounding box
-function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleorigin,texture,surface,fall,points)
-
+function platforms:add(f, ...)
+	if type(f) ~= "table" then
+		local args = { f, ... }
+		f = {}
+		for i, name in ipairs(self.fields) do f[name] = args[i] end
+	end
+	local x, y, w, h, clip, movex, movey = f.x, f.y, f.w, f.h, f.clip, f.movex, f.movey
+	local movespeed, movedist, swing, angleorigin = f.movespeed, f.movedist, f.swing, f.angleorigin
+	local texture, surface, fall, points = f.texture, f.surface, f.fall, f.points
 
 	table.insert(world.entities.platform, {
 		--dimensions
@@ -167,7 +201,7 @@ function platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,swing,angleor
 			console:warn("platform", "outline at %d,%d isn't a shape; a rectangle instead", x or 0, y or 0)
 		end
 	end
-	self:settexture(platform,texture)
+	self:settexture(platform,platform.texture)
 	collision:newShape(platform, platform.group)
 
 end

@@ -11,7 +11,7 @@ T.job("copy/paste a shaped platform", {
 	frames = 10,
 	setup = function()
 		T.loadmap("newmap.lua", "editing")
-		platforms:add(820, -400, 200, 100, true, false, false, 0, 0, false, 0, 1, 2, false, { 0, 100, 100, 0, 200, 100 })
+		platforms:add({ x = 820, y = -400, w = 200, h = 100, clip = true, points = { 0, 100, 100, 0, 200, 100 } })
 		local list = world.entities.platform
 		local e = list[#list]
 		editor:clearsel()
@@ -50,7 +50,7 @@ T.job("place one of each entity", {
 		materials:add(700, -400, 40, 40, "death")
 		holes:add(830, -400, 20, 10)
 		decals:add(760, -400, 40, 40, 0, 1)
-		platforms:add(820, -400, 60, 20, true, false, false, 0, 0, false, 0, 1)
+		platforms:add({ x = 820, y = -400, w = 60, h = 20, clip = true })
 	end,
 	-- queued here: editor does not exist yet when this file is loaded
 	finish = function()
