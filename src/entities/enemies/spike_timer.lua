@@ -40,12 +40,30 @@ function spike_timer:worldInsert(x,y,movespeed,movedist,dir,name)
 		dir = dir,
 		movespeed = 0,
 		movedist = 0,
-		editor_canrotate = false
+		retract = 0,
+		editor_canrotate = true
 	})
 end
 
 
--- editor selection: the extended position; y moves as the spike retracts
+-- the way it retracts, facing dir: 0 up, 1 right, 2 down, 3 left
+spike_timer.retractdir = { [0] = {0,1}, {-1,0}, {0,-1}, {1,0} }
+
+-- how far it retracts: its length along the way it faces
+function spike_timer:travel(enemy)
+	return enemy.dir % 2 == 0 and enemy.h or enemy.w
+end
+
+-- put it where it stands, retract from its origin (the extended position)
+function spike_timer:place(enemy)
+	local v = self.retractdir[enemy.dir % 4]
+	local r = math.min(enemy.retract or 0, self:travel(enemy))
+	enemy.x = enemy.xorigin + v[1] * r
+	enemy.y = enemy.yorigin + v[2] * r
+end
+
+
+-- editor selection: the extended position; x, y move as the spike retracts
 function spike_timer:selectbounds(enemy)
 	return enemy.xorigin, enemy.yorigin, enemy.w, enemy.h
 end
@@ -65,17 +83,19 @@ function spike_timer:checkCollision(enemy, dt)
 		
 	end
 	
+	local travel = self:travel(enemy)
 	if enemy.switch then
-		enemy.y = math.max(enemy.yorigin,enemy.y - 400 *dt)
+		enemy.retract = math.max(0, enemy.retract - 400 *dt)
 	else
-		enemy.y = math.min(enemy.yorigin+enemy.h,enemy.y + 400 *dt)
+		enemy.retract = math.min(travel, enemy.retract + 400 *dt)
 	end
+	self:place(enemy)
 	
 	-- NOT ACTIVE WHILST EDITING
 	if mode == "game" and player.alive and collision:check(player.newX,player.newY,player.w,player.h,
 		enemy.x+5,enemy.y+5,enemy.w-10,enemy.h-10) then
 		
-		if enemy.y ~= enemy.yorigin+enemy.h then
+		if enemy.retract < travel then
 			-- only die when entity is active
 			player.yvel = -player.yvel
 			player:die(enemy.type)
@@ -90,7 +110,18 @@ function spike_timer:draw(enemy)
 	love.graphics.setColor(1,1,1,1)
 	local x,y = camera:toCameraCoords(enemy.xorigin, enemy.yorigin)
 	love.graphics.setScissor( x,y,enemy.w*camera.scale,enemy.h*camera.scale)
-	love.graphics.draw(texture, enemy.x, enemy.y, 0,1,1)
+	-- placed here too, so a turn in the editor shows before it updates
+	self:place(enemy)
+	-- the texture points up; turned as a spike is
+	if enemy.dir == 1 then
+		love.graphics.draw(texture, enemy.x, enemy.y, math.rad(90), 1, 1, 0, enemy.w)
+	elseif enemy.dir == 2 then
+		love.graphics.draw(texture, enemy.x, enemy.y, 0, -1, -1, enemy.w, enemy.h)
+	elseif enemy.dir == 3 then
+		love.graphics.draw(texture, enemy.x, enemy.y, math.rad(-90), 1, 1, enemy.h, 0)
+	else
+		love.graphics.draw(texture, enemy.x, enemy.y, 0, 1, 1)
+	end
 	love.graphics.setScissor()
 end
 
@@ -99,9 +130,9 @@ function spike_timer:drawdebug(enemy, i)
 	--bounds
 	love.graphics.setColor(1,0,0,1)
 	love.graphics.rectangle("line", enemy.x+5, enemy.y+5, enemy.w-10, enemy.h-10)
-	--hitbox
+	--the selectable area: where it stands extended (not its whole travel)
 	love.graphics.setColor(1,0.78,0.39,1)
-	love.graphics.rectangle("line", enemy.xorigin, enemy.yorigin, enemy.w, enemy.h*2)
+	love.graphics.rectangle("line", self:selectbounds(enemy))
 end
 
 
