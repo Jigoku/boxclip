@@ -1,5 +1,7 @@
 # Boxclip
 
+[![Checks](https://github.com/Jigoku/boxclip/actions/workflows/checks.yml/badge.svg)](https://github.com/Jigoku/boxclip/actions/workflows/checks.yml)
+
 A 2D platformer engine with a built-in map editor, made with [LÖVE](https://love2d.org/). Build a level by placing platforms, enemies and pickups straight into the world, then play it.
 
 > **Alpha software:** there is no stable release yet, and anything may change.

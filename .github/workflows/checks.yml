@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Ricky Thomson and the Boxclip development team
+#
+# Quick checks on every push to master and every pull request: a syntax
+# check of the Lua, and the code map check. The in-game tests (tests/run.sh)
+# run locally; in LÖVE on a runner, with software OpenGL, they're too slow.
+name: Checks
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install LuaJIT
+        run: sudo apt-get update -q && sudo apt-get install -y -q luajit
+
+      - name: Syntax check
+        run: |
+          status=0
+          for f in $(find src tests -name '*.lua' -not -path 'src/game/HC/*' -not -path 'src/game/STALKER-X/*'); do
+            luajit -bl "$f" > /dev/null || status=1
+          done
+          exit $status
+
+      - name: Code map
+        run: python3 tools/checkcodemap.py
