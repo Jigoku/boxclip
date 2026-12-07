@@ -46,11 +46,12 @@ A new entity type needs only its own file (see AGENTS.md).
 
 | File | What it holds |
 |---|---|
-| `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), the status box, the minimap, `editor:toast` |
+| `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), `editor:draw` (calls the drawing in `editor/draw/`) |
 | `editor/snap.lua` | snapping: `snapsize`, `gridfade`, `snapstep`, `snap`, `anchor`, `stepfrom`, `togglesnap` (N) |
 | `editor/selection.lua` | selecting: what's under the pointer (`editor:selection`), an entity's selectable area (`bounds`, or its `selectbounds`), `entname`, `behind`, `clearsel`, `selected`, `isdraggable` |
 | `editor/draw/grid.lua` | drawing the grid (`drawgrid`) and the checkerboard while editing (`drawchecker`, `editor.checker*`) |
 | `editor/draw/selection.lua` | drawing selection: the selection box or a shaped platform's outline (`drawselbox`), what a click would place, the pointer (`drawcursor`), the yellow squares on swing pivots (`drawpivots`) |
+| `editor/draw/status.lua` | the overlays: the status box (`drawstatus`), entity coordinates (`drawinfo`), the minimap (`drawmmap`), the texture and music menus, `editor:toast` |
 | `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
 | `editor/help.lua` | the help window (H), built from the binds |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
