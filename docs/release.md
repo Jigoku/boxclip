@@ -15,7 +15,7 @@ The steps v0.3.0 took, in order. Ask before each step that publishes: the tag pu
    - `make clean && make win32 win64` gives `dist/boxclip-<version>.love` and `dist/win32|win64/boxclip-<version>-win32|win64.zip`.
    - The Windows builds download LÖVE 11.5 (needs `wget`).
    - `dist/` is never committed.
-6. **Tag:** `git tag v<version>` on that commit, then `git push origin master v<version>`.
+6. **Tag:** `git tag -m "Boxclip <version>" v<version>` on that commit (tags are signed, so they need a message), then `git push origin master v<version>`.
 7. **GitHub release:** the version's changelog section, as a notes file.
    ```sh
    gh release create v<version> --prerelease --title "Boxclip <version>" --notes-file <notes.md> \
