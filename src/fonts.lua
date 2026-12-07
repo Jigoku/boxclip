@@ -8,6 +8,7 @@ fonts = {
 	hud = love.graphics.newFont("data/fonts/Hanken/Hanken-Book.ttf",20),
 	scoreboard = love.graphics.newFont("data/fonts/Hanken/Hanken-Book.ttf",30),
 	large = love.graphics.newFont("data/fonts/Hanken/Hanken-Book.ttf",25),
+	heading = love.graphics.newFont("data/fonts/Hanken/Hanken-Book.ttf",30),
 	huge = love.graphics.newFont("data/fonts/Hanken/Hanken-Book.ttf",40),
 	console = love.graphics.newFont("data/fonts/0xa000/0xA000-Squareish-Mono.ttf",12),
 	fps = love.graphics.newFont("data/fonts/0xa000/0xA000-Squareish-Mono.ttf",12),

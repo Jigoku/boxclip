@@ -28,6 +28,8 @@ of the player (who stands on Play Map):
     vsync.png         two arrows chasing round (VSync)
     fpslimit.png      a speedometer (FPS Limit)
     fullscreen.png    corners pointing out (Fullscreen)
+    home.png          a house (beside the main menu's name)
+    play.png          a play button (beside the Play map list's name)
 
 Each stands on the bottom edge of its image (the row's platform), outlined
 dark as the game's art is, drawn supersampled with Pillow. The overlays
@@ -301,6 +303,30 @@ def fullscreen():
     save(im, "fullscreen.png")
 
 
+def home():
+    w, h = 64, 60
+    im = canvas(w, h)
+    d = ImageDraw.Draw(im)
+    box(d, 42, 6, 50, 24, (150, 104, 64, 255), 1)                       # chimney
+    box(d, 10, 28, 54, 59, (236, 226, 200, 255), 2)                     # walls
+    poly(d, [(2, 32), (32, 4), (62, 32)], (205, 60, 44, 255))           # roof
+    box(d, 26, 40, 38, 59, (150, 104, 64, 255), 2)                      # door
+    disc(d, 35, 50, 1.5, (246, 196, 32, 255), outline=False)
+    box(d, 14, 36, 23, 45, (80, 170, 240, 255), 1)                      # windows
+    box(d, 41, 36, 50, 45, (80, 170, 240, 255), 1)
+    save(im, "home.png")
+
+
+def play():
+    w, h = 60, 60
+    im = canvas(w, h)
+    d = ImageDraw.Draw(im)
+    disc(d, 30, 30, 27, (60, 196, 90, 255))
+    d.arc([7 * S, 7 * S, 53 * S, 53 * S], 200, 260, fill=(170, 240, 180, 255), width=3 * S)
+    poly(d, [(23, 16), (44, 30), (23, 44)], (255, 255, 255, 255))
+    save(im, "play.png")
+
+
 def cog():
     w = h = 64
     im = canvas(w, h)
@@ -383,6 +409,8 @@ def main():
     vsync()
     fpslimit()
     fullscreen()
+    home()
+    play()
 
 
 if __name__ == "__main__":

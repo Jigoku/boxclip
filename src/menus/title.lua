@@ -52,6 +52,7 @@ title.hints = {
 
 title.mainmenu = {
 	label = "Main menu",
+	icon = "home",
 	{ "Play Map", hint = "Start a level", select=function() title:open(title:listmaps(0)) end },
 	{ "Edit Map", hint = "Open the map editor", stand = "edit", select=function() title:open(title:listmaps(1)) end },
 	{ "New Map", hint = "Start a map in the editor", stand = "new", select=function()
@@ -93,10 +94,13 @@ title.stands = {
 	vsync = { icon("vsync") },
 	fpslimit = { icon("fpslimit") },
 	fullscreen = { icon("fullscreen") },
+	home = { icon("home") },
+	play = { icon("play") },
 }
 title.spinspeed = 0.6 -- radians a second
 title.optionsmenu = {
 	label = "Options",
+	icon = "options",
 	subtitle = "Tune the engine",
 	{ "Keyboard/Input", hint = "Controller status", stand = "keyboard", select=function() title:open(title.inputmenu) end },
 	{ "Sound", hint = "Audio settings", stand = "sound", select=function() title:open(title.soundmenu) end },
@@ -106,6 +110,7 @@ title.optionsmenu = {
 
 title.inputmenu = {
 	label = "Input",
+	icon = "keyboard",
 	subtitle = "Controllers",
 	-- the pad in use; Enter or right steps to the next connected, left back
 	{ "Joystick", stand = "joystick", choice = { get = function() return joystick:getName() end },
@@ -141,6 +146,7 @@ end
 
 title.graphicsmenu = {
 	label = "Graphics",
+	icon = "graphics",
 	subtitle = "Display settings",
 	-- Enter or right steps to the next, left back
 	{ "VSync", hint = "Off, on or adaptive", stand = "vsync",
@@ -157,6 +163,7 @@ title.graphicsmenu = {
 
 title.soundmenu = {
 	label = "Sound",
+	icon = "sound",
 	subtitle = "Audio settings",
 	{ "Volume", hint = "Left / right, or drag", stand = "volume", slider = {
 		min = 0, max = 100, step = 5,
@@ -363,12 +370,19 @@ function title:drawstand(stand)
 	local y = math.floor(list.cursor_y - h)
 	local a = self.wellarea
 	love.graphics.setScissor(a.x - 12, a.y - 12, a.w + 24, a.h + 24)
-	love.graphics.setColor(1, 1, 1, ui.alpha * self:enteringalpha())
+	self:drawicon(stand, x, y, 1, self:enteringalpha())
+	love.graphics.setScissor()
+end
+
+-- a stand's images (title.stands) with their top left at x, y, scaled by
+-- scale
+function title:drawicon(stand, x, y, scale, alpha)
+	local w, h = stand[1]:getWidth() * scale, stand[1]:getHeight() * scale
+	love.graphics.setColor(1, 1, 1, ui.alpha * (alpha or 1))
 	for i, img in ipairs(stand) do
 		local turn = i == stand.spin and love.timer.getTime() * self.spinspeed or 0
-		love.graphics.draw(img, x + w / 2, y + h / 2, turn, 1, 1, img:getWidth() / 2, img:getHeight() / 2)
+		love.graphics.draw(img, x + w / 2, y + h / 2, turn, scale, scale, img:getWidth() / 2, img:getHeight() / 2)
 	end
-	love.graphics.setScissor()
 end
 
 function title:drawplayer()
@@ -485,7 +499,8 @@ end
 -- carries the game's name): in the well, above the rows and opposite the
 -- player. A menu with content there (About) shows none: its content says
 -- what it is
-title.labelfont = fonts.large
+title.labelfont = fonts.heading
+title.iconw, title.iconh = 56, 44 -- px, the box the icon beside the name fits
 title.subtitlefont = fonts.menu
 title.rowh, title.rowgap = 46, 4
 
@@ -501,8 +516,23 @@ local function label(menu, x, y, alpha)
 	if not x then
 		return lf:getHeight() + (menu.subtitle and 2 + sf:getHeight() or 0)
 	end
+	-- the menu's icon first (title.stands), fitted to a box as tall as the
+	-- name and subtitle (title.iconw wide) and centred in it; the text after
+	local icon = menu.icon and title.stands[menu.icon]
+	if icon then
+		local bw, bh = title.iconw, math.max(label(menu), title.iconh)
+		local iw, ih = icon[1]:getDimensions()
+		local scale = math.min(bh / ih, bw / iw)
+		title:drawicon(icon, math.floor(x + (bw - iw * scale) / 2),
+			math.floor(y + (label(menu) - ih * scale) / 2), scale, alpha)
+		x = x + bw + 12
+	end
 	love.graphics.setFont(lf)
-	ui.shadowprint(menu.label or name, x, y, c.title, alpha)
+	-- the name drawn twice, a pixel apart, to stand out (the font has no bold)
+	local text = menu.label or name
+	ui.shadowprint(text, x + 1, y, c.title, alpha)
+	ui.color(c.title, alpha)
+	love.graphics.print(text, x, y)
 	if menu.subtitle then
 		love.graphics.setFont(sf)
 		ui.shadowprint(menu.subtitle, x + 1, y + 2 + lf:getHeight(), c.subtitleworld, alpha)
@@ -512,12 +542,11 @@ end
 
 function title:drawheader(x, y)
 	if self.activemenu.content then return end
-	-- in the room above the rows, level with their text (fading as a
-	-- map's door appears, title:enter)
+	-- centred in the room above the rows, level with their text (fading
+	-- as a map's door appears, title:enter)
 	local a = self.wellarea
 	local room = self:playerroom()
-	local alpha = self:enteringalpha()
-	label(self.activemenu, a.x + 22, math.floor(a.y + (room - label(self.activemenu)) / 2), alpha)
+	label(self.activemenu, a.x + 22, math.floor(a.y + (room - label(self.activemenu)) / 2), self:enteringalpha())
 end
 
 
@@ -567,6 +596,7 @@ function title:listmaps(mode)
 	local maps = mapio:getmaps()
 	local menu = {
 		label = mode == 0 and "Play" or "Edit",
+		icon = mode == 0 and "play" or "edit",
 		subtitle = (mode == 0 and "Choose a map to play" or "Choose a map to edit"),
 	}
 	for _, map in ipairs(maps) do
