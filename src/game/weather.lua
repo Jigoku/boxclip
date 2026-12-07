@@ -36,9 +36,11 @@ weather.splashtime = 0.28
 weather.splashes = {}
 for i = 1, 48 do weather.splashes[i] = { t = 1, x = 0, y = 0, size = 1 } end
 weather.nextsplash = 1
--- platform tops in view this frame (x, right, y, draw order, solid each), and
--- the platforms over the view (x, y, w, h, draw order each), kept to
--- save making tables
+-- platform tops in view this frame (x, right, y, draw order, solid,
+-- shaped each), and the platforms over the view (x, y, w, h, draw order,
+-- shaped each), kept to save making tables. shaped is the platform if it
+-- has an outline (its floor is where drops land, and it covers only what
+-- is inside it), or false
 weather.tops = {}
 weather.solids = {}
 
@@ -155,14 +157,17 @@ function weather:findtops(left, top, w, h)
 	local tops, solids, n, m = self.tops, self.solids, 0, 0
 	for i, p in ipairs(world.entities.platform) do
 		if p.x < left + w and p.x + p.w > left then
-			if p.y > top and p.y < top + h then
-				n = n + 5
-				tops[n - 4], tops[n - 3], tops[n - 2], tops[n - 1] = p.x, p.x + p.w, p.y, i
-				tops[n] = p.clip and true or false
+			local shaped = p.points and p or false
+			-- a shaped platform's floor may be anywhere in its box
+			if (p.y > top or shaped and p.y + p.h > top) and p.y < top + h then
+				n = n + 6
+				tops[n - 5], tops[n - 4], tops[n - 3], tops[n - 2] = p.x, p.x + p.w, p.y, i
+				tops[n - 1], tops[n] = p.clip and true or false, shaped
 			end
 			if p.y < top + h and p.y + p.h > top then
-				m = m + 5
-				solids[m - 4], solids[m - 3], solids[m - 2], solids[m - 1], solids[m] = p.x, p.y, p.w, p.h, i
+				m = m + 6
+				solids[m - 5], solids[m - 4], solids[m - 3], solids[m - 2], solids[m - 1] = p.x, p.y, p.w, p.h, i
+				solids[m] = shaped
 			end
 		end
 	end
@@ -173,13 +178,15 @@ end
 -- true if a platform drawn over the one at order covers x, y on its top:
 -- y is inside it, or on its bottom edge (one stacked on the top). One
 -- drawn before it, beside it, or with its top level with y, doesn't (a
--- small platform placed on a big one shows its top, and gets rain)
+-- small platform placed on a big one shows its top, and gets rain). A
+-- shaped one covers what's inside its outline (or just under its edge)
 function weather:covered(x, y, order, nsolids)
 	local solids = self.solids
-	for i = 1, nsolids, 5 do
+	for i = 1, nsolids, 6 do
 		local sx, sy = solids[i], solids[i + 1]
 		if solids[i + 4] > order and x > sx and x < sx + solids[i + 2]
-		and y > sy and y <= sy + solids[i + 3] then
+		and y > sy and y <= sy + solids[i + 3]
+		and (not solids[i + 5] or collision.inpoly(solids[i + 5], x, y - 0.5)) then
 			return true
 		end
 	end
@@ -227,8 +234,13 @@ function weather:update(dt)
 		if ntops > 0 and p.z > self.splashdepth then
 			local x = left + (u % 1) * w
 			local y1, y2 = top + v * h - fall, top + v * h
-			for i = 1, ntops, 5 do
+			for i = 1, ntops, 6 do
 				local ty = tops[i + 2]
+				-- a shaped platform's top is its outline's floor under x
+				local shaped = tops[i + 5]
+				if shaped and x >= tops[i] and x <= tops[i + 1] then
+					ty = collision.edgeat(shaped, "floor", x, y1) or math.huge
+				end
 				if x >= tops[i] and x <= tops[i + 1] and y1 < ty and y2 >= ty
 				and not self:covered(x, ty, tops[i + 3], nsolids) then
 					self:splash(x, ty, p.z)

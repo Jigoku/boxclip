@@ -173,6 +173,46 @@ end, function(n)
 		n("small") + n("small covered"))
 end)
 
+-- rain on a shaped platform (a slope down to the right, inside its box)
+-- splashes on its outline, not along its box's top
+T.job("splashes on a shaped platform's outline", {
+	seconds = 4,
+	dt = function() return 1 / 30 end,
+	setup = function(job)
+		T.loadmap("newmap.lua", "game")
+		world.weather = "rain"
+		weather:update(1 / 60)
+		local left, top, w, h = weather:view()
+		local pw, ph = w * 0.6, h * 0.4
+		platforms:add(left + w * 0.2, top + h * 0.4, pw, ph, true, false, false, 0, 0, false, 0, 1, 0, false,
+			{ 0, 0, pw, ph * 0.75, pw, ph, 0, ph })
+		local p = world.entities.platform[#world.entities.platform]
+		job.p, job.on, job.off = p, 0, 0
+		job.splash = weather.splash
+		weather.splash = function(self, x, y, z)
+			-- in this platform's box, and not on another platform's top
+			-- (the map's own may cross the box)
+			local other = false
+			for _, q in ipairs(world.entities.platform) do
+				if q ~= p and q.y == y and x >= q.x and x <= q.x + q.w then other = true end
+			end
+			if not other and x > p.x and x < p.x + p.w and y >= p.y - 1 and y <= p.y + p.h then
+				local floor = collision.edgeat(p, "floor", x, p.y - 10)
+				if floor and math.abs(y - floor) <= 1 then job.on = job.on + 1 else job.off = job.off + 1 end
+			end
+			return job.splash(self, x, y, z)
+		end
+	end,
+	each = function()
+		player.xvel, player.yvel = 0, 0
+	end,
+	finish = function(job)
+		weather.splash = job.splash
+		T.check(job.on > 0, "no splashes on the slope")
+		T.check(job.off == 0, "%d splashes off the outline (on the box's top?)", job.off)
+	end,
+})
+
 T.job("no weather on other themes or in the editor", {
 	frames = 10,
 	setup = function()
