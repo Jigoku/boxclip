@@ -74,7 +74,8 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 
 - Each task gets its own branch off `master` (`git switch -c <short-task-name>`), committed there.
 - Ask before each commit. Don't open diffs for review. Push only when asked.
-- Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in. How a finished branch lands (a pull request, or a fast-forward into `master`) is the user's call.
+- Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in.
+- `master` is protected on GitHub: a finished branch lands by pull request, merged by rebase or squash; a direct push to `master` is refused. Push a branch and open its pull request only when asked; merging is the user's call.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
 - A change players or map makers will notice gets a line under Unreleased in `CHANGELOG.md`, in the same commit. Releases: `docs/release.md`.
 - If a change adds, moves or renames something `docs/codemap.md` or a skill in `.claude/skills/` describes, update it in the same commit (`regression` fails on a file in `src/` the map doesn't name).
