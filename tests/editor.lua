@@ -449,6 +449,41 @@ T.job("a spikeball goes round from its start angle in the game", {
 })
 
 
+-- everything that swings (a platform, a spikeball) shows a yellow square
+-- on its pivot, the area a click selects it by; pointing there selects it
+T.job("swing pivots marked", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local x, y = camera.x, camera.y
+		platforms:add(x - 300, y - 200, 120, 30, false, false, false, 0, 0, true, 0, 1)
+		enemies:add(x + 300, y - 200, 0, 0, 0, "spikeball")
+		local swings = {
+			world.entities.platform[#world.entities.platform],
+			world.entities.enemy[#world.entities.enemy],
+		}
+		local rects, rect = {}, love.graphics.rectangle
+		love.graphics.rectangle = function(mode, rx, ry, rw, rh)
+			local r, g, b = love.graphics.getColor()
+			if mode == "line" and r > 0.9 and g > 0.7 and b < 0.3 then
+				rects[#rects + 1] = { rx, ry, rw, rh }
+			end
+		end
+		editor:drawpivots()
+		love.graphics.rectangle = rect
+		for _, e in ipairs(swings) do
+			local bx, by, bw, bh = editor:bounds(e)
+			local found = false
+			for _, r in ipairs(rects) do
+				if r[1] == bx and r[2] == by and r[3] == bw and r[4] == bh then found = true end
+			end
+			T.check(found, "no yellow square on the %s's pivot", e.group or "swing")
+			T.check(hover(e), "pointing at the %s's pivot didn't select it", e.group or "swing")
+		end
+		T.check(#rects >= 2, "%d yellow squares drawn", #rects)
+	end,
+})
+
 -- [ / ] on a swing adjust its resting angle, not where the swing stopped
 -- during play testing
 T.job("adjust a swing", {

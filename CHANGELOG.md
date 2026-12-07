@@ -21,6 +21,7 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 - About shows the credits, scrolling: everyone whose code, graphics, music, sounds and fonts Boxclip uses. The mouse wheel or up and down scroll them by hand. The same list is in `CREDITS.md`.
 
 ### Editor
+- Swinging platforms and spikeballs show a yellow square on their pivot, where a click picks them up.
 - Platforms are solid or one-way by B (on the one under the pointer), instead of separate palette entries.
 - While editing, a fixed checkerboard lined up with the grid stands in for the map's background; L shows the background instead. Grid lines are crisp at any zoom.
 - Things snap to the grid by their top left corner as they're dragged or nudged, on the grid size in use; N turns snapping off and on.

@@ -908,6 +908,7 @@ function editor:draw()
 			if self.shaping then
 				self:drawshape()
 			else
+				self:drawpivots()
 				self:drawselbox()
 				self:drawcursor()
 			end
@@ -1048,6 +1049,32 @@ function editor:drawselbox()
 		end
 		love.graphics.setLineWidth(lw)
 	end
+end
+
+
+-- a yellow square on the pivot of everything that swings (platforms,
+-- spikeballs): the area a click selects it by (editor:bounds), to drag
+-- it from. The selection's green box is drawn over it
+editor.pivotcolour = { 1, 0.85, 0.15, 0.95 }
+editor.pivotlists = { "platform", "enemy" }
+
+function editor:drawpivots()
+	local lw = love.graphics.getLineWidth()
+	for _, name in ipairs(self.pivotlists) do
+		for _, e in ipairs(world.entities[name] or {}) do
+			if e.swing and e.xorigin then
+				local x, y, w, h = self:bounds(e)
+				-- a dark edge under the line, to show on any background
+				love.graphics.setLineWidth(3)
+				love.graphics.setColor(0, 0, 0, 0.35)
+				love.graphics.rectangle("line", x, y, w, h)
+				love.graphics.setLineWidth(1)
+				love.graphics.setColor(self.pivotcolour)
+				love.graphics.rectangle("line", x, y, w, h)
+			end
+		end
+	end
+	love.graphics.setLineWidth(lw)
 end
 
 
