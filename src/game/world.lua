@@ -452,7 +452,12 @@ end
 
 function world:drawscene()
 
-	self:drawparallax()
+	-- while editing, the editor's checkerboard in place of the background
+	if mode == "editing" and editing and editor.checker then
+		editor:drawchecker()
+	else
+		self:drawparallax()
+	end
 
 	-- set camera for world
 	camera:attach()

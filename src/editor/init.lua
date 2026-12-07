@@ -307,7 +307,7 @@ function editor:keypressed(key)
 		if key == self.binds.delete then self:remove() end
 		if key == self.binds.entcopy then self:copy() end
 		if key == self.binds.entpaste then self:paste() end
-		if key == self.binds.backgroundtoggle then world.parallax.enabled = not world.parallax.enabled end
+		if key == self.binds.backgroundtoggle then self.checker = not self.checker end
 		if key == self.binds.entbrowser then self:openbrowser() end
 		if key == self.binds.flip then self:flip() end
 		if key == self.binds.behind then self:behind() end
@@ -692,35 +692,83 @@ function editor:dragarea(x1, y1, x2, y2)
 end
 
 
+-- the snap grid's lines, crisp 1px lines on whole screen pixels at any
+-- zoom (drawn in screen space, though called with the camera attached),
+-- and the cursor's crosshair on the snapped pointer
 function editor:drawgrid()
-	-- Draw in world coordinates while the camera is attached.  Grid spacing is
-	-- stored in world units, so camera.scale controls only its screen size.
-	local left = camera.x - love.graphics.getWidth() / (2 * camera.scale)
-	local right = camera.x + love.graphics.getWidth() / (2 * camera.scale)
-	local top = camera.y - love.graphics.getHeight() / (2 * camera.scale)
-	local bottom = camera.y + love.graphics.getHeight() / (2 * camera.scale)
+	local sw, sh = love.graphics.getDimensions()
 	local size = self:snapsize()
 	local fade = self:gridfade()
+	love.graphics.push()
+	love.graphics.origin()
+	love.graphics.setLineWidth(1)
+	love.graphics.setLineStyle("rough")
 
 	if size > 0 and fade > 0 then
-		love.graphics.setColor(1, 1, 1, 0.09 * fade)
-		local first_x = math.floor(left / size) * size
-		for x = first_x, right, size do
-			love.graphics.line(x, top, x, bottom)
+		local left, top = camera:toWorldCoords(0, 0)
+		local right, bottom = camera:toWorldCoords(sw, sh)
+		love.graphics.setColor(1, 1, 1, 0.07 * fade)
+		for x = math.floor(left / size) * size, right, size do
+			local px = math.floor(camera:toCameraCoords(x, 0)) + 0.5
+			love.graphics.line(px, 0, px, sh)
 		end
-		local first_y = math.floor(top / size) * size
-		for y = first_y, bottom, size do
-			love.graphics.line(left, y, right, y)
+		for y = math.floor(top / size) * size, bottom, size do
+			local _, py = camera:toCameraCoords(0, y)
+			py = math.floor(py) + 0.5
+			love.graphics.line(0, py, sw, py)
 		end
 	end
 
 	-- The cursor crosshair uses the exact same snapped world position as mouse
 	-- placement, so it remains aligned at every camera zoom level.
 	love.graphics.setColor(0.78, 0.78, 1, 0.3)
-	local cursor_x = self:snap(self.mouse.x)
-	local cursor_y = self:snap(self.mouse.y)
-	love.graphics.line(cursor_x, top, cursor_x, bottom)
-	love.graphics.line(left, cursor_y, right, cursor_y)
+	local cx, cy = camera:toCameraCoords(self:snap(self.mouse.x), self:snap(self.mouse.y))
+	cx, cy = math.floor(cx) + 0.5, math.floor(cy) + 0.5
+	love.graphics.line(cx, 0, cx, sh)
+	love.graphics.line(0, cy, sw, cy)
+
+	love.graphics.setLineStyle("smooth")
+	love.graphics.pop()
+end
+
+
+-- while editing, a fixed checkerboard in place of the map's background
+-- (L shows the background instead): squares a whole number of snap steps
+-- across, at least checkersize world units, so snapped points fall on
+-- their corners; doubled while zooming out brings them under checkerminpx
+editor.checker = true
+editor.checkersize = 80
+editor.checkerminpx = 12
+editor.checkercolours = { { 0.15, 0.16, 0.19 }, { 0.18, 0.19, 0.22 } }
+
+function editor:drawchecker()
+	if not self.checkerimage then
+		local data = love.image.newImageData(2, 2)
+		local a, b = self.checkercolours[1], self.checkercolours[2]
+		data:setPixel(0, 0, a[1], a[2], a[3], 1)
+		data:setPixel(1, 1, a[1], a[2], a[3], 1)
+		data:setPixel(1, 0, b[1], b[2], b[3], 1)
+		data:setPixel(0, 1, b[1], b[2], b[3], 1)
+		-- its own settings: no mipmaps (see tools.lua), so it stays sharp
+		self.checkerimage = love.graphics.newImage(data, { mipmaps = false })
+		self.checkerimage:setFilter("nearest", "nearest")
+		self.checkerimage:setWrap("repeat", "repeat")
+		self.checkerquad = love.graphics.newQuad(0, 0, 1, 1, 2, 2)
+	end
+
+	local step = self:snapsize()
+	if step <= 0 then step = self.gridunit end
+	local cell = step * math.ceil(self.checkersize / step)
+	while cell * camera.scale < self.checkerminpx do cell = cell * 2 end
+
+	-- the quad's viewport in texels, one texel a square, from the world
+	-- point at the screen's top left; drawn scaled to the squares' size
+	local sw, sh = love.graphics.getDimensions()
+	local left, top = camera:toWorldCoords(0, 0)
+	local px = cell * camera.scale
+	self.checkerquad:setViewport(left / cell, top / cell, sw / px + 1, sh / px + 1, 2, 2)
+	love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.draw(self.checkerimage, self.checkerquad, 0, 0, 0, px, px)
 end
 
 
@@ -856,7 +904,8 @@ function editor:draw()
 end
 
 
--- top right: editing or play testing, current selection and theme
+-- top right: editing or play testing, and the current selection (its name
+-- on the line below, so a long one fits the box)
 function editor:drawstatus()
 	local f = ui.theme.fonts
 	local margin, pad = 12, 12
@@ -864,8 +913,8 @@ function editor:drawstatus()
 	local rows = {}
 	if editing then
 		rows = {
-			{ "selection", self.selname or "" },
-			{ "theme", world.theme or "default" },
+			{ "selection", "" },
+			{ "", self.selname or "" },
 		}
 	end
 	local _, rows_h = ui.keyvaluesize(rows)
