@@ -431,8 +431,26 @@ function world:drawparallax()
 end
 
 
-function world:draw()
+-- the camera position nearest x, y that puts world pixels on whole screen
+-- pixels (Camera:attach draws at w/2 + scale * (x - camera.x)), so textures
+-- aren't resampled between pixels as the camera moves
+function world:snapcamera(x, y)
+	local s = camera.scale
+	return (math.floor(x * s - camera.w / 2 + 0.5) + camera.w / 2) / s,
+		(math.floor(y * s - camera.h / 2 + 0.5) + camera.h / 2) / s
+end
 
+
+function world:draw()
+	-- drawn from a whole-pixel camera position, put back after
+	local cx, cy = camera.x, camera.y
+	camera.x, camera.y = self:snapcamera(cx, cy)
+	self:drawscene()
+	camera.x, camera.y = cx, cy
+end
+
+
+function world:drawscene()
 
 	self:drawparallax()
 
@@ -812,7 +830,9 @@ end
 
 
 function world:resetcamera()
-	camera = Camera(camera.x,camera.y,love.graphics.getWidth(),love.graphics.getHeight(),love.graphics.getWidth() / default_width)
+	-- zoom 1: one texel to a screen pixel, so the art stays sharp; a bigger
+	-- window shows more of the world rather than enlarging it
+	camera = Camera(camera.x,camera.y,love.graphics.getWidth(),love.graphics.getHeight(),1)
 	camera:setFollowStyle('LOCKON')
 	camera:setFollowLerp(0.065)
 	--camera:setFollowLerp(0.2)

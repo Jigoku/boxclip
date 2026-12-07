@@ -73,16 +73,14 @@ function get_cpuusage()
 end
 --]]
 
--- this function redefines love.graphics.newImage( ), so all images are
--- not put through linear filter, which makes things more crisp on the
--- pixel level (less blur)... should this be used?
--- possibly add as an option in graphics settings when implemented
-
---[[
+-- every image gets mipmaps (smaller copies LÖVE makes as it loads them),
+-- so one drawn smaller than it is, as when the editor zooms out, is
+-- smoothed rather than grainy; drawn 1:1 or larger they change nothing.
+-- An image given its own settings keeps them.
 local _newImage = love.graphics.newImage
-function love.graphics.newImage(...)
-	local img = _newImage(...)
-	img:setFilter('nearest', 'nearest')
+function love.graphics.newImage(source, settings)
+	if settings then return _newImage(source, settings) end
+	local img = _newImage(source, { mipmaps = true })
+	img:setMipmapFilter("linear")
 	return img
 end
---]]
