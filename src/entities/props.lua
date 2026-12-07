@@ -22,10 +22,8 @@ entities:register("prop", props, {
 
 props.list = {}
 for _,prop in ipairs(love.filesystem.getDirectoryItems(props.path)) do
-	--possibly merge this into shared function ....
 	--get file name without extension
 	local name = prop:match("^(.+)%..+$")
-	--store list of prop names
 	table.insert(props.list, name)
 	--insert into editor menu
 	--files without an extension (eg; LICENSE) and folders are not entities
@@ -34,7 +32,6 @@ for _,prop in ipairs(love.filesystem.getDirectoryItems(props.path)) do
 	end
 end
 
---load the textures
 props.textures = textures:load(props.path)
 
 
@@ -44,7 +41,6 @@ props.textures = textures:load(props.path)
 function props:add(x,y,dir,flip,type,angle)
 
 	for i,prop in ipairs(props.list) do
-		--maybe better way to do this?
 		--loop over entity.list, find matching name
 		-- then only insert when a match is found
 		if prop == type then

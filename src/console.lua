@@ -140,23 +140,6 @@ function console:run(c)
 			self:print(result)
 		end
 	end
-
-	--alternative method
-	--[[local fn, err = loadstring(console.command)
-	if not fn then
-		console:print(err)
-	else
-		local result = {pcall(fn)}
-		local ok = table.remove(result, 1)
-		if not ok then
-			console:print(result[1])
-		else
-			for i = 1, #result do
-				result[i] = tostring(result[i])
-			end
-			console:print(table.concat(result, '\t'))
-		end
-	end--]]
 end
 
 function console:keypressed(key)

@@ -64,8 +64,6 @@ function icicle:checkCollision(enemy, dt)
 		
 		physics:update(enemy)
 
-	else
-		--make dropped spikes act like platforms???
 	end
 	
 	-- NOT ACTIVE WHILST EDITING

@@ -224,7 +224,6 @@ function world:endoflevel()
 	world.scoreboard.w = 500
 	world.scoreboard.opacity = 0
 	world.scoreboard.fadespeed = 1
-	--world.scoreboard.wait = 3
 end
 
 
@@ -306,7 +305,6 @@ end
 
 function world:init(gamemode)
 	mode = gamemode
-	--console = false
 	editing = false
 	paused = false
 
@@ -449,10 +447,6 @@ function world:drawscene()
 
 	-- set camera for world
 	camera:attach()
-
-	--[[ draw deadzone here
-		unimplemented
-	--]]
 
 	love.graphics.setColor(1,1,1,1)
 

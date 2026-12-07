@@ -64,8 +64,6 @@ function player:init()
 	self.tapgap = 0         -- seconds since the last of them
 	self.jumpwas = false    -- jump was held last frame
 	collision:newShape(self, self.group)
-	--self.candrop = false
-	--self.canjump = true
 
 	-- used for looking upwards
 	self.look_delay = 0.75
@@ -566,7 +564,6 @@ function player:die(this)
 		self.grabbed = nil
 		sound:play(sound.effects["die"])
 		self.alive = false
-		--player.dir = "idle" (change "dir" to state, left,right,idle,dead,jumping, etc)
 		self.angle = 0
 		self.xvel = 0
 		self.yvel = 0
@@ -678,7 +675,6 @@ end
 
 function player:keypressed(key)
 	if paused or editing or world.splash.active then return end
-	--maybe remove this function, not needed?
 	--if/when an "interact" key is implemented, this function could be used
 	-- for example, press "E" to activate, etc.
 	-- one idea was to add levers of some kind, to trigger certain entities.

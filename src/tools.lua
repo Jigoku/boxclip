@@ -64,18 +64,6 @@ function table.dump(o)
 end
 
 
---[[
-function get_cpuusage()
-	-- return cpu usage of process as percentage
-	if love.system.getOS() == "Linux" then
-		local handle = io.popen("ps -p $(pidof love) -o %cpu | tail -n1 | tr -d '\n'")
-		local result = handle:read("*a")
-		handle:close()
-		return result
-	end
-end
---]]
-
 -- every image gets mipmaps (smaller copies LÖVE makes as it loads them),
 -- so one drawn smaller than it is, as when the editor zooms out, is
 -- smoothed rather than grainy; drawn 1:1 or larger they change nothing.

@@ -21,10 +21,8 @@ pickups.list = {}
 local files = love.filesystem.getDirectoryItems(pickups.path)
 table.sort(files, textures.naturalless)
 for _,pickup in ipairs(files) do
-	--possibly merge this into shared function ....
 	--get file name without extension
 	local name = pickup:match("^(.+)%..+$")
-	--store list of prop names
 	table.insert(pickups.list, name)
 	--insert into editor menu
 	--files without an extension (eg; LICENSE) and folders are not entities
@@ -33,7 +31,6 @@ for _,pickup in ipairs(files) do
 	end
 end
 
---load the textures
 pickups.textures = textures:load(pickups.path)
 
 -- what each pickup scores when collected
@@ -43,7 +40,6 @@ pickups.scores = { gem = 200, life = 1000, magnet = 1000, shield = 1000, star = 
 -- a pickup of type (its file's name) with its top left at x, y; returns it
 function pickups:add(x,y,type,dropped)
 	for i,pickup in ipairs(pickups.list) do
-		--maybe better way to do this?
 		--loop over entity.list, find matching name
 		-- then only insert when a match is found
 		if pickup == type then

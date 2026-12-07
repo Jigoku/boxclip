@@ -445,12 +445,6 @@ function platforms:draw()
 				chainlink:draw(platform)
 			end
 
-			--[[ -- old method of drawing platforms with quads (keep this here in case something breaks)
-				local quad = love.graphics.newQuad( 0,0, platform.w, platform.h, self.textures[platform.texture]:getDimensions() )
-				love.graphics.setColor(r,g,b,a)
-				love.graphics.draw(self.textures[platform.texture], quad, platform.x,platform.y)
-			--]]
-
 			--apply world pallete/theme colors to platform mesh on the fly
 			for i,v in ipairs(platform.verts) do
 				if platform.movex or platform.movey or platform.fall then
@@ -613,8 +607,6 @@ function platforms:drawshadow(platform)
 	love.graphics.rectangle("fill", platform.x, platform.y+platform.h-offset, platform.w, offset)
 	--left
 	love.graphics.rectangle("fill", platform.x, platform.y, offset, platform.h - offset)
-	--top
-	--love.graphics.rectangle("fill", platform.x, platform.y, platform.w, offset)
 end
 
 

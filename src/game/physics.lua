@@ -60,8 +60,6 @@ function physics:applyVelocity(object, dt)
 		end
 	end
 
-	-- velocity limits (breaks springs, find workaround)
-	--object.xvel = math.min(object.speed,math.max(-object.speed,object.xvel))
 	object.newX = object.x + (object.xvel *dt)
 end
 

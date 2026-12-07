@@ -106,7 +106,6 @@ function love.load(args)
 	--initialise everything
 	love.window.setIcon(game.icon)
 	love.mouse.setVisible(false)
-	--love.mouse.setGrabbed(true)
 
 	sound:init()
 	title:init()
