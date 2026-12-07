@@ -59,7 +59,7 @@ A new entity type needs only its own file (see AGENTS.md).
 
 | File | What it holds |
 |---|---|
-| `menus/title.lua` | title screen and menus. Each menu is a table of rows; a row may have `stand` (the icon on its platform, `title.stands`), `back`, `choice`, `slider`, `disabled`; a menu may have `label`, `subtitle`, `icon`, `content` (About). Also the player and the door for entering a map (`title:enter`) |
+| `menus/title.lua` | title screen and menus. Each menu is a table of rows; a row may have `stand` (the icon on its platform, `title.stands`), `back`, `choice`, `slider`, `disabled`; a menu may have `label`, `subtitle`, `icon`, `content` (About). Also the player and the door for entering a map (`title:enter`), and About's scrolling credits (`title:drawreel`, from `data/credits.lua`) |
 | `menus/logo.lua`, `gameover.lua`, `transitions.lua` | the BOXCLIP logo, game over, fades between modes (`menus/init.lua` loads them) |
 | `ui/` | shared UI, loaded by `ui/init.lua` (which sets `ui.flat`: the console's plain look): `ui.theme` (colours, fonts, materials), `ui/widgets.lua` (`ui.panel`, keys, sliders, `ui.keyvalue`, `ui.toast`), `ui/list.lua` (menus' lists, `drawitem`, widget fade), `ui/grid.lua`, `ui/world.lua` (the platform-textured look: `ui.well`, `ui.shadowprint`), `ui/colour.lua` |
 | `themes/*.lua` | themes: colours, background layers, sky |
@@ -78,4 +78,5 @@ A new entity type needs only its own file (see AGENTS.md).
   - Entities snap by `editor:anchor(e)`: top left, a mover's start, or a swing's pivot.
 - **Undo** needs nothing per feature: every editor key press and mouse event is an undo step if the map's text changed.
 - **Title icons:** they come from `tools/gentitleicons.py` into `data/images/ui/title/`, registered in `title.stands`.
+- **Credits:** kept by hand in `data/credits.lua` (names by section, for About) and `CREDITS.md` (who made what, with licences and links), from the LICENSE and CREDIT files in `data/`.
 - **Generated content:** art, sounds and maps from `tools/*.py`. Change the script and rerun it; don't edit the output.

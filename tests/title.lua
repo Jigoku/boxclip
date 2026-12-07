@@ -602,6 +602,63 @@ T.job("about", {
 })
 
 
+-- About's credits (data/credits.lua): every section and name in the reel,
+-- in a box clear of Back's row and its arrow; still at first, then
+-- scrolling by itself; the wheel and held down scroll it by hand, and it
+-- waits again after
+T.job("about credits", {
+	frames = 220,
+	setup = function(job)
+		start()
+		for _, item in ipairs(title.mainmenu) do
+			if item[1] == "About" then item.select() end
+		end
+		T.check(title.activemenu == title.aboutmenu, "About didn't open")
+		T.check(title.reelpos == 0 and title.reelidle == 0, "the reel didn't start at the top")
+		-- the names and sections the reel shows
+		local shown = {}
+		for _, l in ipairs(title:reellines(400)) do shown[l.text] = true end
+		local sections = 0
+		for _, section in ipairs(title.credits) do
+			sections = sections + 1
+			T.check(shown[section[1]] and #section > 1, "section %s missing or empty", section[1])
+			for i = 2, #section do
+				T.check(shown[section[i]], "%s missing", tostring(section[i]))
+			end
+		end
+		T.check(sections >= 5, "only %d sections of credits", sections)
+		T.check(shown[title.reelend[1]] and shown[title.reelend[2]], "the thanks at the end are missing")
+	end,
+	each = function(job)
+		local f = job.frame
+		if f == 30 then
+			local box, row = title.reelbox, title.menu
+			if not T.check(box, "no credits box on About") then return end
+			local a = title.contentarea
+			T.check(box.y + box.h <= row.y - 4 and box.y >= a.y, "the box isn't between the link and Back")
+			T.check(box.x + box.w <= a.x + a.w - title.playerinset - 44, "the box reaches Back's arrow")
+			T.check(title.reelpos == 0, "the reel moved before reelwait: %s", title.reelpos)
+		elseif f == 180 then
+			-- 2.5 s waited, then about half a second by itself
+			T.check(title.reelpos > 5, "the reel didn't scroll by itself: %s", title.reelpos)
+			job.pos = title.reelpos
+			title:wheelmoved(0, 2)
+			T.check(title.reelpos == job.pos - 2 * title.reelwheel, "the wheel didn't scroll it back")
+			job.pos = title.reelpos
+			T.hold("down")
+		elseif f == 200 then
+			T.releaseall()
+			local moved = title.reelpos - job.pos
+			T.check(math.abs(moved - 20 * title.reelhand / 60) < 1, "held down moved it %s", moved)
+			job.pos = title.reelpos
+		elseif f == 219 then
+			T.check(title.reelpos == job.pos, "it went on by itself straight after a hand scroll")
+			T.check(title.activemenu == title.aboutmenu, "held down left About")
+		end
+	end,
+})
+
+
 -- picking a map to play: a door fades in on its row, the player runs left
 -- into it, and only then does the game start; the menu ignores input meanwhile
 T.job("play a map through a door", {

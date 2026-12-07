@@ -14,6 +14,7 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 - Menu names are bigger and bolder, with the menu's icon beside them.
 - About's panel no longer has a header.
 - A row's slider or choice shows faintly until the row is selected.
+- About shows the credits, scrolling: everyone whose code, graphics, music, sounds and fonts Boxclip uses. The mouse wheel or up and down scroll them by hand. The same list is in `CREDITS.md`.
 
 ### Editor
 - Platforms are solid or one-way by B (on the one under the pointer), instead of separate palette entries.
