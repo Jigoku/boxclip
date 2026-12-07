@@ -53,7 +53,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 
 | Test | Covers | Run for |
 |---|---|---|
-| `regression` | every map in game and editor, palette enemies, save and reload, broken maps | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
+| `regression` | every map in game and editor, palette enemies, save and reload, broken maps; `docs/codemap.md` names every file in `src/` | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
 | `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone, shape mode, undo and redo, platforms solid or one-way (B), snapping (N) and grid steps, the camera at any frame rate | `src/editor/`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
@@ -76,3 +76,4 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 - Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in. How a finished branch lands (a pull request, or a fast-forward into `master`) is the user's call.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
 - A change players or map makers will notice gets a line under Unreleased in `CHANGELOG.md`, in the same commit. Releases: `docs/release.md`.
+- If a change adds, moves or renames something `docs/codemap.md` or a skill in `.claude/skills/` describes, update it in the same commit (`regression` fails on a file in `src/` the map doesn't name).
