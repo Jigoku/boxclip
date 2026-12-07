@@ -287,15 +287,11 @@ end
 
 function claw:drawdebug(enemy, i)
 	local x, y, w, h = self:selectbounds(enemy)
-	love.graphics.setColor(1,0.78,0.39,1)
-	love.graphics.rectangle("line", x, y, w, h)
+	entities:debugbox(x, y, w, h, enemies.debugcolours.hitbox)
 
 	-- where it sees the player, and how far it drops
 	local cx, cy = self:top(enemy)
 	local depth = self.rest + enemy.reach + enemy.h
-	love.graphics.setColor(1,0,1,0.12)
-	love.graphics.rectangle("fill", cx - self.sight, cy, self.sight * 2, depth)
-	love.graphics.setColor(1,0,1,0.6)
-	love.graphics.rectangle("line", cx - self.sight, cy, self.sight * 2, depth)
+	entities:debugbox(cx - self.sight, cy, self.sight * 2, depth, { 1, 0, 1, 0.6 }, { 1, 0, 1, 0.12 })
 	love.graphics.line(cx - 10, cy + self.rest + enemy.reach, cx + 10, cy + self.rest + enemy.reach)
 end

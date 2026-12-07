@@ -145,15 +145,7 @@ end
 
 
 function traps:drawdebug(trap, i)
-	love.graphics.setColor(1,0,0.60,0.39)
-	love.graphics.rectangle(
-		"line",
-		trap.x,
-		trap.y,
-		trap.w,
-		trap.h
-	)
-
+	entities:debugbox(trap.x, trap.y, trap.w, trap.h, { 1, 0, 0.60, 0.39 })
 end
 
 

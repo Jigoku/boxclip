@@ -185,13 +185,5 @@ end
 
 
 function springs:drawdebug(spring, i)
-
-	love.graphics.setColor(1,0.60,0.21,0.78)
-	love.graphics.rectangle(
-		"line",
-		spring.x,
-		spring.y,
-		spring.w,
-		spring.h
-	)
+	entities:debugbox(spring.x, spring.y, spring.w, spring.h, { 1, 0.60, 0.21, 0.78 })
 end

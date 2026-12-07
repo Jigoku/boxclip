@@ -156,12 +156,5 @@ end
 
 
 function props:drawdebug(prop, i)
-	love.graphics.setColor(1,0,0.60,0.39)
-	love.graphics.rectangle(
-		"line",
-		prop.x,
-		prop.y,
-		prop.w,
-		prop.h
-	)
+	entities:debugbox(prop.x, prop.y, prop.w, prop.h, { 1, 0, 0.60, 0.39 })
 end

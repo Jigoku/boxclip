@@ -142,7 +142,8 @@ function enemies:draw()
 			end
 
 			if editing or debug then
-				self.types[enemy.type]:drawdebug(enemy, i)
+				local def = self.types[enemy.type]
+				if def.drawdebug then def:drawdebug(enemy, i) else self:debugbox(enemy) end
 			end
 		end
 
@@ -154,9 +155,27 @@ function enemies:draw()
 end
 
 
+-- an enemy's debug boxes (a type without its own drawdebug draws these):
+-- its bounds, inset (5px), in red, and its hitbox in orange
+enemies.debugcolours = {
+	bounds = { 1, 0, 0, 1 }, hitbox = { 1, 0.78, 0.39, 1 },
+	path = { 1, 0, 1, 1 }, pathfill = { 1, 0, 1, 0.19 },
+}
+
+function enemies:debugbox(enemy, inset)
+	local c = self.debugcolours
+	inset = inset or 5
+	entities:debugbox(enemy.x + inset, enemy.y + inset, enemy.w - inset * 2, enemy.h - inset * 2, c.bounds)
+	entities:debugbox(enemy.x, enemy.y, enemy.w, enemy.h, c.hitbox)
+end
 
 
-
-
-
-
+-- an enemy's path, in magenta: by default a walker's, from xorigin across
+-- movedist and its frame's width
+function enemies:debugpath(enemy, x, y, w, h)
+	if not x then
+		local frame = self.textures[enemy.type][enemy.frame or 1]
+		x, y, w, h = enemy.xorigin, enemy.y, enemy.movedist + frame:getWidth(), frame:getHeight()
+	end
+	entities:debugbox(x, y, w, h, self.debugcolours.path, self.debugcolours.pathfill)
+end

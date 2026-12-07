@@ -144,6 +144,18 @@ function entities:save(fh)
 end
 
 
+-- for a type's drawdebug (the debug view, and the editor): a box's
+-- outline in colour, filled first in fill's colour if given
+function entities:debugbox(x, y, w, h, colour, fill)
+	if fill then
+		love.graphics.setColor(fill)
+		love.graphics.rectangle("fill", x, y, w, h)
+	end
+	love.graphics.setColor(colour)
+	love.graphics.rectangle("line", x, y, w, h)
+end
+
+
 local files = love.filesystem.getDirectoryItems(path)
 table.sort(files)
 

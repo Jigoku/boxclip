@@ -252,6 +252,5 @@ function crates:drawdebris()
 end
 
 function crates:drawdebug(crate, i)
-	love.graphics.setColor(0,1,1,0.39)
-	love.graphics.rectangle("line", crate.x, crate.y, crate.w, crate.h)
+	entities:debugbox(crate.x, crate.y, crate.w, crate.h, { 0, 1, 1, 0.39 })
 end

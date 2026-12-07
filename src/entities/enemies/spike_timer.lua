@@ -115,12 +115,11 @@ end
 
 
 function spike_timer:drawdebug(enemy, i)
-	--bounds
-	love.graphics.setColor(1,0,0,1)
-	love.graphics.rectangle("line", enemy.x+5, enemy.y+5, enemy.w-10, enemy.h-10)
+	local c = enemies.debugcolours
+	entities:debugbox(enemy.x + 5, enemy.y + 5, enemy.w - 10, enemy.h - 10, c.bounds)
 	--the selectable area: where it stands extended (not its whole travel)
-	love.graphics.setColor(1,0.78,0.39,1)
-	love.graphics.rectangle("line", self:selectbounds(enemy))
+	local x, y, w, h = self:selectbounds(enemy)
+	entities:debugbox(x, y, w, h, c.hitbox)
 end
 
 

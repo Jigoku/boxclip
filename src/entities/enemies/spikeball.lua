@@ -81,25 +81,21 @@ end
 
 
 function spikeball:drawdebug(enemy, i)
-	local texture = enemies.textures[enemy.type]
-	
-	--bounds
-	love.graphics.setColor(1,0,0,1)
-	love.graphics.rectangle("line", enemy.x-texture[(enemy.frame or 1)]:getWidth()/2+5, enemy.y-texture[(enemy.frame or 1)]:getHeight()/2+5, texture[(enemy.frame or 1)]:getWidth()-10, texture[(enemy.frame or 1)]:getHeight()-10)
-	--hitbox
-	love.graphics.setColor(1,0.78,0.39,1)
-	love.graphics.rectangle("line", enemy.x-texture[(enemy.frame or 1)]:getWidth()/2, enemy.y-texture[(enemy.frame or 1)]:getHeight()/2, texture[(enemy.frame or 1)]:getWidth(), texture[(enemy.frame or 1)]:getHeight())
+	-- its frame, centred on it (bounds inset, and hitbox)
+	local frame = enemies.textures[enemy.type][enemy.frame or 1]
+	local w, h = frame:getWidth(), frame:getHeight()
+	local c = enemies.debugcolours
+	entities:debugbox(enemy.x - w/2 + 5, enemy.y - h/2 + 5, w - 10, h - 10, c.bounds)
+	entities:debugbox(enemy.x - w/2, enemy.y - h/2, w, h, c.hitbox)
 
 	--waypoint
 	love.graphics.setColor(1,0,1,0.39)
-	love.graphics.line(enemy.xorigin,enemy.yorigin,enemy.x,enemy.y)	
-	love.graphics.circle("line", enemy.xorigin,enemy.yorigin, enemy.radius,enemy.radius)	
-	
+	love.graphics.line(enemy.xorigin,enemy.yorigin,enemy.x,enemy.y)
+	love.graphics.circle("line", enemy.xorigin,enemy.yorigin, enemy.radius,enemy.radius)
+
 	--selectable area in editor
-	love.graphics.setColor(1,0,0,0.39)
-	love.graphics.rectangle("line", 
-		enemy.xorigin-chainlink.textures["origin"]:getWidth()/2,enemy.yorigin-chainlink.textures["origin"]:getHeight()/2,
-		chainlink.textures["origin"]:getWidth(),chainlink.textures["origin"]:getHeight()
-	)
+	local origin = chainlink.textures["origin"]
+	entities:debugbox(enemy.xorigin - origin:getWidth()/2, enemy.yorigin - origin:getHeight()/2,
+		origin:getWidth(), origin:getHeight(), { 1, 0, 0, 0.39 })
 end
 

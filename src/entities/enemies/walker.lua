@@ -82,18 +82,7 @@ end
 
 
 function walker:drawdebug(enemy, i)
-	--bounds
-	love.graphics.setColor(1,0,0,1)
-	love.graphics.rectangle("line", enemy.x+5, enemy.y+5, enemy.w-10, enemy.h-10)
-
-	--hitbox
-	love.graphics.setColor(1,0.78,0.39,1)
-	love.graphics.rectangle("line", enemy.x, enemy.y, enemy.w, enemy.h)
-
-	--movement area
-	love.graphics.setColor(1,0,1,0.19)
-	love.graphics.rectangle("fill", enemy.xorigin, enemy.y, enemy.movedist+self.size, self.size)
-	love.graphics.setColor(1,0,1,1)
-	love.graphics.rectangle("line", enemy.xorigin, enemy.y, enemy.movedist+self.size, self.size)
+	enemies:debugbox(enemy)
+	enemies:debugpath(enemy, enemy.xorigin, enemy.y, enemy.movedist + self.size, self.size)
 end
 

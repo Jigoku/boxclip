@@ -230,12 +230,7 @@ end
 
 
 function portals:drawdebug(portal, i)
-	love.graphics.setColor(1,0.39,0,0.19)
-	love.graphics.rectangle("fill", portal.x,portal.y,portal.w,portal.h)
-	love.graphics.setColor(1,0,0,1)
-	love.graphics.rectangle("line", portal.x,portal.y,portal.w,portal.h)
-
-
+	entities:debugbox(portal.x, portal.y, portal.w, portal.h, { 1, 0, 0, 1 }, { 1, 0.39, 0, 0.19 })
 end
 
 

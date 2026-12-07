@@ -309,12 +309,7 @@ end
 
 
 function turret:drawdebug(enemy, i)
-	--bounds
-	love.graphics.setColor(1,0,0,1)
-	love.graphics.rectangle("line", enemy.x+4, enemy.y+4, enemy.w-8, enemy.h-8)
-	--hitbox
-	love.graphics.setColor(1,0.78,0.39,1)
-	love.graphics.rectangle("line", enemy.x, enemy.y, enemy.w, enemy.h)
+	enemies:debugbox(enemy, 4)
 
 	-- the ranges it sees and fires in, while selected
 	if enemy.selected then

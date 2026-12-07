@@ -164,15 +164,7 @@ end
 
 
 function pickups:drawdebug(pickup, i)
-	love.graphics.setColor(0.39,1,0.39,0.39)
-	love.graphics.rectangle(
-		"line",
-		pickup.x,
-		pickup.y,
-		pickup.w,
-		pickup.h
-	)
-
+	entities:debugbox(pickup.x, pickup.y, pickup.w, pickup.h, { 0.39, 1, 0.39, 0.39 })
 end
 
 

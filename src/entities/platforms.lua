@@ -528,32 +528,20 @@ function platforms:drawdebug(platform, i)
 
 	-- collision area
 	if not platform.swing and platform.clip and not platform.points then
-		love.graphics.setColor(1,0,0,0.15)
-		love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h)
-		love.graphics.setColor(1,0,0,1)
-		love.graphics.rectangle("line", platform.x, platform.y, platform.w, platform.h)
+		entities:debugbox(platform.x, platform.y, platform.w, platform.h, { 1, 0, 0, 1 }, { 1, 0, 0, 0.15 })
 	end
 
 	if not platform.clip and not platform.points then
-		love.graphics.setColor(0,1,0,0.15)
-		love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h)
-		love.graphics.setColor(1,0,0,1)
-		love.graphics.rectangle("line", platform.x, platform.y, platform.w, platform.h)
+		entities:debugbox(platform.x, platform.y, platform.w, platform.h, { 1, 0, 0, 1 }, { 0, 1, 0, 0.15 })
 	end
 
 	-- yaxis waypoint
 	if platform.movey then
-		love.graphics.setColor(1,0,1,0.07)
-		love.graphics.rectangle("fill", platform.xorigin, platform.yorigin, platform.w, platform.h+platform.movedist)
-		love.graphics.setColor(1,0,1,1)
-		love.graphics.rectangle("line", platform.xorigin, platform.yorigin, platform.w, platform.h+platform.movedist)
+		entities:debugbox(platform.xorigin, platform.yorigin, platform.w, platform.h+platform.movedist, { 1, 0, 1, 1 }, { 1, 0, 1, 0.07 })
 	end
 	-- xaxis waypoint
 	if platform.movex then
-		love.graphics.setColor(1,0,1,0.07)
-		love.graphics.rectangle("fill", platform.xorigin, platform.yorigin, platform.movedist+platform.w, platform.h)
-		love.graphics.setColor(1,0,1,1)
-		love.graphics.rectangle("line", platform.xorigin, platform.yorigin, platform.movedist+platform.w, platform.h)
+		entities:debugbox(platform.xorigin, platform.yorigin, platform.movedist+platform.w, platform.h, { 1, 0, 1, 1 }, { 1, 0, 1, 0.07 })
 	end
 
 	--debug connector

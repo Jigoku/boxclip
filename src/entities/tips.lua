@@ -97,6 +97,5 @@ function tips:draw()
 end
 
 function tips:drawdebug(tip, i)
-	love.graphics.setColor(0,1,1,0.39)
-	love.graphics.rectangle("line", tip.xorigin, tip.yorigin, tip.w, tip.h)
+	entities:debugbox(tip.xorigin, tip.yorigin, tip.w, tip.h, { 0, 1, 1, 0.39 })
 end
