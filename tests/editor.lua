@@ -536,8 +536,9 @@ T.job("drag to place", {
 })
 
 
--- numpad nudges move the selected entity one grid step along each held
--- direction, and the pointer with it so the entity stays selected
+-- numpad nudges move the selected entity to the next grid line along each
+-- held direction (its top left; a grid step once on the grid), and the
+-- pointer with it so the entity stays selected
 T.job("nudge", {
 	frames = 2,
 	setup = function()
@@ -559,19 +560,22 @@ T.job("nudge", {
 		love.mouse.getPosition = function() return real.x, real.y end
 		love.mouse.setPosition = function(px, py) real.x, real.y = px, py end
 
+		-- the next line right of x, and above y
+		local nx = (math.floor(x / step) + 1) * step
+		local ny = (math.ceil(y / step) - 1) * step
 		held[editor.binds.moveright] = true
 		editor:keypressed(editor.binds.moveright)
-		T.check(e.x == x + step and e.y == y, "right: moved %d,%d (want %d,0)", e.x - x, e.y - y, step)
-		T.check(editor.mouse.x == mx + step, "pointer did not move with the entity")
-		T.check(real.x == 300 + step * camera.scale, "real mouse moved to %d (want %d)", real.x, 300 + step * camera.scale)
+		T.check(e.x == nx and e.y == y, "right: moved %d,%d (want %d,0)", e.x - x, e.y - y, nx - x)
+		T.check(editor.mouse.x == mx + nx - x, "pointer did not move with the entity")
+		T.check(real.x == 300 + (nx - x) * camera.scale, "real mouse moved to %d (want %d)", real.x, 300 + (nx - x) * camera.scale)
 		editor:selection()
 		T.check(editor.entity_selected == e, "nudged entity is no longer selected")
 
 		-- holding right, then pressing up: both directions, as before
 		held[editor.binds.moveup] = true
 		editor:keypressed(editor.binds.moveup)
-		T.check(e.x == x + step * 2 and e.y == y - step, "right + up: moved %d,%d (want %d,%d)",
-			e.x - x, e.y - y, step * 2, -step)
+		T.check(e.x == nx + step and e.y == ny, "right + up: moved %d,%d (want %d,%d)",
+			e.x - x, e.y - y, nx + step - x, ny - y)
 
 		love.keyboard.isDown, love.mouse.getPosition, love.mouse.setPosition = isdown, getpos, setpos
 		editor.gridscale = 1
@@ -1593,3 +1597,59 @@ for _, rate in ipairs({ 60, 165 }) do
 		end,
 	})
 end
+
+
+-- snapping: a dragged entity's top left follows the pointer onto the
+-- grid's lines, the current grid's (so a new grid size takes at the next
+-- move); a keypad nudge takes it to the next line; N turns snapping off,
+-- leaving the grid shown, and both move freely then
+T.job("entities snap to the grid by their top left", {
+	frames = 2,
+	setup = function()
+		editmap()
+		editor.gridscale = 2 -- lines every 20
+		local e = { x = 103, y = 57, w = 20, h = 20 }
+		world.entities.probe = { e }
+		pick(e)
+
+		local function drag(dx, dy)
+			local ax, ay = editor:anchor(e)
+			editor.dragging = true
+			editor.draganchor = { x = ax, y = ay, mx = 200, my = 200 }
+			point(200 + dx, 200 + dy)
+			editor:mouse_move_entity()
+			editor.dragging = false
+		end
+		local function nudge(key)
+			local isdown = love.keyboard.isDown
+			love.keyboard.isDown = function(k) return k == key end
+			editor:keypressed(key)
+			love.keyboard.isDown = isdown
+		end
+
+		T.check(editor.snapping, "snapping isn't on to begin with")
+		drag(33, 11)
+		T.check(e.x == 140 and e.y == 60, "dragged 103,57 by 33,11 to %s,%s (want 140,60)", e.x, e.y)
+		nudge(editor.binds.moveright)
+		T.check(e.x == 160, "nudged right from 140 to %s (want 160)", e.x)
+		editor.gridscale = 5 -- lines every 50: the next move lands on them
+		nudge(editor.binds.movedown)
+		T.check(e.x == 160 and e.y == 100, "nudged down on a grid of 50: %s,%s (want 160,100)", e.x, e.y)
+		drag(0, 0)
+		T.check(e.x == 150 and e.y == 100, "dragged on a grid of 50: %s,%s (want 150,100)", e.x, e.y)
+
+		editor:keypressed(editor.binds.snaptoggle)
+		T.check(not editor.snapping and editor:snapsize() == 50, "N: snapping %s, grid %s",
+			tostring(editor.snapping), editor:snapsize())
+		drag(13, -7)
+		T.check(e.x == 163 and e.y == 93, "dragged freely to %s,%s (want 163,93)", e.x, e.y)
+		nudge(editor.binds.moveleft)
+		T.check(e.x == 113, "nudged left freely from 163 to %s (want 113)", e.x)
+
+		editor:keypressed(editor.binds.snaptoggle)
+		T.check(editor.snapping, "N didn't turn snapping back on")
+		world.entities.probe = nil
+		editor:clearsel()
+		editor.gridscale = 1
+	end,
+})

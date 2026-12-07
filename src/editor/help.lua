@@ -69,6 +69,7 @@ editor.help = {
 		{ { key(b.themecycle) }, "next theme" },
 		{ { key(b.musicprev), "/", key(b.musicnext) }, "previous / next music" },
 		{ { key(b.guidetoggle) }, "grid size" },
+		{ { key(b.snaptoggle) }, "snap to the grid on / off" },
 		{ { key(b.backgroundtoggle) }, "background on / off" },
 		{ { key(b.maptoggle) }, "minimap on / off" },
 	} },

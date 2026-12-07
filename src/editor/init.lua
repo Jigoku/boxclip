@@ -55,6 +55,7 @@ editor.drawsel = false			--draw selection area
 editor.gridscale = 1			--grid mode; 0 disables the overlay
 editor.gridscalemax = 5
 editor.gridunit = 10			--world units between snap points
+editor.snapping = true			--entities snap to the grid (N); the grid shows either way
 editor.gridfadepx = { 3, 8 }	--grid lines this close on screen: hidden, fully shown
 editor.floatspeed = 1000		--editing floatspeed
 editor.floatspeedboost = 2.0    --floatspeed multiplier
@@ -146,6 +147,13 @@ end
 -- a short message at the top of the screen (the "saved" toast)
 function editor:toast(text, time)
 	self.saved = { text = text, time = time or 2 }
+end
+
+
+-- N: entities snap to the grid, or move freely (the grid still shows)
+function editor:togglesnap()
+	self.snapping = not self.snapping
+	self:toast("Snapping: " .. (self.snapping and "on" or "off"))
 end
 
 
@@ -316,6 +324,7 @@ function editor:keypressed(key)
 		if key == self.binds.guidetoggle then
 			self.gridscale = (self.gridscale + 1) % (self.gridscalemax + 1)
 		end
+		if key == self.binds.snaptoggle then self:togglesnap() end
 		if key == self.binds.respawn then self:sendtospawn() end
 		if key == self.binds.showinfo then self.showinfo = not self.showinfo end
 		if key == self.binds.savemap then self:opensave() end
@@ -343,14 +352,17 @@ function editor:keypressed(key)
 
 		-- nudge the selected entity one grid step along each held direction
 		-- (not while dragging: the mouse moves it then)
+		-- (snapping: its anchor to the next grid line)
 		if self.is_selected and not self.dragging then
 			local step = self:snapsize()
 			if step <= 0 then step = self.gridunit end
-			local dx, dy = 0, 0
-			if love.keyboard.isDown(self.binds.moveup) then dy = dy - step end
-			if love.keyboard.isDown(self.binds.movedown) then dy = dy + step end
-			if love.keyboard.isDown(self.binds.moveleft) then dx = dx - step end
-			if love.keyboard.isDown(self.binds.moveright) then dx = dx + step end
+			local ax, ay = self:anchor(self.entity_selected)
+			local nx, ny = ax, ay
+			if love.keyboard.isDown(self.binds.moveup) then ny = self:stepfrom(ay, -1, step) end
+			if love.keyboard.isDown(self.binds.movedown) then ny = self:stepfrom(ay, 1, step) end
+			if love.keyboard.isDown(self.binds.moveleft) then nx = self:stepfrom(ax, -1, step) end
+			if love.keyboard.isDown(self.binds.moveright) then nx = self:stepfrom(ax, 1, step) end
+			local dx, dy = nx - ax, ny - ay
 
 			if dx ~= 0 or dy ~= 0 then
 				self:moveSelected(dx, dy)
@@ -416,7 +428,7 @@ function editor:setattribute(dir,dt)
 
 	-- with a grid, travel steps by whole snap steps instead: one as the key
 	-- goes down, then repeating after attrdelay while held
-	local size = self:snapsize()
+	local size = self:snapstep()
 	local snapsteps = 0
 	if size > 0 then
 		self.attrtime = (self.attrtime or 0) + dt
@@ -522,10 +534,31 @@ function editor:gridfade()
 end
 
 
+-- the snap step in use: the grid's, or 0 with no grid or snapping off (N)
+function editor:snapstep()
+	return self.snapping and self:snapsize() or 0
+end
+
 function editor:snap(value)
-	local size = self:snapsize()
+	local size = self:snapstep()
 	if size <= 0 then return value end
 	return math.floor(value / size + 0.5) * size
+end
+
+-- an entity's anchor, the point that snaps to the grid as it moves: its
+-- top left (where it starts, for a mover; a swing's pivot)
+function editor:anchor(e)
+	return e.xorigin or e.x, e.yorigin or e.y
+end
+
+-- the next grid line from a, a whole snap step on in direction dir (1 or
+-- -1), or a step of size on from a with snapping off
+function editor:stepfrom(a, dir, size)
+	local step = self:snapstep()
+	if step <= 0 then return a + dir * size end
+	local on = a / step
+	on = dir > 0 and math.floor(on + 1e-9) or math.ceil(on - 1e-9)
+	return (on + dir) * step
 end
 
 function editor:mouseworld(x, y)
@@ -561,6 +594,12 @@ function editor:mousepressed(x,y,button)
 	self.mouse.old_pos.x = self.mouse.pressed.x
 	self.mouse.old_pos.y = self.mouse.pressed.y
 	self.dragging = button == 1 and self.is_selected
+	-- where the drag started: the entity's anchor and the pointer (raw),
+	-- so it moves with the pointer, its anchor snapped to the grid
+	if self.dragging then
+		local ax, ay = self:anchor(self.entity_selected)
+		self.draganchor = { x = ax, y = ay, mx = world_x, my = world_y }
+	end
 end
 
 
@@ -1286,10 +1325,23 @@ function editor:drawinfo(x,y)
 end
 
 
+-- drag the selected entity: its anchor follows the pointer from where the
+-- drag started, snapped to the grid (whole units with snapping off)
 function editor:mouse_move_entity()
-	local x_move = self.mouse.x - self.mouse.old_pos.x
-	local y_move = self.mouse.y - self.mouse.old_pos.y
-	self:moveSelected(x_move, y_move)
+	local d, e = self.draganchor, self.entity_selected
+	if d and e and e.x then
+		local tx = d.x + (self.mouse.rawx or self.mouse.x) - d.mx
+		local ty = d.y + (self.mouse.rawy or self.mouse.y) - d.my
+		if self:snapstep() > 0 then
+			tx, ty = self:snap(tx), self:snap(ty)
+		else
+			tx, ty = math.round(tx), math.round(ty)
+		end
+		local ax, ay = self:anchor(e)
+		self:moveSelected(tx - ax, ty - ay)
+	else
+		self:moveSelected(self.mouse.x - self.mouse.old_pos.x, self.mouse.y - self.mouse.old_pos.y)
+	end
 	self.mouse.old_pos.x = self.mouse.x
 	self.mouse.old_pos.y = self.mouse.y
 end

@@ -23,6 +23,7 @@ editor.binds = {
 	flip = "f",
 	rotate = "r",
 	guidetoggle = "g",
+	snaptoggle = "n",
 	respawn = "x",
 	showinfo = ".",
 	savemap = "f3",

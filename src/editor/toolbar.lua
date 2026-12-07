@@ -75,7 +75,7 @@ function editor:toolbaritems()
 			math.round(e.x) .. ", " .. math.round(e.y) .. "  " .. math.round(e.w or 0) .. "x" .. math.round(e.h or 0) })
 	end
 	table.insert(right, { "cursor", math.round(self.mouse.x) .. ", " .. math.round(self.mouse.y) })
-	table.insert(right, { "grid", self:snapsize() })
+	table.insert(right, { "grid", self:snapsize() .. (self.snapping and "" or " free") })
 	table.insert(right, { "zoom", math.round(camera.scale * 100) .. "%" })
 	return left, right
 end
