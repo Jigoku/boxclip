@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2016 - 2026 Ricky K. Thomson and the Boxclip development team
+
 game = {}
 game.w, game.h, game.flags = love.window.getMode()
 game.icon = love.image.newImageData("data/images/icon.png")

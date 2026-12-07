@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2016 - 2026 Ricky K. Thomson and the Boxclip development team
+
 -- a moonlit night: a deep sky, dim blue platforms and dark trees, so
 -- lanterns and other lights stand out
 background_r = 0.157

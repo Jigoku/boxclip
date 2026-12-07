@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2016 - 2026 Ricky K. Thomson and the Boxclip development team
+
 platform_r = 1
 platform_g = 0.7
 platform_b = 0.4

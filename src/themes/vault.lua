@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Ricky K. Thomson and the Boxclip development team
+
 -- an underground bonus room: a black sky with no stars (best with no
 -- background), deep blue brick walls (platform texture 2), dimmer blue
 -- ledges behind, and gold crates and amber moving platforms that shine
