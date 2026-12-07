@@ -11,7 +11,7 @@ The steps v0.3.0 and v0.3.1 took, in order. Ask before each step that publishes:
 2. **README screenshots:** if they no longer match the game, retake them (`screenshots/*.jpg`, with the `boxclip-screens` skill).
 3. **Test:** `tests/run.sh all`, the one time it's run as a whole. Every test should pass, with known failures only as before.
 4. **Release notes** come from `CHANGELOG.md`'s Unreleased section.
-   - Rename the section to the version and date, add a new empty Unreleased above it, and commit, so the tag includes the notes.
+   - Rename the section to the version and date, add a new empty Unreleased above it, and delete the previous release's section (its notes are on its GitHub release). Commit, so the tag includes the notes.
    - Write them for players: what's new to play, the editor, settings, and fixes. Leave out refactors and tests.
    - Before saying anything is "new", check the previous tag has none of it: `git show v<previous>:<path>`, or `git log v<previous>..`. In 0.3.0, hopper, the night theme and snow were wrongly called new.
 5. **Merge:**
