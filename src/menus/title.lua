@@ -100,9 +100,11 @@ local function stepvsync(steps)
 	return true
 end
 
--- the fps limit, steps through game.fpslimits
+-- the fps limit, steps through game:fpschoices(); with vsync on, vsync is
+-- the limit (see game:limitframe), so it stays put
 local function stepfpslimit(steps)
-	local limits = game.fpslimits
+	if game:vsynced() then return true end
+	local limits = game:fpschoices()
 	local i = 1
 	for k, v in ipairs(limits) do if v == game.fpslimit then i = k end end
 	game:setfpslimit(limits[(i - 1 + steps) % #limits + 1], true)
@@ -121,7 +123,7 @@ title.graphicsmenu = {
 	{ "VSync", hint = "Off, on or adaptive",
 		choice = { get = function() return game:vsyncname() end },
 		select = function() stepvsync(1) end, step = stepvsync },
-	{ "FPS Limit", hint = "Frames per second at most",
+	{ "FPS Limit", hint = "Frames per second at most, with vsync off",
 		choice = { get = function() return game:fpslimitname() end },
 		select = function() stepfpslimit(1) end, step = stepfpslimit },
 	{ "Fullscreen", hint = "Also F5",

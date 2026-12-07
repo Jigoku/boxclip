@@ -47,7 +47,9 @@ require("game/popups")
 	Display settings, chosen in Options > Graphics and kept in game.cfg:
 	vsync (game.vsyncmodes; until one is chosen, conf.lua's), fullscreen
 	("true" or "false"; desktop fullscreen, as F5 toggles it) and an fps
-	limit (game.fpslimits; 0 none, the default)
+	limit (game:fpschoices(); 0 none, the default). The limit applies only
+	with vsync off: vsync already holds frames to the display's rate, and a
+	limit under it leaves some refreshes without a new frame (a stutter)
 --]]
 game.vsyncmodes = { 0, 1, -1 }
 game.vsyncnames = { [0] = "Off", [1] = "On", [-1] = "Adaptive" }
@@ -60,6 +62,12 @@ game.fpslimit = 0
 function game:setvsync(v, save)
 	love.window.setVSync(v)
 	if save then config:set("vsync", v) end
+end
+
+
+-- vsync on or adaptive: the display paces frames, not the fps limit
+function game:vsynced()
+	return love.window.getVSync() ~= 0
 end
 
 
@@ -89,7 +97,25 @@ function game:setfpslimit(n, save)
 end
 
 
+-- the fps limits to choose from: game.fpslimits and the display's own
+-- refresh rate, if known and not among them
+function game:fpschoices()
+	local list = {}
+	for _, n in ipairs(self.fpslimits) do list[#list+1] = n end
+	local _, _, flags = love.window.getMode()
+	local rate = flags and flags.refreshrate or 0
+	local found = rate <= 0
+	for _, n in ipairs(list) do if n == rate then found = true end end
+	if not found then
+		list[#list+1] = rate
+		table.sort(list)
+	end
+	return list
+end
+
+
 function game:fpslimitname()
+	if self:vsynced() then return "Vsync" end
 	return self.fpslimit > 0 and tostring(self.fpslimit) or "Off"
 end
 
@@ -98,7 +124,7 @@ end
 -- A frame that ran late starts the count again, rather than hurrying the
 -- ones after it
 function game:limitframe()
-	if self.fpslimit <= 0 then return end
+	if self.fpslimit <= 0 or self:vsynced() then return end
 	local now = love.timer.getTime()
 	local due = (self.nextframe or now) + 1 / self.fpslimit
 	if due <= now then

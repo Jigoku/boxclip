@@ -169,14 +169,18 @@ T.job("sound volume", {
 })
 
 -- Options > Graphics: VSync steps through off, on and adaptive, FPS Limit
--- through game.fpslimits, Fullscreen toggles (as F5 does); all kept in game.cfg and read back. The window
+-- through game:fpschoices() (with vsync off; with it on, it shows Vsync and
+-- stays put), Fullscreen toggles (as F5 does); all kept in game.cfg and read back. The window
 -- calls are stubbed, so the test window doesn't change
 T.job("graphics options", {
 	frames = 2,
 	setup = function()
 		local w = love.window
 		local setvsync, getvsync, setfull, getfull = w.setVSync, w.getVSync, w.setFullscreen, w.getFullscreen
+		local getmode = w.getMode
 		local vsync, full = 0, false
+		-- a 165 Hz display, a rate not among game.fpslimits
+		w.getMode = function() return 1024, 768, { refreshrate = 165 } end
 		w.setVSync = function(v) vsync = v end
 		w.getVSync = function() return vsync end
 		w.setFullscreen = function(on) full = on return true end
@@ -198,10 +202,22 @@ T.job("graphics options", {
 		T.check(vsync == -1 and config:get("vsync") == "-1", "left: vsync %s, saved %s",
 			vsync, tostring(config:get("vsync")))
 
-		-- the fps limit: off, then each in game.fpslimits; saved only when set
+		-- with vsync on, the limit is vsync's and doesn't step
 		press("down")
 		T.check(selected() == "FPS Limit" and game.fpslimit == 0, "down: %s, limit %s",
 			tostring(selected()), game.fpslimit)
+		row = title.activemenu[title.menu.selected]
+		T.check(row.choice.get() == "Vsync", "limit with vsync shown as %s", tostring(row.choice.get()))
+		press("right")
+		T.check(game.fpslimit == 0, "right with vsync: limit %s", game.fpslimit)
+
+		-- with it off: off, then each in game:fpschoices(), the display's
+		-- rate among them; saved only when set
+		vsync = 0
+		T.check(row.choice.get() == "Off", "limit shown as %s", tostring(row.choice.get()))
+		local choices = ""
+		for _, n in ipairs(game:fpschoices()) do choices = choices .. (choices == "" and "" or " ") .. n end
+		T.check(choices == "0 30 60 120 144 165 240", "choices %s", choices)
 		press("right")
 		T.check(game.fpslimit == 30 and config:get("fpslimit") == "30", "right: limit %s, saved %s",
 			game.fpslimit, tostring(config:get("fpslimit")))
@@ -210,6 +226,9 @@ T.job("graphics options", {
 			game.fpslimit, tostring(config:get("fpslimit")))
 		press("left")
 		T.check(game.fpslimit == 240, "left wraps to the last: limit %s", game.fpslimit)
+
+		press("left")
+		T.check(game.fpslimit == 165, "left: limit %s", game.fpslimit)
 
 		-- a frame waits out the rest of its time under the limit
 		local sleep, gettime = love.timer.sleep, love.timer.getTime
@@ -224,6 +243,13 @@ T.job("graphics options", {
 		now, slept = now + 1, 0
 		game:limitframe()
 		T.check(slept == 0, "a late frame slept %s", slept)
+		-- with vsync on, frames don't wait on the limit
+		vsync = 1
+		game:limitframe()
+		now = now + 0.005
+		game:limitframe()
+		T.check(slept == 0, "a frame with vsync slept %s", slept)
+		vsync = 0
 		love.timer.sleep, love.timer.getTime = sleep, gettime
 		game:setfpslimit(0)
 
@@ -250,6 +276,7 @@ T.job("graphics options", {
 		config:set("vsync", nil)
 		config:set("fullscreen", nil)
 		w.setVSync, w.getVSync, w.setFullscreen, w.getFullscreen = setvsync, getvsync, setfull, getfull
+		w.getMode = getmode
 	end,
 })
 
