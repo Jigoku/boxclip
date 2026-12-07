@@ -71,7 +71,7 @@ editor.help = {
 		{ { key(b.texturesel), "+", mouse("Wheel") }, "texture, or where a doorway leads" },
 		{ { key(b.surfacesel), "+", mouse("Wheel") }, "platform surface (0: none)" },
 		{ { mouse("Middle click") }, "send it to the back" },
-		{ { key(b.shape) }, "shape a platform or hole: drag its points" },
+		{ { key(b.shape) }, "shape a platform or hole: drag its corners; [ / ] more or fewer points" },
 		{ { key(b.showinfo) }, "show its position" },
 	} },
 	{ "General", {

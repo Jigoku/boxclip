@@ -1433,10 +1433,12 @@ T.job("zoom while play testing leaves the player be", {
 })
 
 
--- shape mode: Q over a platform shows its handles, Q or Escape (not to the
--- title) ends it; a dragged corner moves its point, eating the handles it
--- folds back over; a move making the outline cross itself is refused;
--- straight runs are dropped on leaving, and a box is a rectangle again
+-- shape mode: Q over a platform shows a handle on each corner, ] / [ add
+-- or take away handles along its edges, as far apart on every edge (half
+-- the longest edge, halved each level, to 10 px), Q or Escape (not to the title) ends
+-- it; a dragged corner moves its point, and keeps it through ] and [; a
+-- move making the outline cross itself is refused; straight runs are
+-- dropped on leaving, and a box is a rectangle again
 T.job("shape a platform", {
 	frames = 2,
 	setup = function()
@@ -1453,7 +1455,23 @@ T.job("shape a platform", {
 
 		-- in and out: Q, then Escape, which stays in the editor
 		T.check(shapeit(), "Q didn't start shaping")
-		T.check(p.points and #p.points > 8, "no handles along the edges: %d points", p.points and #p.points / 2 or 0)
+		T.check(p.points and #p.points == 8, "started with %d points, not the 4 corners", p.points and #p.points / 2 or 0)
+		-- ]: every 100 px (6 points), then every 50 (12), evenly spaced
+		love.keypressed(editor.binds.incmovedist)
+		T.check(#p.points == 12, "] gave %d points, not 6 (every 100px)", #p.points / 2)
+		love.keypressed(editor.binds.incmovedist)
+		T.check(#p.points == 24, "] again: %d points, not 12 (every 50px)", #p.points / 2)
+		for k = 1, #p.points, 2 do
+			local j = k + 2 > #p.points and 1 or k + 2
+			local d = math.abs(p.points[j] - p.points[k]) + math.abs(p.points[j + 1] - p.points[k + 1])
+			if d ~= 50 then T.fail("handles %d and %d are %dpx apart, not 50", (k + 1) / 2, (j + 1) / 2, d) break end
+		end
+		-- no closer than 10 px, however many times
+		for _ = 1, 20 do love.keypressed(editor.binds.incmovedist) end
+		T.check(editor.shapelevel == 5, "] went to level %d, not 5 (every 10px)", editor.shapelevel)
+		-- [ back to the corners
+		for _ = 1, 8 do love.keypressed(editor.binds.decmovedist) end
+		T.check(#p.points == 8 and editor.shapelevel == 0, "[ back: %d points at level %d, not 4 at 0", #p.points / 2, editor.shapelevel)
 		love.keypressed(editor.binds.shape)
 		T.check(not editor.shaping and not p.points, "Q didn't end shaping back to a rectangle")
 		T.check(shapeit(), "Q didn't start shaping again")
@@ -1481,6 +1499,16 @@ T.job("shape a platform", {
 			"the corner is at %d,%d (box %d,%d), not 0,60", p.points[1], p.points[2], p.x - cx, p.y - cy)
 		T.check(collision.polyvalid(p.points), "the dragged outline isn't valid")
 
+		-- the moved corner stays through ] and [
+		love.keypressed(editor.binds.incmovedist)
+		T.check(#p.points > 8, "] added no points to the dragged outline")
+		love.keypressed(editor.binds.decmovedist)
+		local kept = false
+		for k = 1, #p.points, 2 do
+			if p.points[k] == 0 and p.points[k + 1] == 60 then kept = true end
+		end
+		T.check(kept and #p.points == 8, "] then [: %d points, the corner at 0,60 %s", #p.points / 2, kept and "kept" or "lost")
+
 		-- across the far side: refused, the outline unchanged
 		local before = { unpack(p.points) }
 		drag(1, cx + 300, cy + 50)
@@ -1491,7 +1519,7 @@ T.job("shape a platform", {
 
 		-- done: just the corners left
 		love.keypressed(editor.binds.shape)
-		local want = { 0, 60, 40, 0, 200, 0, 200, 100, 0, 100 }
+		local want = { 0, 60, 200, 0, 200, 100, 0, 100 }
 		local got = p.points and #p.points or 0
 		T.check(got == #want, "left with %d points, not %d", got / 2, #want / 2)
 		if got == #want then

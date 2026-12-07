@@ -29,4 +29,5 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 - The camera answers W A S D at once, at any frame rate.
 - Timed spikes rotate with R, retracting the way they face, and their selection box covers only what can be clicked.
 - The status box shows the selection's full name on its own line, in place of the theme.
+- Shape mode (Q) starts with a handle on each corner only, so a rectangle is easy to grab and slope. ] adds handles along the edges, the same distance apart on every edge, halving the spacing each time, and [ goes back towards just the corners; points you've moved stay. Everything but what's being shaped is dimmed.
 - Maps save each platform with named fields, only those not left at their default (`platforms:add({x=0,y=0,w=200,h=40,clip=true})`); maps that list all fifteen in order still load.

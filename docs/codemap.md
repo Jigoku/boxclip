@@ -56,7 +56,7 @@ A new entity type needs only its own file (see AGENTS.md).
 | `editor/help.lua` | the help window (H), built from the binds |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
 | `editor/mapsettings.lua`, `saveprompt.lua` | map settings (F2), the save prompt (F3) |
-| `editor/shape.lua` | shape mode (Q): outlines of platforms and holes |
+| `editor/shape.lua` | shape mode (Q): outlines of platforms and holes, their handles (`[` / `]` levels), the fog over the rest |
 | `editor/toolbar.lua` | the bar along the bottom |
 | `editor/undo.lua` | undo and redo, by comparing the map's text before and after each input |
 

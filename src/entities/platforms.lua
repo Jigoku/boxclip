@@ -439,103 +439,107 @@ function platforms:draw()
 	for i, platform in ipairs(world.entities.platform) do
 		if world:inview(platform) then
 			count = count + 1
-
-
-			if platform.swing then
-				chainlink:draw(platform)
-			end
-
-			--apply world pallete/theme colors to platform mesh on the fly
-			for i,v in ipairs(platform.verts) do
-				if platform.movex or platform.movey or platform.fall then
-					v[5] =	platform_move_r
-					v[6] =	platform_move_g
-					v[7] =	platform_move_b
-					v[8] = 1
-				elseif not platform.clip then
-					v[5] =	platform_behind_r
-					v[6] =	platform_behind_g
-					v[7] =	platform_behind_b
-					v[8] =	1
-				else
-					v[5] =	platform_r
-					v[6] =	platform_g
-					v[7] =	platform_b
-					v[8] =	1
-				end
-			end
-
-			platform.mesh:setVertices(platform.verts)
-			platform.mesh:setTexture(self.textures[platform.texture])
-
-			love.graphics.setColor(1,1,1,1)
-
-			-- a falling platform shakes before it sinks
-			local wobble = platform.fall and platform.shaking > 0 and platform.sink == 0
-				and platform.shaking < self.falldelay
-			if wobble then
-				love.graphics.push()
-				love.graphics.translate(love.math.random(-self.wobble, self.wobble), 0)
-			end
-
-			if platform.points then
-				-- a shaped platform: its outline, its edges shaded, and the
-				-- surface along its floors
-				love.graphics.stencil(function() self:filloutline(platform) end, "replace", 1)
-				holes:cut(platform)
-				love.graphics.setStencilTest("greater", 0)
-				love.graphics.draw(platform.mesh, platform.x, platform.y)
-				self:drawedgeshade(platform)
-				love.graphics.setStencilTest()
-				if platform.surface > 0 then
-					-- (holes cut it too: all of its box, with the surface
-					-- standing out above and below, but the holes)
-					local sh = platforms.grass[platform.surface]:getHeight()
-					love.graphics.stencil(function()
-						love.graphics.rectangle("fill", platform.x - sh, platform.y - sh, platform.w + sh * 2, platform.h + sh * 2)
-					end, "replace", 1)
-					holes:cut(platform)
-					love.graphics.setStencilTest("greater", 0)
-					self:drawedgesurface(platform)
-					love.graphics.setStencilTest()
-				end
-				holes:drawdepth(platform)
-			else
-
-				-- platform rounded corners
-				local function stencil()
-					love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h, self.radius, self.radius)
-				end
-
-				love.graphics.stencil(stencil, "replace", 1)
-				holes:cut(platform)
-				love.graphics.setStencilTest("greater", 0)
-				love.graphics.draw(platform.mesh, platform.x, platform.y)
-				self:drawshadow(platform)
-				love.graphics.setStencilTest()
-
-				-- rounded surface corners
-				if platform.surface > 0 then
-					local function stencil()
-						love.graphics.rectangle("fill", platform.x, platform.y-platforms.grass[platform.surface]:getHeight()/2, platform.w, platform.h, self.radius, self.radius)
-					end
-					love.graphics.stencil(stencil, "replace", 1)
-					holes:cut(platform)
-					love.graphics.setStencilTest("greater", 0)
-					self:drawsurface(platform)
-					love.graphics.setStencilTest()
-				end
-
-				holes:drawdepth(platform)
-			end
-
-			if wobble then love.graphics.pop() end
-
-			if editing or debug then platforms:drawdebug(platform, i) end
-
+			self:drawone(platform, i)
 		end
 	end
 	world.platforms = count
+end
+
+
+-- one platform, with its surface, edges and holes (i: its index, for the
+-- debug view)
+function platforms:drawone(platform, i)
+	if platform.swing then
+		chainlink:draw(platform)
+	end
+
+	--apply world pallete/theme colors to platform mesh on the fly
+	for i,v in ipairs(platform.verts) do
+		if platform.movex or platform.movey or platform.fall then
+			v[5] =	platform_move_r
+			v[6] =	platform_move_g
+			v[7] =	platform_move_b
+			v[8] = 1
+		elseif not platform.clip then
+			v[5] =	platform_behind_r
+			v[6] =	platform_behind_g
+			v[7] =	platform_behind_b
+			v[8] =	1
+		else
+			v[5] =	platform_r
+			v[6] =	platform_g
+			v[7] =	platform_b
+			v[8] =	1
+		end
+	end
+
+	platform.mesh:setVertices(platform.verts)
+	platform.mesh:setTexture(self.textures[platform.texture])
+
+	love.graphics.setColor(1,1,1,1)
+
+	-- a falling platform shakes before it sinks
+	local wobble = platform.fall and platform.shaking > 0 and platform.sink == 0
+		and platform.shaking < self.falldelay
+	if wobble then
+		love.graphics.push()
+		love.graphics.translate(love.math.random(-self.wobble, self.wobble), 0)
+	end
+
+	if platform.points then
+		-- a shaped platform: its outline, its edges shaded, and the
+		-- surface along its floors
+		love.graphics.stencil(function() self:filloutline(platform) end, "replace", 1)
+		holes:cut(platform)
+		love.graphics.setStencilTest("greater", 0)
+		love.graphics.draw(platform.mesh, platform.x, platform.y)
+		self:drawedgeshade(platform)
+		love.graphics.setStencilTest()
+		if platform.surface > 0 then
+			-- (holes cut it too: all of its box, with the surface
+			-- standing out above and below, but the holes)
+			local sh = platforms.grass[platform.surface]:getHeight()
+			love.graphics.stencil(function()
+				love.graphics.rectangle("fill", platform.x - sh, platform.y - sh, platform.w + sh * 2, platform.h + sh * 2)
+			end, "replace", 1)
+			holes:cut(platform)
+			love.graphics.setStencilTest("greater", 0)
+			self:drawedgesurface(platform)
+			love.graphics.setStencilTest()
+		end
+		holes:drawdepth(platform)
+	else
+
+		-- platform rounded corners
+		local function stencil()
+			love.graphics.rectangle("fill", platform.x, platform.y, platform.w, platform.h, self.radius, self.radius)
+		end
+
+		love.graphics.stencil(stencil, "replace", 1)
+		holes:cut(platform)
+		love.graphics.setStencilTest("greater", 0)
+		love.graphics.draw(platform.mesh, platform.x, platform.y)
+		self:drawshadow(platform)
+		love.graphics.setStencilTest()
+
+		-- rounded surface corners
+		if platform.surface > 0 then
+			local function stencil()
+				love.graphics.rectangle("fill", platform.x, platform.y-platforms.grass[platform.surface]:getHeight()/2, platform.w, platform.h, self.radius, self.radius)
+			end
+			love.graphics.stencil(stencil, "replace", 1)
+			holes:cut(platform)
+			love.graphics.setStencilTest("greater", 0)
+			self:drawsurface(platform)
+			love.graphics.setStencilTest()
+		end
+
+		holes:drawdepth(platform)
+	end
+
+	if wobble then love.graphics.pop() end
+
+	if editing or debug then platforms:drawdebug(platform, i) end
 end
 
 

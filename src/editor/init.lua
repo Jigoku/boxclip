@@ -672,6 +672,7 @@ function editor:draw()
 	if editing then
 
 		camera:attach()
+			self:drawshapefog()
 			self:drawgrid()
 			if self.shaping then
 				self:drawshape()

@@ -3,9 +3,11 @@
 
 --[[
 	Shape mode: Q over a platform (or anything registered with a shape
-	module: a hole) shows handles round its outline, one at
-	each corner and more every editor.shapestep px along its edges ([ / ]
-	change the step). Drag a handle to move its point (snapped to the grid,
+	module: a hole) shows a handle on each of its corners. ] adds handles
+	along its edges, the same distance apart on every edge: half its
+	longest edge, then halved again at each level (editor.shapelevel), and
+	[ goes back towards just the corners. Everything else is dimmed while
+	shaping (editor:drawshapefog). Drag a handle to move its point (snapped to the grid,
 	or free with Shift); a click on an edge adds a point there, and a right
 	click on a handle removes it. A move that would make the outline cross
 	itself is refused. Q or Escape ends it: points in a straight line with
@@ -21,8 +23,9 @@
 editor.shaping = nil    -- the platform (or hole) being shaped
 editor.shaper = nil     -- its shape module (def.shape)
 editor.shapelist = nil  -- its list in world.entities
-editor.shapestep = 40   -- px between handles along an edge
-editor.shapestepmin, editor.shapestepmax = 10, 200
+editor.shapelevel = 0   -- 0: corners only; each level halves the handles' spacing
+editor.shapegap = 10    -- px: handles are never closer than this along an edge
+editor.shapefog = { 0.12, 0.12, 0.14, 0.7 } -- over everything but what's shaped
 editor.shapedrag = nil  -- the index (of its x) of the point being dragged
 editor.shapehover = nil -- the point under the pointer, or { edge = i }
 editor.shapebad = 0     -- seconds left of a refused move's flash
@@ -31,8 +34,9 @@ editor.notetime = 0
 editor.shapehandle = 7  -- px, a handle's radius on screen
 
 
--- points with more along each edge, every step px; and which of them (by
--- point, not by index in points) were the outline's own, not along an edge
+-- points with more along each edge, at most step px apart (none with no
+-- step); and which of them (by point, not by index in points) were the
+-- outline's own, not along an edge
 local function subdivide(points, step)
 	local out, corner = {}, {}
 	local n = #points
@@ -42,7 +46,7 @@ local function subdivide(points, step)
 		table.insert(out, ax); table.insert(out, ay)
 		corner[#out / 2] = true
 		local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
-		local k = math.max(1, math.floor(len / step + 0.5))
+		local k = step and math.max(1, math.ceil(len / step - 0.01)) or 1
 		for m = 1, k - 1 do
 			table.insert(out, math.round(ax + (bx - ax) * m / k))
 			table.insert(out, math.round(ay + (by - ay) * m / k))
@@ -107,7 +111,8 @@ function editor:startshape()
 	-- the whole session is one undo step (ended in endshape)
 	self:beginchange("shape")
 	local points = e.points or { 0, 0, e.w, 0, e.w, e.h, 0, e.h }
-	e.points, self.shapecorner = subdivide(simplify(points), self.shapestep)
+	self.shapelevel = 0
+	e.points, self.shapecorner = subdivide(simplify(points))
 	self.shaper, self.shapelist = def.shape, list
 	self.shaper:reshape(e)
 	self:clearsel()
@@ -139,12 +144,31 @@ function editor:endshape()
 end
 
 
--- the outline's points every step px again ([ / ])
-function editor:reshapestep(d)
+-- the handles' spacing at a level, for an outline (its own points): half
+-- its longest edge at level 1, halved at each level after, down to
+-- shapegap; nil at level 0 (corners only)
+local function spacing(points, level)
+	if level < 1 then return nil end
+	local longest, n = 0, #points
+	for i = 1, n, 2 do
+		local j = i + 2 > n and 1 or i + 2
+		longest = math.max(longest, math.sqrt((points[j] - points[i]) ^ 2 + (points[j + 1] - points[i + 1]) ^ 2))
+	end
+	return math.max(editor.shapegap, longest / 2 ^ level)
+end
+
+
+-- more or fewer handles along the edges ([ / ]): the outline's own points
+-- stay, those along its straight edges are laid out again
+function editor:reshapelevel(d)
 	local e = self.shaping
 	if not e or self.shapedrag then return end
-	self.shapestep = math.max(self.shapestepmin, math.min(self.shapestepmax, self.shapestep + d))
-	e.points, self.shapecorner = subdivide(simplify(e.points), self.shapestep)
+	local own = simplify(e.points)
+	-- no further once the handles are shapegap apart
+	if d > 0 and self.shapelevel > 0 and spacing(own, self.shapelevel) <= self.shapegap then return end
+	self.shapelevel = math.max(0, self.shapelevel + d)
+	self.shapespacing = spacing(own, self.shapelevel)
+	e.points, self.shapecorner = subdivide(own, self.shapespacing)
 	self.shaper:reshape(e)
 end
 
@@ -154,9 +178,9 @@ function editor:shapekey(key)
 	if key == self.binds.shape or key == binds.exit then
 		self:endshape()
 	elseif key == self.binds.decmovedist then
-		self:reshapestep(-10)
+		self:reshapelevel(-1)
 	elseif key == self.binds.incmovedist then
-		self:reshapestep(10)
+		self:reshapelevel(1)
 	elseif key == self.binds.guidetoggle then
 		self.gridscale = (self.gridscale + 1) % (self.gridscalemax + 1)
 	elseif key == self.binds.helptoggle then
@@ -314,6 +338,28 @@ function editor:updateshape(dt)
 end
 
 
+-- while shaping, a fog over the view, and what's being shaped drawn again
+-- above it, so nothing hides it: a platform, or for a hole the platforms
+-- it cuts (in the world, inside the camera; the grid and handles follow)
+function editor:drawshapefog()
+	local e = self.shaping
+	if not e then return end
+	love.graphics.push("all")
+	love.graphics.origin()
+	love.graphics.setColor(self.shapefog)
+	love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
+	love.graphics.pop()
+	love.graphics.setColor(1, 1, 1, 1)
+	if self.shapelist == "platform" then
+		platforms:drawone(e)
+	else
+		for _, p in ipairs(world.entities.platform) do
+			if collision:check(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h) then platforms:drawone(p) end
+		end
+	end
+end
+
+
 -- the outline and its handles, in the world (inside the camera)
 function editor:drawshape()
 	local e = self.shaping
@@ -359,7 +405,7 @@ function editor:drawshapehint()
 	if self.shaping then
 		ui.toast({ "Drag points,", { key = "Click" }, "adds,", { key = "Right click" }, "removes,",
 			{ key = editor:keyname(self.binds.decmovedist) }, { key = editor:keyname(self.binds.incmovedist) },
-			self.shapestep .. "px apart,", { key = editor:keyname(self.binds.shape) }, "done" }, x, y, 1, f)
+			self.shapelevel == 0 and "points: corners only," or ("points every " .. math.round(self.shapespacing) .. "px,"), { key = editor:keyname(self.binds.shape) }, "done" }, x, y, 1, f)
 	elseif self.notetime > 0 then
 		ui.toast(self.note, x, y, math.min(1, self.notetime * 2), f)
 	end
