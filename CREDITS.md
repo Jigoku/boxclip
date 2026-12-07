@@ -10,7 +10,7 @@ Graphics and sounds not listed are the project's own, under CC-BY-SA 4.0.
 ## Code
 
 - **Ricky Thomson**: [design, code and art](https://github.com/Jigoku)
-- **Andrea M**: code: the crusher, the slide, drag and drop
+- **Andrea M**: [code: the crusher, the slide, drag and drop](https://github.com/rufio72)
 - **Claude Opus 5.5**: code, tests and tools, with Ricky Thomson
 
 ## Libraries
