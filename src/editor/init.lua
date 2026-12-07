@@ -217,30 +217,6 @@ function editor:warn(func)
 end
 
 
-function editor:clearsel()
-	for _, group_name in ipairs(self.entorder) do
-		for _, entity in ipairs(world.entities[group_name]) do
-			entity.selected = false
-		end
-	end
-
-	self.is_selected = false
-	self.entity_selected = {}
-	self.selectedlist = nil
-	self.dragging = false
-end
-
--- the selected entity, as found by selection(): its list name, its index
--- in world.entities[list], and the entity; nothing if none is selected
-function editor:selected()
-	local e, list = self.entity_selected, self.selectedlist
-	if not (self.is_selected and e and list and world.entities[list]) then return end
-	for i, other in ipairs(world.entities[list]) do
-		if other == e then return list, i, e end
-	end
-end
-
-
 function editor:syncentity(entity)
 	if entity and entity.shape then
 		collision:updateShape(entity)
@@ -939,12 +915,6 @@ function editor:drawstatus()
 end
 
 
--- true if the selected palette type is dragged out to size when placed
-function editor:isdraggable()
-	return self.entities[self.entsel].drag ~= nil
-end
-
-
 function editor:drawselbox()
 	if self.drawsel and not self.is_selected then
 		--outline of the area being dragged out, for draggable types
@@ -1028,88 +998,6 @@ function editor:drawpivots()
 end
 
 
--- centred panel listing every editor key
--- selectable area of an entity, as x, y, w, h
--- must not change while an entity animates in place, or the selection
--- box moves and hit testing changes under the cursor; types whose
--- position or size animates define :selectbounds(e) to return a fixed area
-function editor:bounds(e)
-	local def = entities:owner(e)
-	local owner = def and def.module
-	if owner and owner.selectbounds then
-		local x, y, w, h = owner:selectbounds(e)
-		if x then return x, y, w, h end
-	end
-
-	if e.movex then
-		--moving entity: the whole horizontal path
-		return e.xorigin, e.y, e.movedist+e.w, e.h
-	elseif e.movey then
-		--moving entity: the whole vertical path
-		return e.xorigin, e.yorigin, e.w, e.h+e.movedist
-	elseif e.swing then
-		--swinging entity: the pivot
-		local origin = chainlink.textures["origin"]
-		return e.xorigin-origin:getWidth()/2, e.yorigin-origin:getHeight()/2,
-			origin:getWidth(), origin:getHeight()
-	end
-
-	--static entity
-	return e.x, e.y, e.w, e.h
-end
-
-
-function editor:selection()
-	if not editing then return false end
-
-	-- Keep the active selection fixed while dragging. Re-running hit testing
-	-- against the moving entity creates a snapping feedback loop.
-	if self.dragging then return end
-
-	-- no need to find a selection if we are placing a new entity
-	if self.placing then return end
-
-	-- nor while shaping a platform: it's the only one
-	if self.shaping then return end
-
-	self:clearsel()
-
-	-- the pointer itself, not its snapped position
-	local px = self.mouse.rawx or self.mouse.x
-	local py = self.mouse.rawy or self.mouse.y
-
-	-- nothing selected until an entity under the pointer is found
-	self.selbox = nil
-	self.selname = "null"
-	self.mouse.cur = 1
-
-	for _, list in ipairs(self.entorder) do
-		-- reverse: the entity drawn last (on top) wins
-		for _, e in ripairs(world.entities[list]) do
-			if world:inview(e) then
-				local bx, by, bw, bh = self:bounds(e)
-				-- a shaped platform by its outline, so a click in an empty
-				-- corner of its box finds what's behind
-				if collision:check(px,py,1,1,bx,by,bw,bh)
-				and not (e.points and not collision.inpoly(e, px, py)) then
-					e.selected = true
-					self.is_selected = true
-					self.entity_selected = e
-					self.selectedlist = list
-					self.selname = self:entname(e)
-					self.selbox = { x = bx, y = by, w = bw, h = bh }
-					self.mouse.cur = 2 -- selection cursor
-
-					local def = entities.lists[list]
-					if def and def.select then def.select(e) end
-					return
-				end
-			end
-		end
-	end
-end
-
-
 function editor:removeall(group,type)
 	for _, entity_list in pairs(world.entities) do
 		for i, entity in ripairs(entity_list) do
@@ -1142,25 +1030,6 @@ function editor:flip()
 	e.flip = not e.flip
 	console:debug("editor", "%s#%d flipped", e.group, n)
 	self:clearsel()
-end
-
-
--- an entity's name as the editor shows it: its list's label(e), if any
-function editor:entname(e)
-	local def = entities:owner(e)
-	if def and def.label then return def.label(e) end
-	return e.type or e.group
-end
-
-
--- B (behind): the entity under the pointer, by its list's behind(e) hook
--- (eg; a platform solid or one-way); over nothing it does nothing
-function editor:behind()
-	local _, _, e = self:selected()
-	local def = e and entities:owner(e)
-	if not (def and def.behind) then return end
-	def.behind(e)
-	self.selname = self:entname(e)
 end
 
 
@@ -1346,6 +1215,7 @@ end
 
 
 require "editor/snap"
+require "editor/selection"
 require "editor/saveprompt"
 require "editor/mapsettings"
 require "editor/browser"
