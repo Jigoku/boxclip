@@ -2,19 +2,9 @@
 -- Copyright (C) 2015 - 2022 Ricky Thomson and the Boxclip development team
 
 
---[[
-	TODO
-	remove functions from map files, store as table data; eg;
-
-		print (table.dump(world.entities))
-		^ this can be written to a map file.
-		  loading maps only then relies on setting this data to world.entities
-
-		  one problem right now is that;
-			meshdata is stored as ["mesh"] = Mesh: 0x0161e8c0
-			quads are stored as ["quad"] = Quad: 0x016bed50
-		  this will obviously break things, needs adjusting
---]]
+-- A map is Lua: a call to each entity's add method, in its list's save
+-- order (mapio:maptext writes them; entities:register gives each list's
+-- save line). Loading one runs it, so only built-in maps are trusted.
 
 mapio = {}
 mapio.path = love.filesystem.getSaveDirectory( )

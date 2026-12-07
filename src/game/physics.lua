@@ -205,12 +205,11 @@ function physics:crates(object,dt)
 				player.score = player.score+crate.score
 				joystick:vibrate(0.5,0.5,0.25)
 				sound:play(sound.effects["crate"])
-				pickups:add(
-					--TODO fix texture assignment
-					crate.x+crate.w/2-pickups.textures[1]:getWidth()/2,
-					crate.y+crate.h/2-pickups.textures[1]:getHeight()/2,
-					crate.type
-				)
+				-- what the crate held, centred on it by its own size
+				local pickup = pickups:add(crate.x+crate.w/2, crate.y+crate.h/2, crate.type)
+				if pickup then
+					pickup.x, pickup.y = pickup.x - pickup.w/2, pickup.y - pickup.h/2
+				end
 			end
 
 			if not object.sliding then

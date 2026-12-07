@@ -30,5 +30,6 @@ binds.joystick = {
     right = "dpright",
     jump = "a",
     slide = "x",
+    pause = "start",
 
 }

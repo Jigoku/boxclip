@@ -80,7 +80,16 @@ end
 -- only the pad in use (Options > Input) drives the menus
 function love.gamepadpressed(js, button)
 	if js ~= joystick.active then return end
-	if mode == "title" then title:gamepadpressed(button) end
+	if mode == "title" then title:gamepadpressed(button)
+	elseif mode == "game" and button == binds.joystick.pause and not console.active then input:togglepause() end
+end
+
+
+-- pause or resume the game, with its music and ambient sound
+function input:togglepause()
+	if paused then sound:resumemap() else sound:pausemap() end
+	paused = not paused
+	sound:play(sound.effects["beep"])
 end
 
 
@@ -138,11 +147,7 @@ function keypressed(key)
 	elseif mode == "editing" then editor:keypressed(key)
 	elseif mode == "gameover" then gameover:keypressed(key)
 	elseif mode == "game" then
-		if key == binds.pause then
-			if paused then sound:resumemap() else sound:pausemap() end
-			paused = not paused
-			sound:play(sound.effects["beep"])
-		end
+		if key == binds.pause then input:togglepause() end
 	end
 
 	--quit

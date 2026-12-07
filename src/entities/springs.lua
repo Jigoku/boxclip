@@ -194,15 +194,4 @@ function springs:drawdebug(spring, i)
 		spring.w,
 		spring.h
 	)
-	love.graphics.setColor(0.60,1,0.21,0.78)
-
-	--offset for smaller collision, but unimplemented: TODO
-	love.graphics.rectangle(
-		"line",
-		spring.x+10,
-		spring.y+10,
-		spring.w-20,
-		spring.h-20
-	)
-
 end

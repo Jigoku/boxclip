@@ -11,8 +11,6 @@ joystick = {}
 	the one in use is unplugged, the next connected pad takes over.
 	Only gamepads count: buttons are read as a gamepad's
 --]]
---TODO, add pause buttons
-
 joystick.pads = {}       -- connected gamepads, in the order they came
 joystick.active = false  -- the one in use
 joystick.chosen = nil    -- the GUID chosen, "none", or nil for the first

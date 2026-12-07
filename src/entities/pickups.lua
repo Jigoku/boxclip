@@ -16,7 +16,11 @@ entities:register("pickup", pickups, {
 })
 
 pickups.list = {}
-for _,pickup in ipairs(love.filesystem.getDirectoryItems(pickups.path)) do
+-- in the order textures:load gives their images, so a pickup's place in
+-- the list is its image's
+local files = love.filesystem.getDirectoryItems(pickups.path)
+table.sort(files, textures.naturalless)
+for _,pickup in ipairs(files) do
 	--possibly merge this into shared function ....
 	--get file name without extension
 	local name = pickup:match("^(.+)%..+$")
@@ -33,6 +37,7 @@ end
 pickups.textures = textures:load(pickups.path)
 
 
+-- a pickup of type (its file's name) with its top left at x, y; returns it
 function pickups:add(x,y,type,dropped)
 	for i,pickup in ipairs(pickups.list) do
 		--maybe better way to do this?
@@ -53,7 +58,7 @@ function pickups:add(x,y,type,dropped)
 				score = "2500"
 			end
 
-			table.insert(world.entities.pickup, {
+			local e = {
 				x =x or 0,
 				y =y or 0,
 				w = self.textures[i]:getWidth(),
@@ -70,8 +75,9 @@ function pickups:add(x,y,type,dropped)
 				xvel = 0,
 				yvel = 0,
 				score = score,
-			})
-
+			}
+			table.insert(world.entities.pickup, e)
+			return e
 		end
 	end
 end

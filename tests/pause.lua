@@ -2,7 +2,7 @@
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
 --[[
-	pause: the pause key pauses and resumes the game, its music and its
+	pause: the pause key (or a gamepad's Start) pauses and resumes the game, its music and its
 	ambient sound, and works on a map with neither; out of focus the sound
 	is muted, the music going on on the title and pausing in a game
 --]]
@@ -22,6 +22,22 @@ T.job("pause without music", {
 		T.check(paused, "the pause key didn't pause")
 		press()
 		T.check(not paused, "the pause key didn't resume")
+		paused = false
+	end,
+})
+
+-- the gamepad's Start button pauses and resumes too (a stand-in pad)
+T.job("pause by gamepad", {
+	frames = 2,
+	setup = function()
+		T.loadmap("newmap.lua", "game")
+		local active, pad = joystick.active, {}
+		joystick.active = pad
+		local ok, err = pcall(love.gamepadpressed, pad, binds.joystick.pause)
+		T.check(ok and paused, "Start didn't pause: %s", tostring(err))
+		pcall(love.gamepadpressed, pad, binds.joystick.pause)
+		T.check(not paused, "Start didn't resume")
+		joystick.active = active
 		paused = false
 	end,
 })

@@ -2,7 +2,8 @@
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
 --[[
-	debris: a broken crate bursts into pieces of its texture, which land
+	debris: a broken crate leaves what it held centred where it was, and
+	bursts into pieces of its texture, which land
 	on the platform under it (or a crate) at any frame rate, settle, and
 	fade out; none fall through, and a new map has none
 --]]
@@ -36,7 +37,8 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 			-- jump into it
 			local x = player.x + 200
 			if x + 60 > p.x + p.w then x = player.x - 260 end
-			crates:add(x, p.y - 50, "gem")
+			-- holding a star (not the first pickup, so a different size)
+			crates:add(x, p.y - 50, "star")
 			local crate = world.entities.crate[#world.entities.crate]
 			-- a crate beside it, for pieces to land on
 			crates:add(x + 50, p.y - 50, "gem")
@@ -44,6 +46,12 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 			hit.newX, hit.newY = hit.x, crate.y + 5
 			physics:crates(hit, 1 / fps)
 			T.check(crate.destroyed, "a jump into the crate didn't break it")
+			-- what it held, centred on it
+			local star = world.entities.pickup[#world.entities.pickup]
+			T.check(star and star.type == "star"
+				and math.abs(star.x + star.w / 2 - (crate.x + crate.w / 2)) < 0.5
+				and math.abs(star.y + star.h / 2 - (crate.y + crate.h / 2)) < 0.5,
+				"the crate's star isn't centred on it: %s", star and (star.type .. " at " .. star.x .. "," .. star.y) or "none")
 			job.pieces = #crates.debris
 			T.check(job.pieces > 0, "a broken crate left no debris")
 			job.rested, job.through = 0, 0

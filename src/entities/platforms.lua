@@ -1,10 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Copyright (C) 2015 - 2022 Ricky Thomson and the Boxclip development team
 
---TODO
---experiment with performance of textured polygons instead of meshes (don't need 3D)
---http://benhumphreys.ca/blog/2012/06/24/drawing-a-textured-polygon-in-love2d/
-
 platforms = {}
 
 platform_cradle = love.graphics.newImage("data/images/tiles/cradle.png")
@@ -43,7 +39,7 @@ entities:register("platform", platforms, {
 	texture = function(e, dy)
 		editor.texturesel = math.max(1,math.min(#platforms.textures,editor.texturesel - dy))
 		editor:showtexmenu(platforms.textures, editor.texturesel)
-		--TODO, change platforms to polygons, shouldn't need this function when fixed
+		-- the mesh is rebuilt: a texture's size sets how often it repeats
 		platforms:settexture(e,editor.texturesel)
 		return true
 	end,
