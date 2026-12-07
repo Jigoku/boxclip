@@ -1,6 +1,15 @@
-# Writing tests
+---
+name: boxclip-tests
+description: >
+  Write or fix Boxclip's in-game tests (tests/*.lua, run by tests/run.sh): T.job fields, the
+  harness in tests/common.lua, simulated input, test helpers, stubbing LÖVE calls, frame-rate
+  checks and known gotchas. Use when adding or extending a test, or when one fails and the
+  cause may be the test itself.
+---
 
-`tests/run.sh <name>` appends `common.lua` and `<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE. AGENTS.md says which test covers what and when to run one. This page covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
+# Writing Boxclip tests
+
+`tests/run.sh <name>` appends `tests/common.lua` and `tests/<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE. AGENTS.md says which test covers what and when to run one. This skill covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
 
 ## Jobs
 
