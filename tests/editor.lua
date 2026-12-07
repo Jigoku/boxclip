@@ -1525,3 +1525,28 @@ T.job("undo and redo", {
 		editor.paused = false
 	end,
 })
+
+
+-- the camera keeps up with W A S D the same at any frame rate, and closely
+-- (world:followrate): how far it trails the player after moving right a
+-- while, at 60 and 165 fps
+local trail = {}
+for _, rate in ipairs({ 60, 165 }) do
+	T.job("the camera trails W A S D the same at " .. rate .. " fps", {
+		seconds = 0.5,
+		dt = function() return 1 / rate end,
+		setup = function()
+			T.loadmap("newmap.lua", "editing")
+			T.hold(editor.binds.right)
+		end,
+		finish = function()
+			T.releaseall()
+			trail[rate] = player.x + player.w / 2 - camera.x
+			T.check(trail[rate] < 120, "at %d fps the camera trails %.0f px", rate, trail[rate])
+			if trail[60] and trail[165] then
+				T.check(math.abs(trail[60] - trail[165]) < 10, "the camera trails %.0f px at 60 fps, %.0f at 165",
+					trail[60], trail[165])
+			end
+		end,
+	})
+end

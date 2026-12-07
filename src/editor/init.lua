@@ -169,6 +169,7 @@ function editor:update(dt)
 	--update world before anything else
 	if self.paused then
 		--only update these when paused
+		world:followrate(dt)
 		camera:update(dt)
 		player:update(dt)
 		camera:follow(player.x+player.w/2, player.y+player.h/2)

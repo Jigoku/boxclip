@@ -769,6 +769,7 @@ end
 function world:update(dt)
 
 	if not paused then
+		self:followrate(dt)
 		camera:update(dt)
 		weather:update(dt)
 		physics:world(dt)
@@ -834,8 +835,22 @@ function world:resetcamera()
 	-- window shows more of the world rather than enlarging it
 	camera = Camera(camera.x,camera.y,love.graphics.getWidth(),love.graphics.getHeight(),1)
 	camera:setFollowStyle('LOCKON')
-	camera:setFollowLerp(0.065)
-	--camera:setFollowLerp(0.2)
+	self:followrate(1 / 60)
+end
+
+
+-- how much of the way to its target the camera moves in 1/60 s: in game,
+-- and while editing (quicker, so W A S D answer at once)
+world.cameralerp = 0.065
+world.cameralerpediting = 0.3
+
+-- the camera's follow lerp for a frame of dt seconds. STALKER-X moves a
+-- fixed share of the way each frame, which is quicker the higher the frame
+-- rate (with vsync off, nearly at once; at 60 Hz, slow): this keeps the
+-- share per second the same at any rate
+function world:followrate(dt)
+	local per60 = (mode == "editing" and editing) and self.cameralerpediting or self.cameralerp
+	camera:setFollowLerp(1 - (1 - per60) ^ (dt * 60))
 end
 
 function world:resize(w, h)
