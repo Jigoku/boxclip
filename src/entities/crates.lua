@@ -168,7 +168,20 @@ local function landing(x, y1, y2)
 		end
 	end
 	for _, p in ipairs(world.entities.platform) do
-		if p.clip then check(p) end
+		if p.clip and p.points then
+			-- a shaped platform: its outline's floor under x, not its box;
+			-- or, if it moved into the outline sideways (up a slope), the
+			-- floor just above it
+			if x >= p.x and x <= p.x + p.w then
+				local y = collision.edgeat(p, "floor", x, y1 - 1)
+				if not (y and y <= y2) and collision.inpoly(p, x, y2) then
+					y = collision.edgeat(p, "floor", x, y2 - 64)
+				end
+				if y and y <= y2 and (not best or y < best) then best = y end
+			end
+		elseif p.clip then
+			check(p)
+		end
 	end
 	for _, c in ipairs(world.entities.crate) do
 		if not c.destroyed then check(c) end
@@ -192,10 +205,12 @@ function crates:update(dt)
 			-- a piece lies across its long side when it settles
 			local half = math.min(d.w, d.h) / 2
 			if d.resting then
-				-- still held up? (what it was on may move or go)
-				if not landing(d.x, d.y + half - 2, d.y + half + 2) then
+				-- still held up? (what it was on may move or go, or slope)
+				local top = landing(d.x, d.y + half - 2, d.y + half + 2)
+				if not top then
 					d.resting = nil
 				else
+					d.y = top - half
 					d.xvel = d.xvel * math.max(0, 1 - 10 * dt)
 					d.x = d.x + d.xvel * dt
 					-- turn to lie flat

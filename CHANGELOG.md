@@ -8,6 +8,7 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 - Sharper at any window size: the world is drawn 1:1, so a bigger window or fullscreen shows more of the level instead of enlarging it, and the camera sits on whole pixels.
 - The camera follows the player the same way at any frame rate.
 - A gamepad's Start button pauses and resumes the game.
+- A broken crate's pieces land on a shaped platform's outline, not its invisible box.
 - What a broken crate held appears centred where the crate was (a star or a life used to appear off to one side).
 - Graphics options: the FPS limit applies only with VSync off (with VSync on it shows "Vsync"), and the display's own refresh rate is one of its choices.
 

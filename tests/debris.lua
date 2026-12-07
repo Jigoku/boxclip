@@ -82,6 +82,45 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 	})
 end
 
+-- over a shaped platform (a slope rising to the right, inside its box),
+-- pieces land on the outline: none rest above it, at the box's top or
+-- in the air, and none fall through it
+T.job("crate debris on a shaped platform's outline", {
+	seconds = 2.2,
+	setup = function(job)
+		T.loadmap("newmap.lua", "game")
+		world.splash.opacity = 0
+		local x, y = player.x + 3000, player.y - 2000
+		platforms:add(x, y, 300, 150, true, false, false, 0, 0, false, 0, 1, 0, false, { 0, 150, 300, 0, 300, 150 })
+		job.p = world.entities.platform[#world.entities.platform]
+		-- a crate inside the box, above the low end of the slope
+		crates:add(x + 40, y + 30, "gem")
+		crates:shatter(world.entities.crate[#world.entities.crate])
+		T.check(#crates.debris > 0, "the crate left no debris")
+		job.rested, job.off, job.through = 0, 0, 0
+	end,
+	each = function(job)
+		local p = job.p
+		player.xvel = 0
+		for _, d in ipairs(crates.debris) do
+			if d.x > p.x + 2 and d.x < p.x + p.w - 2 then
+				local half = math.min(d.w, d.h) / 2
+				local floor = collision.edgeat(p, "floor", d.x, p.y - 10)
+				if floor and d.y + half > floor + 4 then job.through = job.through + 1 end
+				if d.resting then
+					job.rested = job.rested + 1
+					if floor and math.abs(d.y + half - floor) > 3 then job.off = job.off + 1 end
+				end
+			end
+		end
+	end,
+	finish = function(job)
+		T.check(job.through == 0, "debris went below the outline %d times", job.through)
+		T.check(job.off == 0, "debris rested off the outline %d times", job.off)
+		T.check(job.rested > 0, "no debris came to rest on the slope")
+	end,
+})
+
 T.job("no debris in a new map", {
 	frames = 2,
 	setup = function()
