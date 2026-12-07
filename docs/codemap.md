@@ -46,9 +46,10 @@ A new entity type needs only its own file (see AGENTS.md).
 
 | File | What it holds |
 |---|---|
-| `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), the grid (`drawgrid`, `drawchecker`), the status box, the minimap, `editor:toast` |
+| `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), the status box, the minimap, `editor:toast` |
 | `editor/snap.lua` | snapping: `snapsize`, `gridfade`, `snapstep`, `snap`, `anchor`, `stepfrom`, `togglesnap` (N) |
 | `editor/selection.lua` | selecting: what's under the pointer (`editor:selection`), an entity's selectable area (`bounds`, or its `selectbounds`), `entname`, `behind`, `clearsel`, `selected`, `isdraggable` |
+| `editor/draw/grid.lua` | drawing the grid (`drawgrid`) and the checkerboard while editing (`drawchecker`, `editor.checker*`) |
 | `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
 | `editor/help.lua` | the help window (H), built from the binds |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
@@ -76,7 +77,7 @@ A new entity type needs only its own file (see AGENTS.md).
   - `world:draw` draws from a whole-pixel camera position, then puts it back.
   - `world:followrate` sets the follow lerp from `dt` each frame (STALKER-X's lerp is per frame): 0.065 per 1/60 s in game, 0.3 while editing.
 - **The fps limit** applies only with vsync off (`game:limitframe`); with vsync on, the menu shows "Vsync".
-- **The editor's background:** while editing (not play testing), a checkerboard (`editor:drawchecker`) replaces the parallax background; L shows the map's background instead (`editor.checker`).
+- **The editor's background:** while editing (not play testing), a checkerboard (`editor:drawchecker`, `editor/draw/grid.lua`) replaces the parallax background; L shows the map's background instead (`editor.checker`).
 - **Snapping in the editor** (`editor/snap.lua`):
   - `snapsize` is the grid's step; `snapstep` is the same, or 0 with snapping off (N).
   - Entities snap by `editor:anchor(e)`: top left, a mover's start, or a swing's pivot.
