@@ -53,15 +53,15 @@ title.hints = {
 title.mainmenu = {
 	label = "Main menu",
 	{ "Play Map", hint = "Start a level", select=function() title:open(title:listmaps(0)) end },
-	{ "Edit Map", hint = "Open the map editor", select=function() title:open(title:listmaps(1)) end },
-	{ "New Map", hint = "Start a map in the editor", select=function()
+	{ "Edit Map", hint = "Open the map editor", stand = "edit", select=function() title:open(title:listmaps(1)) end },
+	{ "New Map", hint = "Start a map in the editor", stand = "new", select=function()
 		world.map = mapio.newmap
 		transitions:fadeoutmode("editing")
 		sound:play(sound.effects["start"])
 	end },
-	{ "Game Options", hint = "Input, sound and graphics", select=function() title:open(title.optionsmenu) end },
-	{ "About", hint = "Who made it, and where it lives", select=function() title:open(title.aboutmenu) end },
-	{ "Quit", hint = "Leave Boxclip", select=function() love.event.quit() end }
+	{ "Game Options", hint = "Input, sound and graphics", stand = "options", select=function() title:open(title.optionsmenu) end },
+	{ "About", hint = "Who made it, and where it lives", stand = "about", select=function() title:open(title.aboutmenu) end },
+	{ "Quit", hint = "Leave Boxclip", stand = "quit", select=function() love.event.quit() end }
 }
 title.aboutmenu = {
 	label = "About",
@@ -72,12 +72,35 @@ title.aboutmenu = {
 	{ "Back", hint = "Return to the title", back = true, select=function() title:back() end },
 }
 title.github = love.graphics.newImage("data/images/ui/github.png")
+
+-- what stands on a row with stand = name in place of the player (a Back
+-- row: back) (tools/gentitleicons.py): its images, drawn over one another;
+-- spin, the one that turns about its middle
+local function icon(name) return love.graphics.newImage("data/images/ui/title/" .. name .. ".png") end
+title.stands = {
+	edit = { icon("construction"), icon("pencil") },
+	new = { icon("construction"), icon("plus") },
+	back = { icon("back") },
+	options = { icon("cog"), icon("spanner"), spin = 1 },
+	about = { icon("about") },
+	quit = { icon("quit") },
+	keyboard = { icon("keyboard") },
+	sound = { icon("sound") },
+	graphics = { icon("graphics") },
+	joystick = { icon("joystick") },
+	volume = { icon("volume") },
+	output = { icon("output") },
+	vsync = { icon("vsync") },
+	fpslimit = { icon("fpslimit") },
+	fullscreen = { icon("fullscreen") },
+}
+title.spinspeed = 0.6 -- radians a second
 title.optionsmenu = {
 	label = "Options",
 	subtitle = "Tune the engine",
-	{ "Keyboard/Input", hint = "Controller status", select=function() title:open(title.inputmenu) end },
-	{ "Sound", hint = "Audio settings", select=function() title:open(title.soundmenu) end },
-	{ "Graphics", hint = "Display settings", select=function() title:open(title.graphicsmenu) end },
+	{ "Keyboard/Input", hint = "Controller status", stand = "keyboard", select=function() title:open(title.inputmenu) end },
+	{ "Sound", hint = "Audio settings", stand = "sound", select=function() title:open(title.soundmenu) end },
+	{ "Graphics", hint = "Display settings", stand = "graphics", select=function() title:open(title.graphicsmenu) end },
 	{ "Back", hint = "Return to the title", back = true, select=function() title:back() end },
 }
 
@@ -85,7 +108,7 @@ title.inputmenu = {
 	label = "Input",
 	subtitle = "Controllers",
 	-- the pad in use; Enter or right steps to the next connected, left back
-	{ "Joystick", choice = { get = function() return joystick:getName() end },
+	{ "Joystick", stand = "joystick", choice = { get = function() return joystick:getName() end },
 		select = function() joystick:cycle(1) title:joystickchanged() end,
 		step = function(steps) joystick:cycle(steps) title:joystickchanged() return true end },
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
@@ -120,13 +143,13 @@ title.graphicsmenu = {
 	label = "Graphics",
 	subtitle = "Display settings",
 	-- Enter or right steps to the next, left back
-	{ "VSync", hint = "Off, on or adaptive",
+	{ "VSync", hint = "Off, on or adaptive", stand = "vsync",
 		choice = { get = function() return game:vsyncname() end },
 		select = function() stepvsync(1) end, step = stepvsync },
-	{ "FPS Limit", hint = "Frames per second at most, with vsync off",
+	{ "FPS Limit", hint = "Frames per second at most, with vsync off", stand = "fpslimit",
 		choice = { get = function() return game:fpslimitname() end },
 		select = function() stepfpslimit(1) end, step = stepfpslimit },
-	{ "Fullscreen", hint = "Also F5",
+	{ "Fullscreen", hint = "Also F5", stand = "fullscreen",
 		choice = { get = function() return love.window.getFullscreen() and "On" or "Off" end },
 		select = togglefullscreen, step = togglefullscreen },
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
@@ -135,14 +158,14 @@ title.graphicsmenu = {
 title.soundmenu = {
 	label = "Sound",
 	subtitle = "Audio settings",
-	{ "Volume", hint = "Left / right, or drag", slider = {
+	{ "Volume", hint = "Left / right, or drag", stand = "volume", slider = {
 		min = 0, max = 100, step = 5,
 		get = function() return sound.volume end,
 		set = function(v) sound:setvolume(v) end,
 		format = function(v) return v .. "%" end,
 	} },
 	-- LOVE 11 always plays through the system's default device
-	{ "Output: system default", hint = "Choosing a device needs LOVE 12", disabled = true },
+	{ "Output: system default", hint = "Choosing a device needs LOVE 12", stand = "output", disabled = true },
 	{ "Back", hint = "Return to options", back = true, select=function() title:back() end },
 }
 
@@ -331,9 +354,32 @@ function title:playerroom()
 	return player.sprite.idle[1]:getHeight() + 4
 end
 
+-- a row's stand (title.stands) in place of the player: on the right end
+-- of its platform, as the player stands
+function title:drawstand(stand)
+	local list = self.menu
+	local w, h = stand[1]:getWidth(), stand[1]:getHeight()
+	local x = math.floor(list.x + list.w - self.playerinset - w)
+	local y = math.floor(list.cursor_y - h)
+	local a = self.wellarea
+	love.graphics.setScissor(a.x - 12, a.y - 12, a.w + 24, a.h + 24)
+	love.graphics.setColor(1, 1, 1, ui.alpha * self:enteringalpha())
+	for i, img in ipairs(stand) do
+		local turn = i == stand.spin and love.timer.getTime() * self.spinspeed or 0
+		love.graphics.draw(img, x + w / 2, y + h / 2, turn, 1, 1, img:getWidth() / 2, img:getHeight() / 2)
+	end
+	love.graphics.setScissor()
+end
+
 function title:drawplayer()
 	local list = self.menu
 	if not self:rowinview() then return end
+	local item = self.activemenu and self.activemenu[list.selected]
+	local stand = item and (item.stand or item.back and "back")
+	if stand then
+		self:drawstand(self.stands[stand])
+		return
+	end
 	local e = self.entering
 	local frames, frame, alpha = player.sprite.idle, nil, 1
 	if e and e.t >= self.doorfade then
@@ -370,10 +416,11 @@ end
 
 
 -- true if the selected row is in view, to stand the player (and a door)
--- on; never in a menu with content (About), which needs the room above
+-- on (or what stands there instead, title.stands). In a menu with content
+-- (About) it stands at the right end, clear of the content centred above
 function title:rowinview()
 	local list = self.menu
-	if list.cursor_h <= 1 or self.contentarea then return false end
+	if list.cursor_h <= 1 then return false end
 	return list.cursor_y >= list.y - 2 and list.cursor_y <= list.y + list.h
 end
 
@@ -436,22 +483,14 @@ end
 
 -- the menu's name, and its subtitle if it has one (the logo above
 -- carries the game's name): in the well, above the rows and opposite the
--- player; or, for a menu with content there (eg; About), in a header
--- above the well
+-- player. A menu with content there (About) shows none: its content says
+-- what it is
 title.labelfont = fonts.large
 title.subtitlefont = fonts.menu
 title.rowh, title.rowgap = 46, 4
 
--- true if the name goes in a header (the well's top holds the content)
-function title:hasheader()
-	return self.activemenu and self.activemenu.content and true or false
-end
-
 function title:headerheight()
-	if not self:hasheader() then return 30 end
-	local h = 22 + self.labelfont:getHeight()
-	if self.activemenu.subtitle then h = h + 2 + self.subtitlefont:getHeight() end
-	return h + 24
+	return 30
 end
 
 
@@ -472,10 +511,7 @@ end
 
 
 function title:drawheader(x, y)
-	if self:hasheader() then
-		label(self.activemenu, x + 28, y + 22)
-		return
-	end
+	if self.activemenu.content then return end
 	-- in the room above the rows, level with their text (fading as a
 	-- map's door appears, title:enter)
 	local a = self.wellarea

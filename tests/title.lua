@@ -550,10 +550,41 @@ T.job("settings in game.cfg", {
 })
 
 
+-- the main menu: the player stands on Play Map, and each other row has
+-- something of its own standing there instead (title.stands; Back rows
+-- have an arrow)
+T.job("main menu stands", {
+	frames = 1,
+	setup = function()
+		start()
+		T.check(title.activemenu == title.mainmenu, "not the main menu")
+		T.check(title.stands.back and title.stands.back[1], "no stand for Back rows")
+		-- and every row of Options and its menus
+		local rows = {}
+		for _, menu in ipairs({ title.optionsmenu, title.inputmenu, title.soundmenu, title.graphicsmenu }) do
+			for _, row in ipairs(menu) do if not row.back then rows[#rows+1] = row end end
+		end
+		for _, row in ipairs(rows) do
+			local stand = row.stand and title.stands[row.stand]
+			T.check(stand and stand[1], "%s: nothing stands there (%s)", row[1], tostring(row.stand))
+		end
+		for i, row in ipairs(title.mainmenu) do
+			if i == 1 then
+				T.check(not row.stand, "%s: the player should stand there, not %s", row[1], tostring(row.stand))
+			else
+				local stand = row.stand and title.stands[row.stand]
+				T.check(stand and stand[1], "%s: nothing stands there (%s)", row[1], tostring(row.stand))
+			end
+		end
+	end,
+})
+
+
 -- About: the credits, the GitHub mark and a link to the project's page
--- (opened by a click) above the rows, and Back selected at the bottom
+-- (opened by a click) above the rows, and Back selected at the bottom,
+-- its arrow stood on it
 T.job("about", {
-	frames = 3,
+	frames = 31,
 	setup = function()
 		start()
 		title:open(title.aboutmenu)
@@ -562,11 +593,12 @@ T.job("about", {
 		T.check(selected() == "Back", "selected: %s", tostring(selected()))
 	end,
 	each = function(job)
-		-- once drawn, the link is placed
-		if job.frame ~= 2 then return end
+		-- once drawn (the link placed) and the cursor grown in
+		if job.frame ~= 30 then return end
 		local a, w = title.contentarea, title.wellarea
 		T.check(a and title.menu.y > a.y + a.h and title.menu.y + title.menu.h <= w.y + w.h + 0.5,
 			"Back isn't at the bottom of the well, below the content")
+		T.check(title:rowinview(), "nothing stands on Back")
 		local link = title.link
 		if not T.check(link and link.url == homepage and homepage == "https://github.com/Jigoku/boxclip",
 			"link: %s", tostring(link and link.url)) then return end
@@ -664,7 +696,7 @@ T.job("title review fixes", {
 		title:open(title.aboutmenu)
 		title:layout()
 		list.cursor_h, list.cursor_y = list.row, list.y
-		T.check(not title:rowinview(), "the player would stand on About's rows")
+		T.check(title:rowinview(), "nothing would stand on About's Back row")
 		title:back()
 
 		local short = ui.list.new()
