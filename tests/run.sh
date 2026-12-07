@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Ricky K. Thomson and the Boxclip development team
+# Copyright (C) 2026 Ricky Thomson and the Boxclip development team
 # Run game tests inside LOVE (needs a display; use xvfb-run on a headless machine).
 #
 #   tests/run.sh                 list tests

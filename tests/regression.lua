@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Copyright (C) 2015 - 2026 Ricky K. Thomson and the Boxclip development team
+-- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
 --[[
 	regression: every built-in map loads and runs in game and editor mode,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2015 - 2026 Ricky K. Thomson and the Boxclip development team
+# Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 """debug_holes.lua: holes of many shapes, each exhibit a block over the
 walkway with a tip saying what it shows. tests/holes.lua checks that every
 hole cuts the solid platforms it overlaps and no others.

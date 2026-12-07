@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2015 - 2026 Ricky K. Thomson and the Boxclip development team
+# Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 """Generate the claw enemy: a robot on a cable, in the turret's
 dark greys with a red lens.
 

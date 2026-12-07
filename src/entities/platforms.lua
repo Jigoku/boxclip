@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Copyright (C) 2015 - 2022 Ricky K. Thomson and the Boxclip development team
+-- Copyright (C) 2015 - 2022 Ricky Thomson and the Boxclip development team
 
 --TODO
 --experiment with performance of textured polygons instead of meshes (don't need 3D)
