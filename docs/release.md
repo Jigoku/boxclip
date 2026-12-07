@@ -1,8 +1,8 @@
 # Making a release
 
-The steps v0.3.0 and v0.3.1 took, in order. Ask before each step that publishes: the pull request, the tag push and the GitHub release.
+The steps v0.3.0 and v0.3.1 took, in order. Ask before each step that publishes: the push to master, the tag push and the GitHub release.
 
-`master` is protected on GitHub: changes reach it only through a pull request, merged by rebase or squash. So the release's own commits (version, screenshots, notes) go on a `release-<version>` branch, and the tag goes on master once they've been merged.
+The release's own commits (version, screenshots, notes) go on a `release-<version>` branch, fast-forwarded onto master and pushed; the tag goes on master. On GitHub, `master` refuses force pushes and merge commits.
 
 1. **Check master, then branch:**
    - It's clean, up to date with origin, and has the submodules (`git submodule update --init --recursive`).
@@ -15,9 +15,8 @@ The steps v0.3.0 and v0.3.1 took, in order. Ask before each step that publishes:
    - Write them for players: what's new to play, the editor, settings, and fixes. Leave out refactors and tests.
    - Before saying anything is "new", check the previous tag has none of it: `git show v<previous>:<path>`, or `git log v<previous>..`. In 0.3.0, hopper, the night theme and snow were wrongly called new.
 5. **Merge:**
-   - `git push -u origin release-<version>`, then `gh pr create --title "Release <version>"`. The checks run on it.
-   - Merge it by rebase (`gh pr merge --rebase --delete-branch`), then `git switch master && git pull --ff-only`.
-   - A rebase merge gives the commits new hashes: build and tag from master as pulled, not from the branch.
+   - `git switch master && git merge --ff-only release-<version>` (rebase the branch onto master first if master moved on), then `git push origin master`. The checks run on the push.
+   - Delete the branch: `git branch -d release-<version>`.
 6. **Build:**
    - `make clean && make win32 win64` gives `dist/boxclip-<version>.love` and `dist/win32|win64/boxclip-<version>-win32|win64.zip`.
    - The Windows builds download LÖVE 11.5 (needs `wget`).
@@ -30,4 +29,4 @@ The steps v0.3.0 and v0.3.1 took, in order. Ask before each step that publishes:
    ```
    - It's a pre-release while `build` is `-alpha`.
    - Check the result with `gh release view v<version>`.
-9. **Back to development:** bump `version` in `src/conf.lua` to the next patch ("Bump version to 0.3.1 for development") on a branch, and land it by pull request like any other change.
+9. **Back to development:** bump `version` in `src/conf.lua` to the next patch ("Bump version to 0.3.1 for development") on a branch, and land it on master like any other change.

@@ -45,7 +45,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 
 ## Verification
 
-`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master and pull request runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
+`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
 
 1. Syntax-check every changed Lua file.
 2. Run only the tests needed to confirm the change: the one for what it changes (below), or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
@@ -75,7 +75,7 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 - Each task gets its own branch off `master` (`git switch -c <short-task-name>`), committed there.
 - Ask before each commit. Don't open diffs for review. Push only when asked.
 - Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in.
-- `master` is protected on GitHub: a finished branch lands by pull request, merged by rebase or squash; a direct push to `master` is refused. Push a branch and open its pull request only when asked; merging is the user's call.
+- A finished branch lands on `master` locally by fast-forward (`git switch master && git merge --ff-only <branch>`, rebasing the branch first if needed), then `git push origin master` when the user asks. No pull requests unless asked. On GitHub, `master` refuses force pushes, deletion and merge commits.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
 - A change players or map makers will notice gets a line under Unreleased in `CHANGELOG.md`, in the same commit. Releases: `docs/release.md`.
 - If a change adds, moves or renames something `docs/codemap.md` or a skill in `.claude/skills/` describes, update it in the same commit (`regression` fails on a file in `src/` the map doesn't name).
