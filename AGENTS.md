@@ -54,7 +54,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor, palette enemies, save and reload, broken maps | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone, shape mode, undo and redo | `src/editor/`, undo hooks in `input.lua`, `mapio:maptext` |
+| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone, shape mode, undo and redo, platforms solid or one-way (B) | `src/editor/`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |

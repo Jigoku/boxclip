@@ -53,7 +53,7 @@ class Map:
 
     # -- platforms -------------------------------------------------------
     def rect(self, x, y, w, h, tex=1, surf=2, clip=True, fall=False):
-        """a platform; clip false is a one-way, background platform (platform_b)"""
+        """a platform; clip false is a one-way platform, drawn behind"""
         self.emit(f"platforms:add({x},{y},{w},{h},{self.b(clip)},false,false,0,0,false,0,{tex},{surf},{self.b(fall)})")
         self.tops.append([(x, y), (x + w, y)])
 
