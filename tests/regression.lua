@@ -15,6 +15,16 @@ for _, mode in ipairs({"game", "editing"}) do
 			frames = 90,
 			setup = function()
 				T.check(T.loadmap(m, mode), "%s did not load in %s mode", m, mode)
+				-- the editor saves each platform as the map has it
+				if mode ~= "editing" then return end
+				local lines = {}
+				for line in (love.filesystem.read("maps/" .. m) or ""):gmatch("[^\n]+") do
+					lines[line] = true
+				end
+				for _, e in ipairs(world.entities.platform) do
+					local text = platforms:savetext(e)
+					T.check(lines[text], "%s: a platform saves as %s, not as in the map", m, text)
+				end
 			end,
 		})
 	end

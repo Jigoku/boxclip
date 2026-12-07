@@ -7,13 +7,13 @@ world.deadzone = 2000
 world:settheme("sunny")
 world:setbackground("mountains")
 -- the floor, and a wall at each end
-platforms:add(-400,0,2400,120,true,false,false,0,0,false,0,1)
-platforms:add(-460,-600,60,720,true,false,false,0,0,false,0,1)
-platforms:add(2000,-600,60,720,true,false,false,0,0,false,0,1)
+platforms:add({x=-400,y=0,w=2400,h=120,clip=true})
+platforms:add({x=-460,y=-600,w=60,h=720,clip=true})
+platforms:add({x=2000,y=-600,w=60,h=720,clip=true})
 -- steps up to the top of the grid
-platforms:add(40,-110,120,20,true,false,false,0,0,false,0,1)
-platforms:add(-120,-230,120,20,true,false,false,0,0,false,0,1)
-platforms:add(40,-350,120,20,true,false,false,0,0,false,0,1)
+platforms:add({x=40,y=-110,w=120,h=20,clip=true})
+platforms:add({x=-120,y=-230,w=120,h=20,clip=true})
+platforms:add({x=40,y=-350,w=120,h=20,clip=true})
 -- the grid: 18 across, 8 high
 crates:add(300,-50,"gem")
 crates:add(350,-50,"gem")

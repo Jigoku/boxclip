@@ -36,6 +36,25 @@ SIZES = {  # w, h of what gets seated
 }
 
 
+def platform(x, y, w, h, clip=False, movex=False, movey=False, speed=0, dist=0,
+             swing=False, angle=0, tex=1, surf=2, fall=False, points=None):
+    """a platforms:add line as the editor saves one: only what isn't the default"""
+    t = [f"x={x}", f"y={y}", f"w={w}", f"h={h}"]
+    t += [f"{n}=true" for n, v in (("clip", clip), ("movex", movex), ("movey", movey),
+                                   ("swing", swing), ("fall", fall)) if v]
+    if movex or movey or swing:
+        t += [f"movespeed={speed}", f"movedist={dist}"]
+    if swing:
+        t.append(f"angleorigin={angle}")
+    if tex != 1:
+        t.append(f"texture={tex}")
+    if surf != 2:
+        t.append(f"surface={surf}")
+    if points:
+        t.append("points={" + ",".join(str(round(v)) for v in points) + "}")
+    return "platforms:add({" + ",".join(t) + "})"
+
+
 class Map:
     def __init__(self):
         self.out = []
@@ -50,21 +69,21 @@ class Map:
     # -- platforms -------------------------------------------------------
     def rect(self, x, y, w, h, tex=1, surf=2, clip=True, fall=False):
         """a platform; clip false is a one-way platform, drawn behind"""
-        self.emit(f"platforms:add({x},{y},{w},{h},{self.b(clip)},false,false,0,0,false,0,{tex},{surf},{self.b(fall)})")
+        self.emit(platform(x, y, w, h, clip=clip, tex=tex, surf=surf, fall=fall))
         self.tops.append([(x, y), (x + w, y)])
 
     def back(self, x, y, w, h=30, tex=20, surf=0):
         self.rect(x, y, w, h, tex, surf, clip=False)
 
     def movingx(self, x, y, w, dist, speed=120, tex=1):
-        self.emit(f"platforms:add({x},{y},{w},30,false,true,false,{speed},{dist},false,0,{tex},0,false)")
+        self.emit(platform(x, y, w, 30, movex=True, speed=speed, dist=dist, tex=tex, surf=0))
 
     def movingy(self, x, y, w, dist, speed=100, tex=1):
-        self.emit(f"platforms:add({x},{y},{w},30,false,false,true,{speed},{dist},false,0,{tex},0,false)")
+        self.emit(platform(x, y, w, 30, movey=True, speed=speed, dist=dist, tex=tex, surf=0))
 
     def swing(self, px, py, angle=0, tex=1):
         """pivot at px, py: the platform swings below it, 200 px out"""
-        self.emit(f"platforms:add({px},{py},100,20,false,false,false,1.5,0,true,{angle},{tex},0)")
+        self.emit(platform(px, py, 100, 20, swing=True, speed=1.5, dist=0, angle=angle, tex=tex, surf=0))
 
     def land(self, name, ctrl, bot, tex=1, surf=2):
         """a shaped platform whose top follows ctrl, down to bot"""
@@ -80,9 +99,8 @@ class Map:
         x1 = round(top[-1][0]) - x0
         pts += [(x1, bot - y0), (0, bot - y0)]
         w, h = max(p[0] for p in pts), max(p[1] for p in pts)
-        flat = ",".join(f"{x},{y}" for x, y in pts)
         self.emit(f"-- {name}: steepest {math.degrees(math.atan(worst)):.0f} degrees")
-        self.emit(f"platforms:add({x0},{y0},{w},{h},true,false,false,0,0,false,0,{tex},{surf},false,{{{flat}}})")
+        self.emit(platform(x0, y0, w, h, clip=True, tex=tex, surf=surf, points=[v for p in pts for v in p]))
         self.tops.append([(round(x), round(y)) for x, y in top])
         return top
 
