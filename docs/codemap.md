@@ -46,7 +46,8 @@ A new entity type needs only its own file (see AGENTS.md).
 
 | File | What it holds |
 |---|---|
-| `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, selection (`editor:selection`, `bounds`), placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), the grid (`snapsize`, `snapstep`, `snap`, `anchor`, `stepfrom`, `drawgrid`, `drawchecker`), the status box, the minimap, `editor:toast` |
+| `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, selection (`editor:selection`, `bounds`), placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), the grid (`drawgrid`, `drawchecker`), the status box, the minimap, `editor:toast` |
+| `editor/snap.lua` | snapping: `snapsize`, `gridfade`, `snapstep`, `snap`, `anchor`, `stepfrom`, `togglesnap` (N) |
 | `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
 | `editor/help.lua` | the help window (H), built from the binds |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
@@ -75,7 +76,7 @@ A new entity type needs only its own file (see AGENTS.md).
   - `world:followrate` sets the follow lerp from `dt` each frame (STALKER-X's lerp is per frame): 0.065 per 1/60 s in game, 0.3 while editing.
 - **The fps limit** applies only with vsync off (`game:limitframe`); with vsync on, the menu shows "Vsync".
 - **The editor's background:** while editing (not play testing), a checkerboard (`editor:drawchecker`) replaces the parallax background; L shows the map's background instead (`editor.checker`).
-- **Snapping in the editor:**
+- **Snapping in the editor** (`editor/snap.lua`):
   - `snapsize` is the grid's step; `snapstep` is the same, or 0 with snapping off (N).
   - Entities snap by `editor:anchor(e)`: top left, a mover's start, or a swing's pivot.
 - **Undo** needs nothing per feature: every editor key press and mouse event is an undo step if the map's text changed.
