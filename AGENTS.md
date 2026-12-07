@@ -18,7 +18,7 @@ Logging: warnings and errors by default, which (or `-q`, errors only) is what to
 
 Keep this structure unless asked for a broader refactor.
 
-- `src/main.lua` loads subsystems by `require`s that create global tables; load order matters. Shadowed globals: `debug = false`, and `tools.lua` replaces `table.concat` with a list merge.
+- `src/main.lua` loads subsystems by plain `require`s; load order matters. Each module is a global table (`platforms`, `world`, `editor`, …) that maps and other modules use by name, so don't make them local modules returned by `require`. Enemy types are the exception: a local table given to `enemies:register`. Shadowed globals: `debug = false`, and `tools.lua` replaces `table.concat` with a list merge.
 - The global `mode` is `title`, `game`, `editing` or `gameover`; `src/input.lua` routes input by it. In the editor, `editing` false is play testing.
 - `src/game/world.lua` owns world, map, player, theme and camera state.
 - `src/ui/` is the shared UI (widgets, `ui.list`, `ui.grid`, colours and fonts in `ui.theme`); build any UI from it so it matches the title screen. Panels look like platforms (`src/ui/world.lua`); the editor uses `ui.theme.materials.editor`, the console and debug overlays the flat look.
@@ -35,7 +35,7 @@ Keep this structure unless asked for a broader refactor.
 
 ## Conventions
 
-Existing style (lowercase names, colon methods, global tables, existing indentation), the GPL header on new Lua files, LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
+Existing style (lowercase names, colon methods, existing indentation), the GPL header on new Lua files, LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
 
 ## Verification
 
