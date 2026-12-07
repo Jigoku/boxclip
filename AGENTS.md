@@ -25,17 +25,22 @@ Keep this structure unless asked for a broader refactor.
 - `src/game/collision.lua` wraps HC with plain AABB overlap tests, to avoid allocating in hot paths.
 - Entities: every file in `src/entities/` and `src/entities/enemies/` is loaded and registers itself (`src/entities/init.lua`): `entities:register(list, module, def)` for its list (draw, update and save order, save line, browser tab, minimap colour, editor hooks), `entities:palette(name, list, opts)` for each placeable type, `enemies:register` for enemy types. A new entity type needs no change outside its own file.
 - `src/game/HC/` and `src/game/STALKER-X/` are submodules: don't edit, replace or bypass them without asking.
-- Generated art and sounds come from scripts in `tools/` (Pillow, or the standard library); change the script and rerun it rather than editing the output.
+- Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library); change the script and rerun it rather than editing the output.
 
 ## Maps
 
 - Maps are Lua calls to entity `add` methods (`src/mapio.lua`), and executable: trust only the built-in ones. If an `add` signature or entity property changes, update the maps in `src/maps/`; existing maps must still load, so add new arguments as optional, saved only when set.
 - *New Map* is `mapio.newmap`, built from `mapio.blank`; F3 names it. F2 is map settings (description, theme, background, colours, weather), E the entity browser.
+- `showcase.lua`, `showcase_bonus.lua` (`tools/genshowcase.py`) and `debug_holes.lua` (`tools/genholes.py`) are generated. To build or change a map, use the `boxclip-maps` skill.
 - The editor saves to the LÖVE save directory (`~/.local/share/love/boxclip/maps/`), which shadows a built-in map of the same name. Run `copy_maps.sh` only when asked.
 
 ## Conventions
 
 Existing style (lowercase names, colon methods, existing indentation), the GPL header on new Lua files, LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
+
+## Plans
+
+For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignored; replace the last one) and wait for review before changing anything. Keep it current with what's done, what's next and decisions made, so a later session can resume from it.
 
 ## Verification
 
@@ -43,7 +48,7 @@ Existing style (lowercase names, colon methods, existing indentation), the GPL h
 
 1. Syntax-check every changed Lua file.
 2. Run only the tests needed to confirm the change: the one for what it changes (below), or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
-3. Run the game and check for errors.
+3. Don't run the game: the user does.
 4. List what needs testing by hand: game mode for gameplay; editor too for maps, entities, input or UI; save and reload for map or entity changes. Don't report gameplay or visuals as working unless observed.
 
 | Test | Covers | Run for |
@@ -62,7 +67,7 @@ Existing style (lowercase names, colon methods, existing indentation), the GPL h
 | `springs`, `turret`, `claw`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust; `claw`: grabbing, holding and breaking free) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`) | `src/ui/`, `console.lua`, title, other drawing |
 
-When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at few screenshots, cropped, only when the look is meant to change.
+When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at screenshots only when the look is meant to change: few, cropped, or many scaled down on one sheet with `tools/contactsheet.py`.
 
 ## Commits
 
