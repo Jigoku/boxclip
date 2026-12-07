@@ -16,7 +16,7 @@ Logging: warnings and errors by default, which (or `-q`, errors only) is what to
 
 ## Architecture
 
-Keep this structure unless asked for a broader refactor.
+Keep this structure unless asked for a broader refactor. Where things live, and behaviour set in one place that's felt everywhere (image mipmaps, camera snapping and easing, editor snapping): `docs/codemap.md`.
 
 - `src/main.lua` loads subsystems by plain `require`s; load order matters. Each module is a global table (`platforms`, `world`, `editor`, …) that maps and other modules use by name, so don't make them local modules returned by `require`. Enemy types are the exception: a local table given to `enemies:register`. Shadowed globals: `debug = false`, and `tools.lua` replaces `table.concat` with a list merge.
 - The global `mode` is `title`, `game`, `editing` or `gameover`; `src/input.lua` routes input by it. In the editor, `editing` false is play testing.
@@ -25,7 +25,7 @@ Keep this structure unless asked for a broader refactor.
 - `src/game/collision.lua` wraps HC with plain AABB overlap tests, to avoid allocating in hot paths.
 - Entities: every file in `src/entities/` and `src/entities/enemies/` is loaded and registers itself (`src/entities/init.lua`): `entities:register(list, module, def)` for its list (draw, update and save order, save line, browser tab, minimap colour, editor hooks), `entities:palette(name, list, opts)` for each placeable type, `enemies:register` for enemy types. A new entity type needs no change outside its own file.
 - `src/game/HC/` and `src/game/STALKER-X/` are submodules: don't edit, replace or bypass them without asking.
-- Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library); change the script and rerun it rather than editing the output.
+- Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library; the title's icons from `tools/gentitleicons.py`); change the script and rerun it rather than editing the output.
 
 ## Maps
 
@@ -44,7 +44,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 
 ## Verification
 
-`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. Write tests with `T.job` (top of `tests/common.lua`); `T.loadmap` skips the splash and fade; `T.knownfail` for known, unfixed bugs.
+`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. Write tests with `T.job`: `tests/README.md` has the harness, helpers, stubbing and gotchas.
 
 1. Syntax-check every changed Lua file.
 2. Run only the tests needed to confirm the change: the one for what it changes (below), or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
@@ -54,7 +54,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor, palette enemies, save and reload, broken maps | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone, shape mode, undo and redo, platforms solid or one-way (B) | `src/editor/`, undo hooks in `input.lua`, `mapio:maptext` |
+| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone, shape mode, undo and redo, platforms solid or one-way (B), snapping (N) and grid steps, the camera at any frame rate | `src/editor/`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
@@ -62,12 +62,12 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | `traps` | logs, bridges, bricks, falling platforms, log variations | traps, falling platforms |
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |
-| `title` | title navigation by keys, mouse, wheel; choosing the gamepad; the volume and gamepad kept in `game.cfg` | `menus/title.lua`, `joystick.lua`, `config.lua`, saving the volume |
+| `title` | title navigation by keys, mouse, wheel; choosing the gamepad; graphics options; the volume and gamepad kept in `game.cfg`; row and menu icons | `menus/title.lua`, `joystick.lua`, `config.lua`, saving the volume |
 | `pause` | pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide | `sound.lua`, pausing in `input.lua`, the slide sound |
 | `springs`, `turret`, `claw`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust; `claw`: grabbing, holding and breaking free) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
-| `screens` | screenshots of UI scenes (`SCENES=<text>`) | `src/ui/`, `console.lua`, title, other drawing |
+| `screens` | screenshots of UI scenes (`SCENES=<text>`; `SHOTS=<file>` for one-off scenes) | `src/ui/`, `console.lua`, title, other drawing |
 
-When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at screenshots only when the look is meant to change: few, cropped, or many scaled down on one sheet with `tools/contactsheet.py`.
+When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at screenshots only when the look is meant to change: few, cropped, or many scaled down on one sheet with `tools/contactsheet.py`. For one-off shots and before/after, use the `boxclip-screens` skill.
 
 ## Commits
 
@@ -75,3 +75,4 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 - Ask before each commit. Don't open diffs for review. Push only when asked.
 - Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in. How a finished branch lands (a pull request, or a fast-forward into `master`) is the user's call.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
+- A change players or map makers will notice gets a line under Unreleased in `CHANGELOG.md`, in the same commit. Releases: `docs/release.md`.
