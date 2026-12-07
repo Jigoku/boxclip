@@ -4,6 +4,10 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 
 ## Unreleased
 
+## 0.3.1 (2026-12-07)
+
+Mostly polish and fixes. Maps saved with 0.3.1 need 0.3.1 or later to load: platforms are saved in a new form (below), which 0.3.0 can't read.
+
 ### Game
 - Sharper at any window size: the world is drawn 1:1, so a bigger window or fullscreen shows more of the level instead of enlarging it, and the camera sits on whole pixels.
 - The camera follows the player the same way at any frame rate.
