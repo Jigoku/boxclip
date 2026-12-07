@@ -318,10 +318,13 @@ T.job("rotate prop", {
 
 -- a vertical mover's travel distance never goes below its floor: 0 for
 -- crushers (they may travel less than their height), the height for others
+-- (with no grid: free travel)
 T.job("vertical travel distance", {
 	frames = 2,
 	setup = function()
 		editmap()
+		local gridscale = editor.gridscale
+		editor.gridscale = 0
 		local crusher = { movey = true, type = "crusher", movedist = 10, h = 40 }
 		local platform = { movey = true, movedist = 60, h = 40 }
 		world.entities.probe = { crusher }
@@ -337,17 +340,20 @@ T.job("vertical travel distance", {
 		T.check(platform.movedist == 40, "platform travel %s, below its height 40", platform.movedist)
 		world.entities.probe = nil
 		editor:clearsel()
+		editor.gridscale = gridscale
 	end,
 })
 
 
 -- holding ] for one second changes a value by the same whole amount at
--- any frame rate
+-- any frame rate (with no grid: free travel)
 T.job("adjust speed and frame rate", {
 	frames = 2,
 	setup = function()
 		editmap()
 		editor:clearsel()
+		local gridscale = editor.gridscale
+		editor.gridscale = 0
 		local results = {}
 		for _, fps in ipairs({ 30, 60, 144 }) do
 			local e = { movex = true, movedist = 200, w = 10 }
@@ -362,6 +368,43 @@ T.job("adjust speed and frame rate", {
 		T.log("%s", T.join(results, ", "))
 		world.entities.probe = nil
 		editor:clearsel()
+		editor.gridscale = gridscale
+	end,
+})
+
+
+-- with a grid, [ / ] step travel by whole snap steps: one as the key goes
+-- down (landing on the grid first), repeating only once held attrdelay;
+-- at any frame rate
+T.job("travel steps by the grid", {
+	frames = 2,
+	setup = function()
+		editmap()
+		editor:clearsel()
+		local gridscale = editor.gridscale
+		editor.gridscale = 2 -- snap steps of 20
+		for _, fps in ipairs({ 60, 165 }) do
+			local e = { movex = true, movedist = 137, w = 10 }
+			world.entities.probe = { e }
+			pick(e)
+			-- ] goes down (as editor:update does), held for 0.2s
+			editor.attrtime, editor.attrsteps = 0, 0
+			for _ = 1, math.floor(0.2 * fps) do editor:setattribute(1, 1 / fps) end
+			T.check(e.movedist == 140, "%dfps: travel 137 -> %s on a press (want 140)", fps, e.movedist)
+			-- held on to 1s: a step each attrrepeat after attrdelay
+			for _ = 1, math.floor(0.8 * fps) do editor:setattribute(1, 1 / fps) end
+			local want = 140 + 20 * math.floor((1 - editor.attrdelay) / editor.attrrepeat + 1e-9)
+			T.check(math.abs(e.movedist - want) <= 20 and e.movedist % 20 == 0,
+				"%dfps: travel %s after 1s held (want about %d, on the grid)", fps, e.movedist, want)
+			-- [ pressed: one step back down
+			editor.attrtime, editor.attrsteps = 0, 0
+			local before = e.movedist
+			editor:setattribute(-1, 1 / fps)
+			T.check(e.movedist == before - 20, "%dfps: [ took travel %s -> %s (want %s)", fps, before, e.movedist, before - 20)
+		end
+		world.entities.probe = nil
+		editor:clearsel()
+		editor.gridscale = gridscale
 	end,
 })
 

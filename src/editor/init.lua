@@ -65,6 +65,8 @@ editor.placing = false			--check if an entity is being placed
 editor.dragging = false			--move the selected entity while the mouse is held
 editor.entsizemin = 20			--minimum grid size per draggable entity
 editor.attrrate = 120			--travel distance / scroll speed change per second ([ / ])
+editor.attrdelay = 0.3			--with a grid, [ / ] held: seconds before travel steps repeat
+editor.attrrepeat = 1 / 12		--and seconds between the repeats
 
 --misc textures
 editor.errortex = love.graphics.newImage("data/images/editor/error.png")
@@ -367,6 +369,7 @@ function editor:checkkeys(dt)
 		and not (console.active or self:modal())
 	if attr and not self.attrheld then
 		self.attrheld = true
+		self.attrtime, self.attrsteps = 0, 0
 		self:beginchange("attribute")
 	elseif not attr and self.attrheld then
 		self.attrheld = false
@@ -411,6 +414,26 @@ function editor:setattribute(dir,dt)
 	local step = self.attrcarry >= 0 and math.floor(self.attrcarry) or math.ceil(self.attrcarry)
 	self.attrcarry = self.attrcarry - step
 
+	-- with a grid, travel steps by whole snap steps instead: one as the key
+	-- goes down, then repeating after attrdelay while held
+	local size = self:snapsize()
+	local snapsteps = 0
+	if size > 0 then
+		self.attrtime = (self.attrtime or 0) + dt
+		local due = 1 + math.floor(math.max(0, self.attrtime - self.attrdelay) / self.attrrepeat)
+		snapsteps = due - (self.attrsteps or 0)
+		self.attrsteps = due
+	end
+	-- travel from d, by step, or with a grid by snapsteps snap steps (the
+	-- first landing on the grid), at least min
+	local function travel(d, min)
+		if size <= 0 then return math.max(min, d + step) end
+		if snapsteps == 0 then return d end
+		local on = d / size
+		on = dir > 0 and math.floor(on) or math.ceil(on)
+		return math.max(min, (on + dir * snapsteps) * size)
+	end
+
 	local _, _, e = self:selected()
 	if not e then return end
 
@@ -425,12 +448,11 @@ function editor:setattribute(dir,dt)
 		e.angle = e.angleorigin
 
 	elseif e.movex then
-		e.movedist = math.max(e.w, e.movedist + step)
+		e.movedist = travel(e.movedist, e.w)
 
 	elseif e.movey then
 		-- crushers may travel less than their height, others may not
-		local min = e.type == "crusher" and 0 or e.h
-		e.movedist = math.max(min, e.movedist + step)
+		e.movedist = travel(e.movedist, e.type == "crusher" and 0 or e.h)
 
 	elseif e.scrollspeed then
 		e.scrollspeed = e.scrollspeed + step
