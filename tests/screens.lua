@@ -21,6 +21,16 @@
 		OUT=/tmp/b tests/run.sh screens
 		cmp /tmp/a/screens/<scene>.png /tmp/b/screens/<scene>.png
 
+	SHOTS=<file> runs only the scenes in that Lua file (anywhere, eg; a
+	scratch folder) instead of these: ad-hoc shots without editing this
+	file. It sees scene(name, opts), titlescreen() and the game's globals:
+
+		scene("menu", { setup = function() titlescreen() end, crop = {0, 0, 512, 384} })
+
+	scene opts: setup, each (every frame), finish, frames (default 120),
+	crop = {x, y, w, h}, size = {w, h} (the window, put back after; a
+	window manager may trim it to the desktop)
+
 	scenes only use public entry points (title:init, title:open, ...) so
 	they run against older code too. Frame times are fixed, so a scene
 	renders the same on every run. The real mouse is ignored.
@@ -28,16 +38,33 @@
 
 love.filesystem.createDirectory("out")
 
--- only scenes whose name contains $SCENES, if set
+-- only scenes whose name contains $SCENES, if set; only those in $SHOTS
+-- (a file of scenes), if set
 local filter = os.getenv("SCENES")
+local shots = os.getenv("SHOTS")
 
-local function scene(name, opts)
+local function scene(name, opts, extra)
 	if filter and not name:find(filter, 1, true) then return end
+	if shots and not extra then return end
 	local frames = opts.frames or 120
+	local size = opts.size
 	T.job("screen " .. name, {
 		frames = frames,
-		setup = opts.setup,
-		finish = opts.finish,
+		setup = function(job)
+			if size then
+				job.oldw, job.oldh = love.graphics.getDimensions()
+				love.window.setMode(size[1], size[2], { resizable = true })
+				love.resize(love.graphics.getDimensions())
+			end
+			if opts.setup then opts.setup(job) end
+		end,
+		finish = function(job)
+			if opts.finish then opts.finish(job) end
+			if job.oldw then
+				love.window.setMode(job.oldw, job.oldh, { resizable = true })
+				love.resize(job.oldw, job.oldh)
+			end
+		end,
 		each = function(job)
 			if opts.each then opts.each(job) end
 			if job.frame == frames then
@@ -533,3 +560,14 @@ scene("editor_minimap", {
 		editor.paused = true -- entities hold still
 	end,
 })
+
+
+-- the scenes in $SHOTS, with scene and titlescreen to hand
+if shots then
+	local chunk = assert(loadfile(shots))
+	setfenv(chunk, setmetatable({
+		scene = function(name, opts) scene(name, opts, true) end,
+		titlescreen = titlescreen,
+	}, { __index = _G }))
+	chunk()
+end
