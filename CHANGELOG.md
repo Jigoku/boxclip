@@ -1,0 +1,25 @@
+# Changelog
+
+What changed for players and map makers, newest first. Add a line under Unreleased with each change people will notice; leave out refactors and tests. At a release, the Unreleased section becomes the release notes (see `docs/release.md`). Releases up to 0.3.0 are described on the [GitHub releases](https://github.com/Jigoku/boxclip/releases) page.
+
+## Unreleased
+
+### Game
+- Sharper at any window size: the world is drawn 1:1, so a bigger window or fullscreen shows more of the level instead of enlarging it, and the camera sits on whole pixels.
+- The camera follows the player the same way at any frame rate.
+- Graphics options: the FPS limit applies only with VSync off (with VSync on it shows "Vsync"), and the display's own refresh rate is one of its choices.
+
+### Title screen
+- Each menu row has its own icon standing on its platform (the player stands on Play Map): a barrier with a pencil or a plus for editing, a cog for options, an info sign, an exit door, and arrows on Back rows.
+- Menu names are bigger and bolder, with the menu's icon beside them.
+- About's panel no longer has a header.
+- A row's slider or choice shows faintly until the row is selected.
+
+### Editor
+- Platforms are solid or one-way by B (on the one under the pointer), instead of separate palette entries.
+- While editing, a fixed checkerboard lined up with the grid stands in for the map's background; L shows the background instead. Grid lines are crisp at any zoom.
+- Things snap to the grid by their top left corner as they're dragged or nudged, on the grid size in use; N turns snapping off and on.
+- [ / ] change a moving platform's travel a grid step at a time, or freely with snapping off.
+- The camera answers W A S D at once, at any frame rate.
+- Timed spikes rotate with R, retracting the way they face, and their selection box covers only what can be clicked.
+- The status box shows the selection's full name on its own line, in place of the theme.
