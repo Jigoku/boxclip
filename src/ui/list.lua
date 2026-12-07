@@ -228,6 +228,10 @@ end
 
 -- default row: background, label, a hint line under it, and a tag chip
 -- on the right (item.tag, eg; "saved")
+-- how strongly a row's widget shows when its row isn't selected, and when
+-- it isn't but is under the pointer
+ui.list.widgetidle, ui.list.widgethover = 0.35, 0.6
+
 function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 	local c, f = ui.theme.colors, ui.theme.fonts
 	if not active then
@@ -260,8 +264,12 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 		ui.key(item.tag, x + w - 22 - tw, y + math.floor((h - th) / 2), font, (item.disabled and 0.38 or 1) * (alpha or 1))
 	end
 
+	-- a row's widget (choice, slider) shows faintly until the row is
+	-- selected, a little more under the pointer
+	local walpha = (alpha or 1) * (active and 1 or hovered and ui.list.widgethover or ui.list.widgetidle)
+
 	if item.choice then
-		ui.list.drawchoice(item, x, y, w, h, active, alpha)
+		ui.list.drawchoice(item, x, y, w, h, active, walpha)
 	end
 
 	if item.slider then
@@ -269,13 +277,13 @@ function ui.list.drawitem(item, x, y, w, h, active, hovered, alpha)
 		local value = s.get()
 		local tx, ty, tw = ui.list.slidertrack(x, y, w, h)
 		local onplatform = active and ui.world()
-		ui.slider(tx, ty, tw, (value - s.min) / (s.max - s.min), active and not onplatform, alpha)
+		ui.slider(tx, ty, tw, (value - s.min) / (s.max - s.min), active and not onplatform, walpha)
 		love.graphics.setFont(f.body)
 		local label = s.format and s.format(value) or tostring(value)
 		if onplatform then
-			ui.shadowprint(label, x, ty - f.body:getHeight() / 2, c.text, alpha, w - 22, "right")
+			ui.shadowprint(label, x, ty - f.body:getHeight() / 2, c.text, walpha, w - 22, "right")
 		else
-			ui.color(active and c.textactive or c.value, alpha)
+			ui.color(active and c.textactive or c.value, walpha)
 			love.graphics.printf(label, x, ty - f.body:getHeight() / 2, w - 22, "right")
 		end
 	end
