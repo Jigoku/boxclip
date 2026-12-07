@@ -43,6 +43,7 @@ T.job("what it checks", {
 | `T.enemysummary()` | `"type=count ..."` of enemies, to compare worlds |
 | `T.mouse` | the game's mouse handlers (the real mouse is disconnected) |
 | `T.focus` | the game's `love.focus` (focus changes are ignored) |
+| `T_PREFAILS` (env) | failures `run.sh` found before the game started, one a line (`regression`: the code map check), counted with the rest |
 
 ## Input
 

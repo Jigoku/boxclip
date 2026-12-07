@@ -45,10 +45,11 @@ for name in "$@"; do
 	rm -rf "$savedir"
 
 	echo "== $name"
-	# regression also checks docs/codemap.md names every file in src/
-	if [ "$name" = regression ] && ! out=$(python3 "$root/tools/checkcodemap.py" 2>&1); then
-		echo "$out" | sed 's/^/[test] FAIL /'
-		status=1
+	# regression also checks docs/codemap.md names every file in src/;
+	# what it finds is failed by the harness (T_PREFAILS), so it's counted
+	prefails=""
+	if [ "$name" = regression ]; then
+		prefails=$(python3 "$root/tools/checkcodemap.py" 2>&1)
 	fi
 	# a syntax error would stop the harness's error handler loading too,
 	# leaving LOVE's error screen open, so check first
@@ -56,7 +57,7 @@ for name in "$@"; do
 		echo "[test] FAIL error: $err"
 		status=1; rm -rf "$tmp"; continue
 	fi
-	timeout "${TIMEOUT:-300}" love "$tmp/game" > "$tmp/out.log" 2>&1
+	T_PREFAILS="$prefails" timeout "${TIMEOUT:-300}" love "$tmp/game" > "$tmp/out.log" 2>&1
 	code=$?
 	if [ -n "$VERBOSE" ]; then cat "$tmp/out.log"; else grep -a '^\[test\]\|^Error' "$tmp/out.log"; fi
 	[ $code -eq 124 ] && echo "[test] FAIL timed out after ${TIMEOUT:-300}s"

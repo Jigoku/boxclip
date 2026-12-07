@@ -71,6 +71,12 @@ function T.fail(fmt, ...)
 	T.log("FAIL " .. fmt, ...)
 end
 
+-- failures found by run.sh before the game started (eg; docs/codemap.md
+-- missing a file), one a line, counted with the rest
+for line in (os.getenv("T_PREFAILS") or ""):gmatch("[^\n]+") do
+	T.fail("%s", line)
+end
+
 
 function T.check(cond, fmt, ...)
 	if not cond then T.fail(fmt, ...) end
