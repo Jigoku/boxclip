@@ -3,6 +3,7 @@
 
 require("menus/logo")
 require("menus/title")
+require("menus/titlestands")
 require("menus/about")
 require("menus/transitions")
 require("menus/gameover")
