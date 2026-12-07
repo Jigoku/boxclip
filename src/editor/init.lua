@@ -48,6 +48,7 @@ editor.entsel = 1				--current entity id for placement
 editor.themesel = 1				--world theme/pallete
 editor.texturesel = 1			--texture slot to use for platforms
 editor.surfacesel = 2			--surface slot to use for platforms (0 = none)
+editor.platformclip = true		--new platforms solid (true) or one-way, behind (B)
 editor.showinfo = true			--display coordinates of entities
 editor.showmmap = true			--show minimap
 editor.showhelpmenu = false		--show helpmenu
@@ -327,6 +328,7 @@ function editor:keypressed(key)
 		if key == self.binds.backgroundtoggle then world.parallax.enabled = not world.parallax.enabled end
 		if key == self.binds.entbrowser then self:openbrowser() end
 		if key == self.binds.flip then self:flip() end
+		if key == self.binds.behind then self:behind() end
 		if key == self.binds.guidetoggle then
 			self.gridscale = (self.gridscale + 1) % (self.gridscalemax + 1)
 		end
@@ -1037,7 +1039,7 @@ function editor:selection()
 					self.is_selected = true
 					self.entity_selected = e
 					self.selectedlist = list
-					self.selname = e.type or e.group
+					self.selname = self:entname(e)
 					self.selbox = { x = bx, y = by, w = bw, h = bh }
 					self.mouse.cur = 2 -- selection cursor
 
@@ -1083,6 +1085,35 @@ function editor:flip()
 	e.flip = not e.flip
 	console:debug("editor", "%s#%d flipped", e.group, n)
 	self:clearsel()
+end
+
+
+-- an entity's name as the editor shows it: a one-way platform says so
+function editor:entname(e)
+	local name = e.type or e.group
+	if e.group == "platform" and not e.clip then name = name .. " (one-way)" end
+	return name
+end
+
+
+-- B: the platform under the pointer solid, or one-way and drawn behind;
+-- new platforms then take the same. Over nothing, only new platforms
+-- change. Moving and swinging platforms are always one-way
+function editor:behind()
+	local _, n, e = self:selected()
+	if e and e.group == "platform" then
+		if e.movex or e.movey or e.swing then
+			self:notice({ "Moving and swinging platforms are always one-way" })
+			return
+		end
+		e.clip = not e.clip
+		self.platformclip = e.clip
+		self.selname = self:entname(e)
+		console:debug("editor", "platform#%d %s", n, e.clip and "solid" or "one-way")
+	else
+		self.platformclip = not self.platformclip
+	end
+	self:notice({ "New platforms:", self.platformclip and "solid" or "one-way" })
 end
 
 
@@ -1207,7 +1238,7 @@ function editor:drawinfo(x,y)
 	if e and world:inview(e) then
 		local lines = { "x " .. math.round(e.x) .. ", y " .. math.round(e.y) }
 		if e.target then table.insert(lines, "to " .. e.target) end
-		ui.tooltip(x - 25, y - 45, (e.type or e.group) .. "#" .. n, lines)
+		ui.tooltip(x - 25, y - 45, self:entname(e) .. "#" .. n, lines)
 	end
 end
 

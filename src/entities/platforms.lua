@@ -70,19 +70,22 @@ entities:register("platform", platforms, {
 	end,
 })
 
--- platforms dragged out to size: clip (solid), movex, movey, movespeed,
--- movedist, fall
+-- platforms dragged out to size: clip (solid; nil: solid or one-way as
+-- chosen with B, editor.platformclip), movex, movey, movespeed, movedist,
+-- fall
 local function dragged(name, clip, movex, movey, movespeed, movedist, fall)
 	entities:palette(name, "platform", {
 		drag = function(x, y, w, h)
-			platforms:add(x,y,w,h,clip,movex,movey,movespeed,movedist,false,0,editor.texturesel,editor.surfacesel,fall)
+			local c = clip
+			if c == nil then c = editor.platformclip end
+			platforms:add(x,y,w,h,c,movex,movey,movespeed,movedist,false,0,editor.texturesel,editor.surfacesel,fall)
 		end,
 		thumbarea = { 160, 48 },
+		behind = clip == nil,
 	})
 end
 
-dragged("platform", true, false, false, 0, 0)
-dragged("platform_b", false, false, false, 0, 0)
+dragged("platform", nil, false, false, 0, 0)
 dragged("platform_x", false, true, false, 100, 200)
 dragged("platform_y", false, false, true, 100, 200)
 -- a swinging platform, placed by a click at its pivot
@@ -101,8 +104,7 @@ platforms.fallaccel = 500  -- px/s per second
 platforms.risespeed = 75   -- px/s
 platforms.wobble = 1.5     -- px, side to side while shaking
 
-dragged("platform_f", true, false, false, 0, 0, true)
-dragged("platform_fb", false, false, false, 0, 0, true)
+dragged("platform_f", nil, false, false, 0, 0, true)
 
 -- points: a shaped platform's outline, { x1, y1, x2, y2, ... } local to
 -- x, y (see platforms:reshape); w and h are then its bounding box

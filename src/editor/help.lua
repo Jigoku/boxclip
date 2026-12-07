@@ -77,6 +77,7 @@ editor.help = {
 		{ numpad(b.moveup, b.moveleft, b.movedown, b.moveright), "nudge it a grid step" },
 		{ { key(b.rotate), "+", mouse("Wheel") }, "rotate (props: hold " .. editor:keyname(b.cameraboost) .. " for fine)" },
 		{ { key(b.flip) }, "flip it" },
+		{ { key(b.behind) }, "platform solid / one-way (behind)" },
 		{ { key(b.decmovedist), "/", key(b.incmovedist) }, "less / more travel, swing or speed" },
 		{ { key(b.texturesel), "+", mouse("Wheel") }, "texture, or where a doorway leads" },
 		{ { key(b.surfacesel), "+", mouse("Wheel") }, "platform surface (0: none)" },

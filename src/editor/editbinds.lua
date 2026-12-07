@@ -9,7 +9,8 @@ editor.binds = {
 	edittoggle = "f1",
 	helptoggle = "h",
 	maptoggle = "m",
-	backgroundtoggle = "b",
+	backgroundtoggle = "l",
+	behind = "b", -- a platform solid, or one-way and drawn behind
 	entbrowser = "e",
 	mapsettings = "f2",
 	musicnext = "=",

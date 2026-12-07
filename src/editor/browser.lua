@@ -166,8 +166,9 @@ function editor:thumbnail(n)
 	local real = world.entities
 	local empty = {}
 	for name in pairs(real) do empty[name] = {} end
-	local entsel, entdir, selected = self.entsel, self.entdir, self.is_selected
-	self.entsel, self.entdir, self.is_selected = n, 0, false
+	-- (platforms in their solid look, whichever way B has new ones placed)
+	local entsel, entdir, selected, clip = self.entsel, self.entdir, self.is_selected, self.platformclip
+	self.entsel, self.entdir, self.is_selected, self.platformclip = n, 0, false, true
 	world.entities = empty
 	local placed, err = pcall(function()
 		if self:isdraggable() then
@@ -179,7 +180,7 @@ function editor:thumbnail(n)
 			self:place(0, 0)
 		end
 	end)
-	self.entsel, self.entdir, self.is_selected = entsel, entdir, selected
+	self.entsel, self.entdir, self.is_selected, self.platformclip = entsel, entdir, selected, clip
 	if not placed then console:warn("editor", "thumbnail of %s: %s", entry[1], tostring(err)) end
 
 	local any = false
@@ -444,6 +445,8 @@ function editor:drawentpanel()
 	love.graphics.setFont(f.heading)
 	ui.shadowprint(entry[1], tx, y + 12, c.text)
 	love.graphics.setFont(f.small)
-	ui.shadowprint(entry[2], tx, y + 14 + f.heading:getHeight(), c.subtitleworld)
+	-- platforms placed solid or one-way (B) say which
+	local sub = entry.behind and (self.platformclip and "solid" or "one-way") or entry[2]
+	ui.shadowprint(sub, tx, y + 14 + f.heading:getHeight(), c.subtitleworld)
 	ui.keyline({ { key = self.binds.entbrowser:upper() }, "browse" }, tx, y + h - 30, f.small)
 end

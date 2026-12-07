@@ -803,15 +803,16 @@ T.job("save prompt", {
 })
 
 
--- platform_f (solid) and platform_fb (one-way) place falling platforms,
--- and a saved map keeps them
+-- platform_f places falling platforms, solid or one-way as chosen with B
+-- (editor.platformclip), and a saved map keeps them
 T.job("falling platforms", {
 	frames = 30,
 	setup = function()
 		editmap()
 		editor:clearsel()
 		local placed = {}
-		for _, kind in ipairs({ { "platform_f", true }, { "platform_fb", false } }) do
+		for _, kind in ipairs({ { "platform_f", true }, { "platform_f", false } }) do
+			editor.platformclip = kind[2]
 			for i, ent in ipairs(editor.entities) do
 				if ent[1] == kind[1] then editor.entsel = i end
 			end
@@ -842,6 +843,78 @@ T.job("falling platforms", {
 		end
 		T.check(plain == #world.entities.platform - 2, "%d plain platforms of %d", plain, #world.entities.platform)
 		love.filesystem.remove("maps/test_fall.lua")
+		editor.platformclip = true
+	end,
+})
+
+
+-- B: a platform solid, or one-way and drawn behind. It flips the platform
+-- under the pointer (an undo step) and new platforms follow; over nothing
+-- only new platforms change; moving ones stay one-way; a hole cuts only
+-- the solid. The one-way palette duplicates are gone
+T.job("solid or one-way (B)", {
+	frames = 2,
+	setup = function()
+		editmap()
+		editor.platformclip = true
+		for _, gone in ipairs({ "platform_b", "platform_fb" }) do
+			for _, ent in ipairs(editor.entities) do
+				T.check(ent[1] ~= gone, "%s is still in the palette", gone)
+			end
+		end
+
+		-- a solid platform, with a hole in it
+		local cx, cy = math.round(camera.x), math.round(camera.y)
+		platforms:add(cx, cy - 2000, 300, 100, true, false, false, 0, 0, false, 0, 1, 0, false)
+		local plats = world.entities.platform
+		local p = plats[#plats]
+		holes:add(cx + 100, cy - 1980, 60, 60)
+		local h = world.entities.hole[#world.entities.hole]
+		T.check(holes:cuts(h, p), "the hole doesn't cut the solid platform")
+		local undos = #editor.undos
+
+		pick(p)
+		editor.selectedlist = "platform"
+		love.keypressed(editor.binds.behind)
+		T.check(p.clip == false and editor.platformclip == false, "B: clip %s, new platforms %s",
+			tostring(p.clip), tostring(editor.platformclip))
+		T.check(editor.selname == "platform (one-way)", "shown as %s", tostring(editor.selname))
+		T.check(not holes:cuts(h, p), "the hole still cuts the one-way platform")
+		T.check(#editor.undos == undos + 1, "B made %d undo steps", #editor.undos - undos)
+
+		-- the next platform placed is one-way too
+		choose("platform")
+		editor:placedraggable(70000, 70000, 70300, 70040)
+		T.check(plats[#plats].clip == false, "a platform placed after B is solid")
+
+		-- undone: solid again
+		T.hold("lctrl")
+		love.keypressed(editor.binds.undo)
+		T.releaseall()
+		local back
+		for _, q in ipairs(world.entities.platform) do
+			if q.xorigin == cx and q.yorigin == cy - 2000 then back = q end
+		end
+		T.check(back and back.clip == true, "undo left clip %s", tostring(back and back.clip))
+
+		-- over nothing: only new platforms change, and the map doesn't
+		editor:clearsel()
+		undos = #editor.undos
+		love.keypressed(editor.binds.behind)
+		T.check(editor.platformclip == true, "B over nothing: new platforms %s", tostring(editor.platformclip))
+		T.check(#editor.undos == undos, "B over nothing made an undo step")
+
+		-- a moving platform stays one-way
+		platforms:add(cx, cy - 2500, 200, 30, false, true, false, 100, 200, false, 0, 1, 0, false)
+		local m = world.entities.platform[#world.entities.platform]
+		pick(m)
+		editor.selectedlist = "platform"
+		love.keypressed(editor.binds.behind)
+		T.check(m.clip == false, "B made a moving platform solid")
+
+		editor:clearsel()
+		editor.platformclip = true
+		editor.entsel = 1
 	end,
 })
 
