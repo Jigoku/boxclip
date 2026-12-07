@@ -52,6 +52,8 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 				and math.abs(star.x + star.w / 2 - (crate.x + crate.w / 2)) < 0.5
 				and math.abs(star.y + star.h / 2 - (crate.y + crate.h / 2)) < 0.5,
 				"the crate's star isn't centred on it: %s", star and (star.type .. " at " .. star.x .. "," .. star.y) or "none")
+			T.check(star and star.score == pickups.scores.star and star.score == 2500,
+				"the star scores %s", star and tostring(star.score))
 			job.pieces = #crates.debris
 			T.check(job.pieces > 0, "a broken crate left no debris")
 			job.rested, job.through = 0, 0

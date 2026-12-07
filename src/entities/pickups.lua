@@ -36,6 +36,9 @@ end
 --load the textures
 pickups.textures = textures:load(pickups.path)
 
+-- what each pickup scores when collected
+pickups.scores = { gem = 200, life = 1000, magnet = 1000, shield = 1000, star = 2500 }
+
 
 -- a pickup of type (its file's name) with its top left at x, y; returns it
 function pickups:add(x,y,type,dropped)
@@ -44,19 +47,6 @@ function pickups:add(x,y,type,dropped)
 		--loop over entity.list, find matching name
 		-- then only insert when a match is found
 		if pickup == type then
-
-			local score = 0
-			if type == "gem" then
-				score = "200"
-			elseif type == "life" then
-				score = "1000"
-			elseif type == "magnet" then
-				score = "1000"
-			elseif type == "shield" then
-				score = "1000"
-			elseif type == "star" then
-				score = "2500"
-			end
 
 			local e = {
 				x =x or 0,
@@ -74,7 +64,7 @@ function pickups:add(x,y,type,dropped)
 				colour = {0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 1.0},
 				xvel = 0,
 				yvel = 0,
-				score = score,
+				score = pickups.scores[type] or 0,
 			}
 			table.insert(world.entities.pickup, e)
 			return e
