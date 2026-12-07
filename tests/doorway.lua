@@ -179,7 +179,7 @@ T.job("doorway in the editor", {
 		local _, _, sel = editor:selected()
 		T.check(sel == d, "the doorway is not selected")
 
-		local targets = editor:doortargets()
+		local targets = portals:targets()
 		T.check(targets[1] == portals.back, "the first target is not back")
 		local found
 		for _, t in ipairs(targets) do if t == "newmap.lua" then found = true end end
@@ -191,9 +191,9 @@ T.job("doorway in the editor", {
 		T.check(d.target == targets[2], "target %s, not %s", tostring(d.target), tostring(targets[2]))
 		editor:wheelmoved(0, 1)
 		T.check(d.target == targets[2], "the wheel alone changed the target")
-		editor:setdoortarget(d, 1)
+		portals:steptarget(d, 1)
 		T.check(d.target == portals.back, "target %s, not back", tostring(d.target))
-		editor:setdoortarget(d, 1)
+		portals:steptarget(d, 1)
 		T.check(d.target == targets[#targets], "target did not wrap round: %s", tostring(d.target))
 
 		d.target = "newmap.lua"

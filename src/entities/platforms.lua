@@ -68,20 +68,43 @@ entities:register("platform", platforms, {
 	select = function(e)
 		editor.texturesel = e.texture
 	end,
+	-- one-way platforms say so
+	label = function(e)
+		return e.clip and e.group or e.group .. " (one-way)"
+	end,
+	-- B: solid, or one-way and drawn behind; new platforms then follow.
+	-- Moving and swinging platforms are always one-way
+	behind = function(e)
+		if e.movex or e.movey or e.swing then
+			editor:notice({ "Moving and swinging platforms are always one-way" })
+			return
+		end
+		e.clip = not e.clip
+		platforms:setplaceclip(e.clip)
+	end,
 })
 
+-- how platform and platform_f are placed: solid, or one-way (B)
+platforms.placeclip = true
+
+function platforms:setplaceclip(clip)
+	self.placeclip = clip
+	editor:notice({ "Platform:", clip and "solid" or "one-way" })
+end
+
 -- platforms dragged out to size: clip (solid; nil: solid or one-way as
--- chosen with B, editor.platformclip), movex, movey, movespeed, movedist,
--- fall
+-- chosen with B, platforms.placeclip, and solid in thumbnails), movex,
+-- movey, movespeed, movedist, fall
 local function dragged(name, clip, movex, movey, movespeed, movedist, fall)
+	local chosen = clip == nil
 	entities:palette(name, "platform", {
 		drag = function(x, y, w, h)
 			local c = clip
-			if c == nil then c = editor.platformclip end
+			if chosen then c = editor.thumbnailing or platforms.placeclip end
 			platforms:add(x,y,w,h,c,movex,movey,movespeed,movedist,false,0,editor.texturesel,editor.surfacesel,fall)
 		end,
 		thumbarea = { 160, 48 },
-		behind = clip == nil,
+		subtitle = chosen and function() return platforms.placeclip and "solid" or "one-way" end or nil,
 	})
 end
 

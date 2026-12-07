@@ -30,10 +30,32 @@ entities:register("portal", portals, {
 	-- the wheel steps a doorway through where it can lead
 	texture = function(e, dy)
 		if e.type ~= "doorway" then return false end
-		editor:setdoortarget(e, dy)
+		portals:steptarget(e, dy)
 		return true
 	end,
 })
+
+-- where a doorway can lead: back to the map the player came from, or a map
+function portals:targets()
+	local targets = { self.back }
+	for _, map in ipairs(mapio:getmaps()) do
+		if map:match("%.lua$") then table.insert(targets, map) end
+	end
+	return targets
+end
+
+-- step a doorway's target through portals:targets()
+function portals:steptarget(e, dy)
+	local targets = self:targets()
+	local n = 1
+	for i, target in ipairs(targets) do
+		if target == e.target then n = i end
+	end
+	n = (n - 1 - dy) % #targets + 1
+	e.target = targets[n]
+	editor:toast("Doorway to " .. (e.target == self.back and "the previous map" or e.target))
+	console:debug("editor", "doorway target %s", e.target)
+end
 -- a map has one spawn and one goal: placing one moves it
 entities:palette("spawn", "portal", {
 	place = function(x, y)

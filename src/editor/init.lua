@@ -48,7 +48,6 @@ editor.entsel = 1				--current entity id for placement
 editor.themesel = 1				--world theme/pallete
 editor.texturesel = 1			--texture slot to use for platforms
 editor.surfacesel = 2			--surface slot to use for platforms (0 = none)
-editor.platformclip = true		--new platforms solid (true) or one-way, behind (B)
 editor.showinfo = true			--display coordinates of entities
 editor.showmmap = true			--show minimap
 editor.showhelpmenu = false		--show helpmenu
@@ -142,27 +141,9 @@ function editor:settexture(dy)
 end
 
 
--- where a doorway can lead: back to the map the player came from, or a map
-function editor:doortargets()
-	local targets = { portals.back }
-	for _, map in ipairs(mapio:getmaps()) do
-		if map:match("%.lua$") then table.insert(targets, map) end
-	end
-	return targets
-end
-
-
--- step a doorway's target through editor:doortargets()
-function editor:setdoortarget(e, dy)
-	local targets = self:doortargets()
-	local n = 1
-	for i, target in ipairs(targets) do
-		if target == e.target then n = i end
-	end
-	n = (n - 1 - dy) % #targets + 1
-	e.target = targets[n]
-	self.saved = { text = "Doorway to " .. (e.target == portals.back and "the previous map" or e.target), time = 2 }
-	console:debug("editor", "doorway target %s", e.target)
+-- a short message at the top of the screen (the "saved" toast)
+function editor:toast(text, time)
+	self.saved = { text = text, time = time or 2 }
 end
 
 
@@ -1088,32 +1069,22 @@ function editor:flip()
 end
 
 
--- an entity's name as the editor shows it: a one-way platform says so
+-- an entity's name as the editor shows it: its list's label(e), if any
 function editor:entname(e)
-	local name = e.type or e.group
-	if e.group == "platform" and not e.clip then name = name .. " (one-way)" end
-	return name
+	local def = entities:owner(e)
+	if def and def.label then return def.label(e) end
+	return e.type or e.group
 end
 
 
--- B: the platform under the pointer solid, or one-way and drawn behind;
--- new platforms then take the same. Over nothing, only new platforms
--- change. Moving and swinging platforms are always one-way
+-- B (behind): the entity under the pointer, by its list's behind(e) hook
+-- (eg; a platform solid or one-way); over nothing it does nothing
 function editor:behind()
-	local _, n, e = self:selected()
-	if e and e.group == "platform" then
-		if e.movex or e.movey or e.swing then
-			self:notice({ "Moving and swinging platforms are always one-way" })
-			return
-		end
-		e.clip = not e.clip
-		self.platformclip = e.clip
-		self.selname = self:entname(e)
-		console:debug("editor", "platform#%d %s", n, e.clip and "solid" or "one-way")
-	else
-		self.platformclip = not self.platformclip
-	end
-	self:notice({ "New platforms:", self.platformclip and "solid" or "one-way" })
+	local _, _, e = self:selected()
+	local def = e and entities:owner(e)
+	if not (def and def.behind) then return end
+	def.behind(e)
+	self.selname = self:entname(e)
 end
 
 

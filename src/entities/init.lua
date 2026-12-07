@@ -42,6 +42,9 @@ local path = "entities/"
 		attribute(e, dir, dt) [ / ] held (dir -1 or 1); return true if
 		                  handled (else swing angle, travel or scroll speed)
 		paste(e)          a copy of it was pasted
+		label(e)          its name as the editor shows it (default: type or
+		                  group)
+		behind(e)         B over it (eg; a platform solid or one-way)
 	and shape, a module with refit(e), reshape(e) and unshape(e): shape mode
 	(Q, editor/shape.lua) can give its entities an outline (as platforms)
 	module:selectbounds(e) may give its fixed selectable area (editor:bounds)
@@ -51,7 +54,9 @@ local path = "entities/"
 		place(x, y)        placed by a click at x, y
 		drag(x, y, w, h)   or dragged out to size
 		thumbarea          { w, h } dragged out for its thumbnail
-		thumbsetup()       adds what its thumbnail shows it with
+		thumbsetup()       adds what its thumbnail shows it with (while
+		                   thumbnails are drawn, editor.thumbnailing is true)
+		subtitle()         the entity panel's second line (default: list)
 --]]
 
 entities.lists = {}   -- list name -> def
