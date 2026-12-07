@@ -81,8 +81,10 @@ for _, h in ipairs(hovertypes) do
 		end,
 		each = function(job)
 			-- keep the entity on screen (selection only checks entities in
-			-- view, and the camera follows the player) and the mouse still over it
+			-- view, and the camera follows the player, so the player goes
+			-- there too) and the mouse still over it
 			camera.x, camera.y = job.mx, job.my
+			player.x, player.y = job.mx - player.w / 2, job.my - player.h / 2
 			editor.mouse.x, editor.mouse.y = job.mx, job.my
 			editor.mouse.rawx, editor.mouse.rawy = job.mx, job.my
 			local sb = editor.selbox
