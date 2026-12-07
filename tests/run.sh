@@ -45,6 +45,11 @@ for name in "$@"; do
 	rm -rf "$savedir"
 
 	echo "== $name"
+	# regression also checks docs/codemap.md names every file in src/
+	if [ "$name" = regression ] && ! out=$(python3 "$root/tools/checkcodemap.py" 2>&1); then
+		echo "$out" | sed 's/^/[test] FAIL /'
+		status=1
+	fi
 	# a syntax error would stop the harness's error handler loading too,
 	# leaving LOVE's error screen open, so check first
 	if ! err=$(luajit -bl "$tmp/game/main.lua" 2>&1 >/dev/null); then
