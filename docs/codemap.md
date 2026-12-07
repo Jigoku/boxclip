@@ -1,0 +1,81 @@
+# Code map
+
+Where things live in `src/`, and behaviour that's easy to miss because it's set in one place and felt everywhere. AGENTS.md has the architecture rules; this says where to look. Grep for the functions named here; line numbers go stale.
+
+## Start-up and globals
+
+| File | What it holds |
+|---|---|
+| `conf.lua` | window defaults (1024×768, vsync -1), `name`, `version`, `build` |
+| `main.lua` | `love.load` requires the subsystems in order (order matters); `love.update` and `love.draw` route by `mode`; `love.resize` resets the camera |
+| `tools.lua` | Lua helpers (`math.round`, `ripairs`, `table.copy`, …); replaces `table.concat` with a list merge; **wraps `love.graphics.newImage`** to give every image mipmaps, unless it's given its own settings |
+| `config.lua` | `game.cfg` in the save folder: `config:get` / `config:set` |
+| `input.lua` | keys and gamepad routed by `mode`; pause; wraps editor input in undo steps (`editor:beginchange` / `endchange`) |
+| `binds.lua` | game controls (`binds.*`) |
+| `joystick.lua` | which gamepad is used, kept in `game.cfg` |
+| `sound.lua` | music, ambient sound and effects; volume |
+| `fonts.lua`, `textures.lua`, `shader.lua` | fonts (`fonts.heading`, `fonts.large`, …), texture loading, shaders |
+| `console.lua` | the `` ` `` console and logging: `console:error/warn/info/debug/trace(tag, fmt, ...)` |
+| `mapio.lua` | loading and saving maps (Lua calls to entities' `add`); `mapio.newmap`, `mapio:maptext`, `mapio:getmaps` |
+
+## Game (`game/`)
+
+| File | What it holds |
+|---|---|
+| `game/init.lua` | `game` display settings: `game:setvsync`, `setfullscreen`, `setfpslimit`, `limitframe`, `fpschoices`, `loaddisplay`; the fps box |
+| `game/world.lua` | world, map, player, theme and camera state. `world:init(mode)`, `world:update`, `world:draw` / `drawscene`, `world:resetcamera`, `world:followrate`, `world:snapcamera`, parallax, the HUD, doorways (`world:enterdoor` / `leavedoor`), map settings |
+| `game/player.lua` | the player: movement, states and sprites (`player.sprite.idle`, …), and the camera following it |
+| `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`) |
+| `game/collision.lua` | AABB and polygon tests, wrapping HC |
+| `game/particles.lua`, `weather.lua`, `popups.lua` | dust and debris; snow, rain and wisps; score popups |
+| `game/HC/`, `game/STALKER-X/` | submodules (collision, camera): don't edit them |
+
+## Entities (`entities/`)
+
+| File | What it holds |
+|---|---|
+| `entities/init.lua` | the registry: `entities:register(list, module, def)` with its hooks (draw, update and save order, save line, browser tab, minimap colour; editor hooks: texture, surface, rotate, select, attribute, paste, label, behind); `entities:palette` for placeable types; `entities:owner(e)` |
+| `entities/platforms.lua` | platforms: solid or one-way (`clip`, `platforms.placeclip`, B), moving and swinging, surfaces and textures, shaped outlines |
+| `entities/holes.lua` | holes cut out of platforms |
+| `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type: a local table given to `enemies:register` |
+| others | one file per entity list: pickups, coins, crates, props, decals, springs, bumpers, traps, portals (doorways, `portals:targets`), checkpoints, materials (lava, death), tips, chainlink |
+
+A new entity type needs only its own file (see AGENTS.md).
+
+## Editor (`editor/`)
+
+| File | What it holds |
+|---|---|
+| `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, selection (`editor:selection`, `bounds`), placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), the grid (`snapsize`, `snapstep`, `snap`, `anchor`, `stepfrom`, `drawgrid`, `drawchecker`), the status box, the minimap, `editor:toast` |
+| `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
+| `editor/help.lua` | the help window (H), built from the binds |
+| `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
+| `editor/mapsettings.lua`, `saveprompt.lua` | map settings (F2), the save prompt (F3) |
+| `editor/shape.lua` | shape mode (Q): outlines of platforms and holes |
+| `editor/toolbar.lua` | the bar along the bottom |
+| `editor/undo.lua` | undo and redo, by comparing the map's text before and after each input |
+
+## Menus and UI
+
+| File | What it holds |
+|---|---|
+| `menus/title.lua` | title screen and menus. Each menu is a table of rows; a row may have `stand` (the icon on its platform, `title.stands`), `back`, `choice`, `slider`, `disabled`; a menu may have `label`, `subtitle`, `icon`, `content` (About). Also the player and the door for entering a map (`title:enter`) |
+| `menus/logo.lua`, `gameover.lua`, `transitions.lua` | the BOXCLIP logo, game over, fades between modes |
+| `ui/` | shared UI: `ui.theme` (colours, fonts, materials), `ui/widgets.lua` (`ui.panel`, keys, sliders, `ui.keyvalue`, `ui.toast`), `ui/list.lua` (menus' lists, `drawitem`, widget fade), `ui/grid.lua`, `ui/world.lua` (the platform-textured look: `ui.well`, `ui.shadowprint`), `ui/colour.lua` |
+| `themes/*.lua` | themes: colours, background layers, sky |
+
+## Easy to miss
+
+- **Images get mipmaps:** `love.graphics.newImage` is wrapped in `tools.lua`. Pass settings to opt out: `newImage(data, { mipmaps = false })`, as the editor's checkerboard does.
+- **The camera:**
+  - Zoom is 1 at any window size, so a bigger window shows more of the world (`world:resetcamera`).
+  - `world:draw` draws from a whole-pixel camera position, then puts it back.
+  - `world:followrate` sets the follow lerp from `dt` each frame (STALKER-X's lerp is per frame): 0.065 per 1/60 s in game, 0.3 while editing.
+- **The fps limit** applies only with vsync off (`game:limitframe`); with vsync on, the menu shows "Vsync".
+- **The editor's background:** while editing (not play testing), a checkerboard (`editor:drawchecker`) replaces the parallax background; L shows the map's background instead (`editor.checker`).
+- **Snapping in the editor:**
+  - `snapsize` is the grid's step; `snapstep` is the same, or 0 with snapping off (N).
+  - Entities snap by `editor:anchor(e)`: top left, a mover's start, or a swing's pivot.
+- **Undo** needs nothing per feature: every editor key press and mouse event is an undo step if the map's text changed.
+- **Title icons:** they come from `tools/gentitleicons.py` into `data/images/ui/title/`, registered in `title.stands`.
+- **Generated content:** art, sounds and maps from `tools/*.py`. Change the script and rerun it; don't edit the output.
