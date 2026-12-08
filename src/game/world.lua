@@ -576,30 +576,25 @@ function world:drawhud()
 	if debug then world:debug() return end
 	love.graphics.setFont(fonts.hud)
 
-	love.graphics.setColor(0,0,0,0.6)
+	local h = love.graphics.getHeight()
+	local rows = {
+		{ "SCORE", player.score },
+		{ "TIME", world:formattime(world.time) },
+		{ "GEMS", player.gems },
+	}
+	-- a shadow a pixel down and right, then the text
+	for _, pass in ipairs({ { 1, 0, 0, 0, 0.6 }, { 0, 1, 1, 1, 0.6 } }) do
+		local o = pass[1]
+		love.graphics.setColor(pass[2], pass[3], pass[4], pass[5])
+		for i, row in ipairs(rows) do
+			local y = 20 * i + o
+			love.graphics.printf(row[1], 20 + o, y, 300, "left", 0, 1, 1)
+			love.graphics.printf(row[2], 20 + o, y, 150, "right", 0, 1, 1)
+		end
+		love.graphics.printf("x"..player.lives, 20 + o, h - 40 + o, 50, "right", 0, 1, 1)
+	end
 
-	love.graphics.printf("SCORE", 21,21,300,"left",0,1,1)
-	love.graphics.printf("TIME", 21,41,300,"left",0,1,1)
-	love.graphics.printf("GEMS", 21,61,300,"left",0,1,1)
-	love.graphics.printf(player.score, 21,21,150,"right",0,1,1)
-	love.graphics.printf(world:formattime(world.time), 21,41,150,"right",0,1,1)
-	love.graphics.printf(player.gems, 21,61,150,"right",0,1,1)
-
-	love.graphics.printf("x"..player.lives, 21,love.graphics.getHeight()-40+1,50,"right",0,1,1)
-
-
-	love.graphics.setColor(1,1,1,0.6)
-	love.graphics.printf("SCORE", 20,20,300,"left",0,1,1)
-	love.graphics.printf("TIME", 20,40,300,"left",0,1,1)
-	love.graphics.printf("GEMS", 20,60,300,"left",0,1,1)
-	love.graphics.printf(player.score, 20,20,150,"right",0,1,1)
-	love.graphics.printf(world:formattime(world.time), 20,40,150,"right",0,1,1)
-	love.graphics.printf(player.gems, 20,60,150,"right",0,1,1)
-
-	love.graphics.printf("x"..player.lives, 20,love.graphics.getHeight()-40,50,"right",0,1,1)
-	love.graphics.setFont(fonts.hud)
-
-	love.graphics.draw(pickups.textures[pickups.slot("life")],20,love.graphics.getHeight()-40,0,0.5,0.5)
+	love.graphics.draw(pickups.textures[pickups.slot("life")],20,h-40,0,0.5,0.5)
 end
 
 function world:debug()
