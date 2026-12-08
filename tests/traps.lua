@@ -89,6 +89,20 @@ T.job("brick stays broken", {
 })
 
 
+-- a brick knocked out is sent to the front (the end of its list, drawn
+-- last); sendtofront put it second to last
+T.job("send to front and back", {
+	setup = function()
+		local a, b, c = { group = "a" }, { group = "b" }, { group = "c" }
+		local t = { a, b, c }
+		world:sendtofront(t, 1)
+		T.check(t[1] == b and t[2] == c and t[3] == a, "to front: %s %s %s", t[1].group, t[2].group, t[3].group)
+		world:sendtoback(t, 3)
+		T.check(t[1] == a and t[2] == b and t[3] == c, "to back: %s %s %s", t[1].group, t[2].group, t[3].group)
+	end,
+})
+
+
 -- a map with only what a job adds; the player starts above x, y
 local function emptymap(x, y)
 	T.loadmap("newmap.lua", "game")

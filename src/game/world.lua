@@ -968,19 +968,19 @@ function world.loadstate()
 end
 
 
+-- move entity i of list t to the start (drawn first, behind the rest)
 function world:sendtoback(t,i)
-	local item = t[i]
-	table.remove(t,i)
+	local item = table.remove(t,i)
 	table.insert(t,1,item)
 
-	console:debug("editor", "%s#%d sent to back", t[i].group, i)
+	console:debug("editor", "%s#%d sent to back", item.group, i)
 end
 
 
+-- move entity i of list t to the end (drawn last, in front of the rest)
 function world:sendtofront(t,i)
-	local item = t[i]
-	table.remove(t,i)
-	table.insert(t,#t,item)
+	local item = table.remove(t,i)
+	table.insert(t,item)
 
-	console:debug("editor", "%s#%d sent to front", t[i].group, i)
+	console:debug("editor", "%s#%d sent to front", item.group, i)
 end
