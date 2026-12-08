@@ -75,7 +75,7 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 
 - Each task gets its own branch off `master` (`git switch -c <short-task-name>`), committed there.
 - Ask before each commit. Don't open diffs for review. Push only when asked.
-- Commit messages: a subject line under ~70 characters saying what changed; a body only when the why isn't obvious from it, one to three lines (the cause of a bug, a choice made), and `Fixes #n` for an issue.
+- Commit messages: a subject line under ~70 characters, `<area>: <what changed>`, the area lowercase and short: the module or part changed (`game`, `world`, `physics`, `player`, `editor`, `sound`, `title`, `ui`, `maps`, `tests`, `tools`, `build`, `ci`, `docs`, `agents`); a body only when the why isn't obvious from it, one to three lines (the cause of a bug, a choice made), and `Fixes #n` for an issue.
 - Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in.
 - A finished branch lands on `master` locally by fast-forward (`git switch master && git merge --ff-only <branch>`, rebasing the branch first if needed), then `git push origin master` when the user asks. No pull requests unless asked. On GitHub, `master` refuses force pushes, deletion and merge commits.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
