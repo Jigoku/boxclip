@@ -415,42 +415,71 @@ end
 --[[
 	object against a shaped platform's outline (platforms:reshape): its
 	walls (solid platforms only) stop it sideways, its floors carry it,
-	following their slopes, and its ceilings stop it going up. Each tests
-	where the object was against where it's going, so it can't pass
-	through an edge between updates
+	following their slopes, and its ceilings stop it going up. Walls and
+	ceilings test the object's box against the edge; floors where the
+	feet were against where they're going. So it can't pass through an
+	edge between updates
 --]]
 physics.stepup = 12      -- px: a wall this low is stepped over, by the floor
 physics.slideslope = 0.7 -- of gravity along a slope, speeding a slide down it
 physics.maxlaunch = 1200 -- px/s: the most a slope's end launches upward
+-- px: how far a box may already be past a wall or ceiling's line and still
+-- count as meeting it from outside (it grows on a change of state: 60px
+-- wide standing, 83 sliding)
+physics.edgetolerance = 25
+
+-- how far the box x, y, w, h is past edge e's line (of a platform at px,
+-- py), into the solid side: how far its corner deepest that way is (above
+-- 0: past it)
+local function pastline(e, px, py, x, y, w, h)
+	local nx, ny = e.nx, e.ny
+	local cx, cy = nx > 0 and x or x + w, ny > 0 and y or y + h
+	return -(nx * (cx - e.ax - px) + ny * (cy - e.ay - py))
+end
+
+-- how far the box x, y, w, h is into edge e, if it overlaps the edge
+-- (crosses its line, within its ends); else nil
+local function intoedge(e, px, py, x, y, w, h)
+	local ax, ay, bx, by = e.ax + px, e.ay + py, e.bx + px, e.by + py
+	if x >= math.max(ax, bx) or x + w <= math.min(ax, bx)
+	or y >= math.max(ay, by) or y + h <= math.min(ay, by) then
+		return nil
+	end
+	local depth = pastline(e, px, py, x, y, w, h)
+	-- (and the corner farthest from the solid side is out of it)
+	local nx, ny = e.nx, e.ny
+	local fx, fy = nx > 0 and x + w or x, ny > 0 and y + h or y
+	if depth > 0 and nx * (fx - ax) + ny * (fy - ay) > 0 then return depth end
+	return nil
+end
+
+-- how far object's box, where it's going, has come into edge e this
+-- update from outside it, or nil: it doesn't touch it, or was already
+-- past its line (inside the platform, or behind the edge)
+function physics:enteredge(object, e, px, py)
+	local depth = intoedge(e, px, py, object.newX, object.newY, object.w, object.h)
+	if not depth then return nil end
+	if pastline(e, px, py, object.x, object.y, object.w, object.h) > self.edgetolerance then return nil end
+	return depth
+end
 
 function physics:shaped(object, platform, dt)
 	local px, py = platform.x, platform.y
 	local w, h = object.w, object.h
 
-	-- walls: sideways, over the object's height above its step
+	-- walls: pushed back out sideways (so a steep slope can't be climbed,
+	-- and one landed on slides the object down it). A wall whose top is
+	-- within a step of the feet is left to the floor, which steps up it
 	if platform.clip then
-		local top, bottom = object.newY + 1, object.newY + h - self.stepup
 		for _, e in ipairs(platform.edges) do
-			if e.kind == "wall" then
-				local ay, by = e.ay + py, e.by + py
-				local lo, hi = math.max(top, math.min(ay, by)), math.min(bottom, math.max(ay, by))
-				if lo < hi then
-					-- the wall's x over that span: the most it reaches out
-					local ax, bx = e.ax + px, e.bx + px
-					local x1 = ax + (lo - ay) / (by - ay) * (bx - ax)
-					local x2 = ax + (hi - ay) / (by - ay) * (bx - ax)
-					if e.nx > 0 then
-						-- solid to the left
-						local wx = math.max(x1, x2)
-						if object.x >= wx - 1 and object.newX < wx then
-							object.newX, object.xvel, object.xvelboost = wx + self.gap, 0, 0
-						end
-					else
-						local wx = math.min(x1, x2)
-						if object.x + w <= wx + 1 and object.newX + w > wx then
-							object.newX, object.xvel, object.xvelboost = wx - w - self.gap, 0, 0
-						end
-					end
+			local top = math.min(e.ay, e.by) + py
+			-- (and one the feet were above is come down onto: the floor's)
+			if e.kind == "wall" and top < object.newY + h - self.stepup and top < object.y + h then
+				local depth = self:enteredge(object, e, px, py)
+				if depth then
+					local dir = e.nx > 0 and 1 or -1
+					object.newX = object.newX + dir * (depth / math.abs(e.nx) + self.gap)
+					if object.xvel * dir < 0 then object.xvel, object.xvelboost = 0, 0 end
 				end
 			end
 		end
@@ -502,13 +531,16 @@ function physics:shaped(object, platform, dt)
 		end
 	end
 
-	-- ceilings: going up, the head stops under them
+	-- ceilings: going up, the head (any of it) stops under them
 	if platform.clip and object.yvel > 0 then
-		local head, newhead = object.y, object.newY
-		local ceil = collision.edgeat(platform, "ceil", object.newX + w / 2, head + 1)
-		if ceil and newhead < ceil then
-			object.newY = ceil + 1 * dt
-			object.yvel = 0
+		for _, e in ipairs(platform.edges) do
+			if e.kind == "ceil" then
+				local depth = self:enteredge(object, e, px, py)
+				if depth then
+					object.newY = object.newY + depth / e.ny + 1 * dt
+					object.yvel = 0
+				end
+			end
 		end
 	end
 end

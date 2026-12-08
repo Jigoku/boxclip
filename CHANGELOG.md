@@ -7,6 +7,7 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 ### Game
 - Coins and gems that land on a spring bounce on it, instead of resting inside it out of reach.
 - Nothing can kill the player once the goal is reached: running on past it while the scoreboard shows no longer costs a life.
+- Steep slopes, angled walls and sloped ceilings of shaped platforms no longer let the player fall or jump into them and through.
 
 ### Editor
 - A map whose theme no longer exists loads with the default theme, with an error in the console, instead of crashing.

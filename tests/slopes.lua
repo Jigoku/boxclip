@@ -36,6 +36,15 @@ local function shape(n)
 end
 local HILL, HEX, VALLEY, OVERHANG, STEEP = 1, 2, 3, 4, 5
 
+-- true if the player's box, less its bottom physics.stepup (which steps
+-- up into a floor), is inside shaped platform p: a corner or its middle
+local function insideshape(p)
+	local x, y, w, h = player.x, player.y, player.w, player.h - physics.stepup
+	return collision.inpoly(p, x + 2, y + 2) or collision.inpoly(p, x + w - 2, y + 2)
+		or collision.inpoly(p, x + 2, y + h) or collision.inpoly(p, x + w - 2, y + h)
+		or collision.inpoly(p, x + w / 2, y + h / 2)
+end
+
 local function slopes(fps)
 	local dt = function() return 1 / fps end
 
@@ -104,6 +113,44 @@ local function slopes(fps)
 			T.check(math.abs(player.y + player.h) < 2, "climbed the steep wall: feet at %.1f", player.y + player.h)
 		end,
 	})
+
+	-- the steep side, the hexagon's angled sides and the overhang's sloped
+	-- underside keep the player out, however they're met: falling or
+	-- jumping into them went through (the walls were tested by x alone)
+	local function staysout(name, n, x, y, keys, check)
+		T.job(("%s at %dfps"):format(name, fps), {
+			seconds = 2, dt = dt,
+			setup = function(job)
+				T.loadmap("debug_slopes.lua", "game")
+				put(x, y)
+			end,
+			each = function(job)
+				for frame, held in pairs(keys) do
+					if job.frame == frame then T.releaseall(); for _, k in ipairs(held) do T.hold(binds[k]) end end
+				end
+				if not job.inside and insideshape(shape(n)) then
+					job.inside = ("x %.0f y %.0f at %.2fs"):format(player.x, player.y, job.t)
+				end
+			end,
+			finish = function(job)
+				T.check(not job.inside, "%s: inside the shape, %s", name, tostring(job.inside))
+				if check then check(job, shape(n)) end
+			end,
+		})
+	end
+	-- at the steep side's foot, on the ground, not past the shape
+	local function atfoot(job, p)
+		T.check(player.x + player.w < p.x + 20, "not at the steep side's foot: x %.0f", player.x)
+		T.check(math.abs(player.y + player.h) < 2, "not on the ground: feet at %.1f", player.y + player.h)
+	end
+	staysout("fall onto a steep side", STEEP, 3330, -500, {}, atfoot)
+	staysout("fall onto a steep side moving right", STEEP, 3280, -500, { [1] = { "right" } }, atfoot)
+	staysout("jump into a steep side", STEEP, 3150, -80, { [1] = { "right" }, [5] = { "right", "jump" } }, atfoot)
+	staysout("slide into a steep side from against it", STEEP, 3150, -80,
+		{ [1] = { "right" }, [math.floor(fps)] = { "right", "slide" } }, atfoot)
+	staysout("jump right into the hexagon's side", HEX, 1380, -80, { [1] = { "right" }, [3] = { "right", "jump" } })
+	staysout("jump left into the hexagon's side", HEX, 1760, -80, { [1] = { "left" }, [3] = { "left", "jump" } })
+	staysout("jump into the overhang's underside", OVERHANG, 2900, -80, { [5] = { "jump" } })
 
 	T.job(("a ceiling stops a jump at %dfps"):format(fps), {
 		seconds = 1.2, dt = dt,
