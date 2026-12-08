@@ -62,6 +62,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | `slopes` | shaped platforms: standing, walking, landing, walls, ceilings, one-way, downhill slides, `debug_slopes2` run through walking and jumping, at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |
 | `traps` | logs, bridges, bricks, falling platforms, log variations | traps, falling platforms |
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
+| `goal` | after the goal the player can still walk, and nothing kills them | `player:die`, `world.complete`, the goal |
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |
 | `title` | title navigation by keys, mouse, wheel; choosing the gamepad; graphics options; the volume and gamepad kept in `game.cfg`; row and menu icons | `menus/title.lua`, `about.lua`, `titlestands.lua`, `joystick.lua`, `config.lua`, saving the volume |
 | `pause` | pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide | `sound.lua`, pausing in `input.lua`, the slide sound |

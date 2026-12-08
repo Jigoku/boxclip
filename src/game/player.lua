@@ -539,6 +539,10 @@ end
 
 
 function player:die(this)
+	-- nothing hurts once the goal is reached (the scoreboard is showing,
+	-- and the player can still walk on, out of view)
+	if world.complete then return end
+
 	if mode == "game" then
 
 		if self.hasshield then
