@@ -802,16 +802,10 @@ function world:update(dt)
 					world:init("game")
 				end
 			elseif world.door then
+				-- (the goal ends the level itself: portals:update)
 				local door = world.door
 				world.door = nil
 				if world:enterdoor(door) then return end
-			else
-				--check for activated "goal" entity
-				for _,p in ipairs(world.entities.portal) do
-					if p.type == "goal" and p.activated then
-						world:endoflevel()
-					end
-				end
 			end
 
 		end
