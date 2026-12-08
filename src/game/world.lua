@@ -631,25 +631,23 @@ function world:debug()
 			)
 
 
+			-- each entity list: how many, and how many drawn (if it counts
+			-- them, in world.<list>s), in two lines
+			local parts = {}
+			for _, list in ipairs(world:entitylists()) do
+				local plural = world:plural(list)
+				local drawn = world[plural]
+				parts[#parts + 1] = plural .. ": " .. #world.entities[list] .. (drawn and "(" .. drawn .. ")" or "")
+			end
+			parts[#parts + 1] = "total: " .. world:totalents() .. "(" .. world:totalentsdrawn() .. ")"
+			parts[#parts + 1] = "ccpf: " .. world.collision
+			local half = math.ceil(#parts / 2)
+			local text = ""
+			for i, part in ipairs(parts) do
+				text = text .. (i == 1 and "" or i == half + 1 and "\n" or " | ") .. part
+			end
 			love.graphics.setColor(1,0.4,1,1)
-			love.graphics.print(
-				"pickups: " .. #world.entities.pickup .. "(".. world.pickups .. ")" ..
-				" | coins: " .. #world.entities.coin .. "(".. world.coins .. ")" ..
-				" | enemies: " .. #world.entities.enemy .. "(".. world.enemies .. ")" ..
-				" | platforms: " .. #world.entities.platform .. "(".. world.platforms .. ")" ..
-				" | props: " .. #world.entities.prop .. "("..world.props .. ")" ..
-				" | springs: " .. #world.entities.spring .. "("..world.springs .. ")" ..
-				" | portals: " .. #world.entities.portal .. "("..world.portals .. ")" ..
-				" | crates: " .. #world.entities.crate .. "("..world.crates .. ")" .. "\n"..
-				"checkpoints: " .. #world.entities.checkpoint .. "("..world.checkpoints .. ")" ..
-				" | decals: " .. #world.entities.decal .. "("..world.decals .. ")" ..
-				" | bumpers: " .. #world.entities.bumper .. "("..world.bumpers .. ")" ..
-				" | traps: " .. #world.entities.trap .. "(" .. world.traps .. ")" ..
-				" | tips: " .. #world.entities.tip .. "(" .. world.tips .. ")" ..
-				" | total: " .. world:totalents() .. "(" .. world:totalentsdrawn() .. ")" ..
-				" | ccpf: " .. world.collision,
-				20, love.graphics.getHeight()-50
-			)
+			love.graphics.print(text, 20, love.graphics.getHeight()-50)
 		end
 
 	end
@@ -711,10 +709,29 @@ function world:totalents()
 end
 
 
+-- the entity lists, by name
+function world:entitylists()
+	local lists = {}
+	for list in pairs(world.entities) do lists[#lists + 1] = list end
+	table.sort(lists)
+	return lists
+end
+
+
+-- a list's name for many ("enemy": "enemies"), and where its draw
+-- counts the ones drawn (world.enemies)
+function world:plural(list)
+	return (list:gsub("y$", "ie")) .. "s"
+end
+
+
 function world:totalentsdrawn()
 	--returns total drawn entities visible on screen
-	return world.pickups+world.coins+world.enemies+world.platforms+world.crates+
-		world.checkpoints+world.portals+world.props+world.springs+world.decals+world.traps
+	local c = 0
+	for list in pairs(world.entities) do
+		c = c + (world[world:plural(list)] or 0)
+	end
+	return c
 end
 
 
