@@ -81,5 +81,6 @@ T.job("what it checks", {
 - **Animations and eased values take frames:** the title cursor grows into a row, fades run, and the camera eases. Check them a few dozen frames in, not on frame 1 or 2.
 - **The editor reselects under the pointer every frame** (`editor:selection()`), unless dragging, placing or shaping.
 - **Editor state carries over between jobs**, including `gridscale`, `snapping`, `paused`, `camera.scale`, `editor.attrtime` and `attrsteps`. Restore what a job changes. Calling `setattribute` directly bypasses the key-press reset of `attrtime`/`attrsteps`.
+- **`mapio.newmap` has ground** (a platform at y 0, x -300 to 300). A job that adds its own platforms there and needs only them should clear it first (`world.entities.platform = {}`, then `collision:rebuild()` after adding): otherwise the player stands on it too, and the test can pass on the bug it's meant to catch.
 - **Randomness:** the random seed is fixed (1), so runs repeat. Moving enemies and particles still differ slightly between source trees.
 - **Old code:** a test of new behaviour can't run on old code (`SRC=`). To show a bug existed, check it by hand or explain it; don't run tests on old trees as routine.

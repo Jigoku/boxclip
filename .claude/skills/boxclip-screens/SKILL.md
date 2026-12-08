@@ -41,6 +41,7 @@ SHOTS=$SCRATCH/shots.lua OUT=$SCRATCH/out tests/run.sh screens
   - `crop`.
   - `size`.
 - Always start with `titlescreen()`: it clears the splash, console, help and pause left by the scene before.
+- **Setting a game global needs `_G.`** (`_G.debug = true`): the file runs in its own environment, so a plain `debug = true` sets a local copy and the game never sees it. Reading globals works as usual.
 - `T.loadmap(name, "game" | "editing")` skips the act splash and fade. `mapio.newmap` gives a blank map.
 
 ## Pitfalls
@@ -66,6 +67,14 @@ git worktree add $SCRATCH/old HEAD          # or master, or a commit
 SRC=$SCRATCH/old/src SHOTS=$SCRATCH/shots.lua OUT=$SCRATCH/a tests/run.sh screens
 SHOTS=$SCRATCH/shots.lua OUT=$SCRATCH/b tests/run.sh screens
 git worktree remove $SCRATCH/old
+```
+
+A worktree has no submodules, so the game won't start from it: copy `src/game/HC` and `src/game/STALKER-X` in, without their `.git` files (those point at the main checkout's modules and break git commands in the worktree):
+
+```sh
+cp -r src/game/HC/. $SCRATCH/old/src/game/HC/
+cp -r src/game/STALKER-X/. $SCRATCH/old/src/game/STALKER-X/
+rm -f $SCRATCH/old/src/game/HC/.git $SCRATCH/old/src/game/STALKER-X/.git
 ```
 
 The tests come from the working tree either way, so a test that needs new code can't run on the old tree.
