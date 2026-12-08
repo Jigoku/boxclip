@@ -8,6 +8,9 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 - Coins and gems that land on a spring bounce on it, instead of resting inside it out of reach.
 - Nothing can kill the player once the goal is reached: running on past it while the scoreboard shows no longer costs a life.
 
+### Editor
+- A map whose theme no longer exists loads with the default theme, with an error in the console, instead of crashing.
+
 ## 0.3.1 (2026-12-07)
 
 Mostly polish and fixes. Maps saved with 0.3.1 need 0.3.1 or later to load: platforms are saved in a new form (below), which 0.3.0 can't read.

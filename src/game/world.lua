@@ -232,15 +232,19 @@ function world:settheme(theme)
 	--intialize default fallbacks
 	love.filesystem.load( "themes/default.lua" )( )
 
-	--set the desired theme name
-	world.theme = theme or "default"
-
-	--load the theme file
-	if love.filesystem.load( "themes/".. theme ..".lua" )( ) then
-		console:warn("world", "failed to set theme %s", theme)
-	else
+	--the theme's file sets its colours over the defaults; one missing or
+	--broken leaves the map on the default theme
+	theme = theme or "default"
+	local path = "themes/" .. tostring(theme) .. ".lua"
+	local chunk = love.filesystem.getInfo(path) and love.filesystem.load(path)
+	if chunk and pcall(chunk) then
 		console:debug("world", "set theme %s", theme)
+	else
+		console:error("world", "theme not found: %s, using default", tostring(theme))
+		love.filesystem.load( "themes/default.lua" )( )
+		theme = "default"
 	end
+	world.theme = theme
 
 	--the background follows the platform top, unless the theme sets it
 	if not accent_r then

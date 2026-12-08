@@ -142,7 +142,29 @@ T.job("unknown enemy type in map", {
 })
 
 
--- inview follows every camera change (the visible area is cached)
+T.job("missing theme in map", {
+	frames = 2,
+	setup = function()
+		writemap("test_badtheme.lua", "world:settheme(\"nosuchtheme\")\n")
+		local errors = {}
+		local log = console.error
+		console.error = function(self, tag, fmt, ...) errors[#errors + 1] = fmt:format(...); return log(self, tag, fmt, ...) end
+		local ok = T.loadmap("test_badtheme.lua", "game")
+		console.error = log
+		T.check(ok, "map with a missing theme did not load")
+		T.check(world.theme == "default", "theme is %s, not default", tostring(world.theme))
+		T.check(errors[1] and errors[1]:find("theme not found: nosuchtheme"), "no error logged: %s", tostring(errors[1]))
+		-- the map's colours are the default theme's
+		local got = { sky_r, sky_g, sky_b, platform_r, platform_g, platform_b }
+		love.filesystem.load("themes/default.lua")()
+		local want = { sky_r, sky_g, sky_b, platform_r, platform_g, platform_b }
+		world:settheme("default")
+		T.check(T.join(got, " ") == T.join(want, " "), "colours %s, not the default %s", T.join(got, " "), T.join(want, " "))
+	end,
+})
+
+-- inview follows every camera change (were the visible area ever cached:
+-- tried, and measured no faster)
 T.job("inview follows the camera", {
 	frames = 2,
 	setup = function()
