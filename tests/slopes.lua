@@ -152,6 +152,32 @@ local function slopes(fps)
 	staysout("jump left into the hexagon's side", HEX, 1760, -80, { [1] = { "left" }, [3] = { "left", "jump" } })
 	staysout("jump into the overhang's underside", OVERHANG, 2900, -80, { [5] = { "jump" } })
 
+	-- held into a steep side rising from the same shape's ground: stopped
+	-- at its foot, steady (it was pushed back too far every other update,
+	-- by the feet a little into the ground, so ran and stood by turns)
+	T.job(("held steady against a steep side at %dfps"):format(fps), {
+		seconds = 1.5, dt = dt,
+		setup = function(job)
+			T.loadmap(mapio.newmap, "game")
+			-- (only this shape: the blank map's ground would hold the player too)
+			world.entities.platform = {}
+			platforms:add({ x = -300, y = -160, w = 600, h = 240, clip = true,
+				points = {0,160,300,160,380,0,460,0,525,160,600,160,600,240,0,240} })
+			collision:rebuild()
+			put(-270, -80)
+			T.hold(binds.right)
+			job.changes = 0
+		end,
+		each = function(job)
+			if job.t > 1 and job.state and player.state ~= job.state then job.changes = job.changes + 1 end
+			job.state = player.state
+		end,
+		finish = function(job)
+			T.check(job.changes == 0, "the state changed %d times in 0.5s against the steep side", job.changes)
+			T.check(math.abs(player.x + player.w) < 2, "not at the steep side's foot (x 0): right side at %.2f", player.x + player.w)
+		end,
+	})
+
 	T.job(("a ceiling stops a jump at %dfps"):format(fps), {
 		seconds = 1.2, dt = dt,
 		setup = function(job)

@@ -438,12 +438,23 @@ local function pastline(e, px, py, x, y, w, h)
 end
 
 -- how far the box x, y, w, h is into edge e, if it overlaps the edge
--- (crosses its line, within its ends); else nil
+-- (crosses its line, within its ends); else nil. Only the part of the box
+-- alongside the edge counts (within a wall's height, a ceiling's width):
+-- the line goes on past the edge's ends, and a corner out there (eg; the
+-- feet, a little into the floor at a wall's foot) would be pushed too far
 local function intoedge(e, px, py, x, y, w, h)
 	local ax, ay, bx, by = e.ax + px, e.ay + py, e.bx + px, e.by + py
-	if x >= math.max(ax, bx) or x + w <= math.min(ax, bx)
-	or y >= math.max(ay, by) or y + h <= math.min(ay, by) then
+	local x1, x2 = math.min(ax, bx), math.max(ax, bx)
+	local y1, y2 = math.min(ay, by), math.max(ay, by)
+	if x >= x2 or x + w <= x1 or y >= y2 or y + h <= y1 then
 		return nil
+	end
+	if y2 - y1 >= x2 - x1 then
+		local top, bottom = math.max(y, y1), math.min(y + h, y2)
+		y, h = top, bottom - top
+	else
+		local left, right = math.max(x, x1), math.min(x + w, x2)
+		x, w = left, right - left
 	end
 	local depth = pastline(e, px, py, x, y, w, h)
 	-- (and the corner farthest from the solid side is out of it)
