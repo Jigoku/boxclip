@@ -33,6 +33,13 @@ end
 
 pickups.textures = textures:load(pickups.path)
 
+-- a pickup type's place in pickups.list (and pickups.textures)
+function pickups.slot(type)
+	for i, name in ipairs(pickups.list) do
+		if name == type then return i end
+	end
+end
+
 -- what each pickup scores when collected
 pickups.scores = { gem = 200, life = 1000, magnet = 1000, shield = 1000, star = 2500 }
 

@@ -199,11 +199,17 @@ function world:setcolour(key, hex)
 end
 
 
+-- the act splash's background texture, loaded once
+world.splashbg = love.graphics.newImage("data/images/platforms/0001.png")
+world.splashbg:setWrap("repeat", "repeat")
+
 function world:initsplash()
 	--loading/act overlay
+	local quad = world.splash.quad
 	world.splash = {}
-	world.splash.bg = love.graphics.newImage("data/images/platforms/0001.png")
-	world.splash.bg:setWrap("repeat", "repeat")
+	world.splash.bg = world.splashbg
+	-- made once (in drawsplash); its size follows the window's
+	world.splash.quad = quad
 	world.splash.active = true
 	world.splash.opacity = 1
 	world.splash.timer = 3
@@ -593,7 +599,7 @@ function world:drawhud()
 	love.graphics.printf("x"..player.lives, 20,love.graphics.getHeight()-40,50,"right",0,1,1)
 	love.graphics.setFont(fonts.hud)
 
-	love.graphics.draw(pickups.textures[2],20,love.graphics.getHeight()-40,0,0.5,0.5)
+	love.graphics.draw(pickups.textures[pickups.slot("life")],20,love.graphics.getHeight()-40,0,0.5,0.5)
 end
 
 function world:debug()
