@@ -4,6 +4,9 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 
 ## Unreleased
 
+### Game
+- Coins and gems that land on a spring bounce on it, instead of resting inside it out of reach.
+
 ## 0.3.1 (2026-12-07)
 
 Mostly polish and fixes. Maps saved with 0.3.1 need 0.3.1 or later to load: platforms are saved in a new form (below), which 0.3.0 can't read.

@@ -60,6 +60,97 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 	})
 end
 
+-- a spring facing dir, in the air in view but clear of the player, with a coin or
+-- pickup (thing: "coin" or a pickup type) dx, dy from its top left
+local function thinghere(dir, thing, dx, dy)
+	-- the blank map: nothing else in the way
+	T.loadmap(mapio.newmap, "game")
+	world.splash.opacity = 0
+	springs:add(player.x + 250, player.y - 150, dir, "spring_s")
+	local s = world.entities.spring[#world.entities.spring]
+	local e
+	if thing == "coin" then
+		coins:add(s.x + dx, s.y + dy)
+		e = world.entities.coin[#world.entities.coin]
+	else
+		e = pickups:add(s.x + dx, s.y + dy, thing)
+	end
+	return s, e
+end
+
+-- #125: a coin or gem that fell onto a spring rested inside it, out of reach
+T.job("coins and pickups are thrown the way a spring faces", {
+	setup = function()
+		local v = springs.byname.spring_s.vel
+		local want = { { 0, v }, { v, 0 }, { 0, -v }, { -v, 0 } }
+		for _, thing in ipairs({ "coin", "gem" }) do
+			for dir = 0, 3 do
+				local s, e = thinghere(dir, thing, 10, 5)
+				springs:update(1 / 60)
+				local wx, wy = want[dir + 1][1], want[dir + 1][2]
+				T.check((wx == 0 or e.xvel == wx) and (wy == 0 or e.yvel == wy) and s.fired == 0,
+					"%s, spring facing %d: xvel %s yvel %s fired %s", thing, dir, e.xvel, e.yvel, tostring(s.fired))
+				T.check(not collision:check(e.x, e.y, e.w, e.h, s.x, s.y, s.w, s.h),
+					"%s, spring facing %d: still inside the spring", thing, dir)
+			end
+		end
+	end,
+})
+
+for _, fps in ipairs({ 144, 60, 30 }) do
+	T.job(("a gem dropped on a spring keeps bouncing on it at %dfps"):format(fps), {
+		seconds = 4,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			job.s, job.e = thinghere(0, "gem", 20, -200)
+			job.throws, job.top = 0, job.e.y
+		end,
+		each = function(job)
+			local s, e = job.s, job.e
+			if s.fired == 0 then job.throws = job.throws + 1 end
+			job.top = math.min(job.top, e.y)
+			if e.y > s.y + s.h then
+				T.fail("the gem fell through the spring: y %.0f, spring %.0f to %.0f", e.y, s.y, s.y + s.h)
+				job.frames = job.frame
+				job.seconds = job.t
+			end
+		end,
+		finish = function(job)
+			T.check(job.throws >= 2, "the spring threw the gem %d times in 4s", job.throws)
+			T.check(job.top < job.s.y - 300, "the gem went up to %.0f, the spring is at %.0f", job.top, job.s.y)
+		end,
+	})
+end
+
+T.job("a gem keeps bouncing on a spring out of view", {
+	seconds = 4,
+	setup = function(job)
+		job.s, job.e = thinghere(0, "gem", 20, -200)
+		-- the spring and gem far below the player and the camera
+		job.s.y, job.e.y = job.s.y + 3000, job.e.y + 3000
+		job.throws = 0
+	end,
+	each = function(job)
+		if job.s.fired == 0 then job.throws = job.throws + 1 end
+	end,
+	finish = function(job)
+		T.check(not world:inview(job.s), "the spring was in view")
+		T.check(job.throws >= 2, "the spring threw the gem %d times in 4s", job.throws)
+		T.check(job.e.y < job.s.y, "the gem ended inside or below the spring: y %.0f, spring %.0f", job.e.y, job.s.y)
+	end,
+})
+
+T.job("a gem thrown sideways slows to a stop", {
+	seconds = 3,
+	setup = function(job)
+		job.s, job.e = thinghere(1, "gem", 10, 5)
+	end,
+	finish = function(job)
+		T.check(job.e.xvel == 0, "the gem still moves sideways: xvel %.1f", job.e.xvel)
+		T.check(job.e.x > job.s.x + job.s.w + 50, "the gem only went to x %.0f", job.e.x)
+	end,
+})
+
 T.job("springs stay still in the editor, kinds in palette order", {
 	frames = 10,
 	setup = function(job)

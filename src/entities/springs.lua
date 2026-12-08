@@ -6,7 +6,7 @@ springs = {}
 --[[
 	Springs: a pad on a coil, standing on a surface, facing dir (0,1,2,3:
 	up, right, down, left). The player touching one is thrown the way it
-	faces, and the pad shoots out, stretching the coil, then wobbles back.
+	faces (coins and pickups too), and the pad shoots out, stretching the coil, then wobbles back.
 	The images are made by tools/gensprings.py: the whole spring at rest
 	(its size and palette thumbnail), and the parts it is drawn from
 --]]
@@ -114,28 +114,47 @@ function springs:update(dt)
 			if collision:check(player.x,player.y,player.w,player.h,
 				spring.x, spring.y,spring.w,spring.h) then
 				player.jumping = true
-				spring.fired = 0
+				if spring.dir == 0 or spring.dir == 2 then
+					player.sliding = false
+					player.carried = false
+				end
 				joystick:vibrate(1,1,0.25)
-				sound:play(sound.effects["spring"])
-				if spring.dir == 0 then
-					player.sliding = false
-					player.carried = false
-					player.y = spring.y-player.h -1 *dt
-					player.yvel =  spring.vel
-				elseif spring.dir == 2 then
-					player.sliding = false
-					player.carried = false
-					player.y = spring.y +spring.h +1 *dt
-					player.yvel = -spring.vel
-				elseif spring.dir == 1 then
-					player.x = spring.x +spring.w +1 *dt
-					player.xvel = spring.vel
-				elseif spring.dir == 3 then
-					player.x = spring.x -player.w -1 *dt
-					player.xvel = -spring.vel
+				self:throw(spring, player, dt)
+			end
+		end
+
+		-- coins and pickups bounce on it too, or one that fell onto it
+		-- would rest inside it, out of reach (#125). In view or not: a
+		-- thrown one can be seen above a spring that's off screen
+		for _, list in ipairs({ world.entities.coin, world.entities.pickup }) do
+			for _, e in ipairs(list) do
+				if not e.collected and not e.attract and collision:check(e.x, e.y, e.w, e.h,
+					spring.x, spring.y, spring.w, spring.h) then
+					self:throw(spring, e, dt)
 				end
 			end
 		end
+	end
+end
+
+
+-- throw e (the player, a coin or a pickup) the way the spring faces, out
+-- of it, and fire it (heard only in view)
+function springs:throw(spring, e, dt)
+	spring.fired = 0
+	if world:inview(spring) then sound:play(sound.effects["spring"]) end
+	if spring.dir == 0 then
+		e.y = spring.y -e.h -1 *dt
+		e.yvel = spring.vel
+	elseif spring.dir == 2 then
+		e.y = spring.y +spring.h +1 *dt
+		e.yvel = -spring.vel
+	elseif spring.dir == 1 then
+		e.x = spring.x +spring.w +1 *dt
+		e.xvel = spring.vel
+	elseif spring.dir == 3 then
+		e.x = spring.x -e.w -1 *dt
+		e.xvel = -spring.vel
 	end
 end
 

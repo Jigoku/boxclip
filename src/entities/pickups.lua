@@ -58,6 +58,8 @@ function pickups:add(x,y,type,dropped)
 				slot = i,
 				-- a light tint: each channel a shade from 0.75 to 1
 				colour = {0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 1.0},
+				-- slows to a stop once thrown sideways (by a spring)
+				friction = 1500, dir = 0, lastdir = 0,
 				xvel = 0,
 				yvel = 0,
 				score = pickups.scores[type] or 0,

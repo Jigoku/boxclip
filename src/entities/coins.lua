@@ -45,6 +45,8 @@ function coins:add(x,y)
 		attract = false,
 		bounce = true,
 		state = "rotate",
+		-- slows to a stop once thrown sideways (by a spring)
+		friction = 1500, dir = 0, lastdir = 0,
 		xvel = 0,
 		yvel = 0,
 		score = 100,
