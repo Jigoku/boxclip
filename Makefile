@@ -15,7 +15,7 @@ LOVE_URL = https://github.com/love2d/love/releases/download/$(LOVE_VERSION)
 
 LOVE_FILE = dist/$(APP_NAME)-$(APP_VERSION).love
 
-.PHONY: portable all submodules win32 win64 linux32 linux64 install clean
+.PHONY: portable all submodules win32 win64 clean
 
 portable: submodules
 	@mkdir -p dist
@@ -23,7 +23,7 @@ portable: submodules
 	cd src && zip -9 -q -r ../$(LOVE_FILE) . -x '*.git*'
 	@echo "built $(LOVE_FILE)"
 
-all: portable win32 win64 linux32 linux64
+all: portable win32 win64
 
 # HC and STALKER-X are git submodules; the game does not run without them
 submodules:
@@ -43,12 +43,6 @@ win32 win64: portable
 		rm -f ../$(APP_NAME)-$(APP_VERSION)-$@.zip && \
 		zip -9 -q -r ../$(APP_NAME)-$(APP_VERSION)-$@.zip .
 	@echo "built dist/$@/$(APP_NAME)-$(APP_VERSION)-$@.zip"
-
-# not done yet: use the .love with a system LOVE
-linux32 linux64:
-	@:
-
-install:
 
 clean:
 	rm -rf dist
