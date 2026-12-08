@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Ricky Thomson and the Boxclip development team
+#
+# A pushed tag v<version> builds the release files and drafts its GitHub
+# release, to review and publish by hand (docs/release.md). Run by hand
+# (workflow_dispatch) it's a dry run: the files and notes are kept as a
+# workflow artifact, and no release is made.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' src/conf.lua)
+          build=$(sed -n 's/^build *= *"\(.*\)"/\1/p' src/conf.lua)
+          test -n "$version" || { echo "no version in src/conf.lua"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "tag $GITHUB_REF_NAME doesn't match version $version in src/conf.lua"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      - name: Install tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q luajit zip unzip wget
+
+      - name: Syntax check
+        run: |
+          status=0
+          for f in $(find src tests -name '*.lua' -not -path 'src/game/HC/*' -not -path 'src/game/STALKER-X/*'); do
+            luajit -bl "$f" > /dev/null || status=1
+          done
+          exit $status
+
+      - name: Code map
+        run: python3 tools/checkcodemap.py
+
+      - name: Build
+        run: make all
+
+      - name: Gather files and checksums
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release
+          cp "dist/boxclip-$VERSION.love" \
+             "dist/win32/boxclip-$VERSION-win32.zip" \
+             "dist/win64/boxclip-$VERSION-win64.zip" release/
+          cd release && sha256sum * > SHA256SUMS && cat SHA256SUMS
+
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # a CHANGELOG.md section ("## <name> ..."), without its heading
+          section() {
+            awk -v v="$1" '
+              /^## / { if (found) exit; if (index($0 " ", "## " v " ") == 1) { found = 1; next } }
+              found { print }
+            ' CHANGELOG.md
+          }
+          section "$VERSION" > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "no section for $VERSION in CHANGELOG.md"; exit 1
+            fi
+            # a dry run before the release: the notes so far
+            echo "no section for $VERSION in CHANGELOG.md yet: using Unreleased"
+            section Unreleased > notes.md
+          fi
+          cat >> notes.md <<EOF
+
+          ### Which download
+          - \`boxclip-$VERSION.love\`: runs anywhere [LÖVE 11.5](https://love2d.org/) is installed (Linux, macOS, Windows).
+          - \`boxclip-$VERSION-win32.zip\` / \`-win64.zip\`: Windows, with LÖVE included: unzip and run \`boxclip-$VERSION-win64.exe\` (or win32).
+          - \`SHA256SUMS\`: checksums of the files (\`sha256sum -c SHA256SUMS\`).
+          EOF
+          cp notes.md release/
+
+      - name: Keep files (dry run)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: boxclip-${{ steps.version.outputs.version }}-dry-run
+          path: release/
+
+      - name: Draft the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "release v$VERSION already exists: not touching it"; exit 1
+          fi
+          pre=
+          case "$BUILD" in *alpha*|*beta*) pre=--prerelease;; esac
+          gh release create "v$VERSION" --draft --verify-tag $pre \
+            --title "Boxclip $VERSION" --notes-file release/notes.md \
+            release/boxclip-* release/SHA256SUMS

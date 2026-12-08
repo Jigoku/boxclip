@@ -45,7 +45,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 
 ## Verification
 
-`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
+`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A pushed tag drafts its release (`release.yml`, see `docs/release.md`). Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
 
 1. Syntax-check every changed Lua file.
 2. Run only the tests needed to confirm the change: the one for what it changes (below), or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.

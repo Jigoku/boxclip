@@ -17,16 +17,14 @@ The release's own commits (version, screenshots, notes) go on a `release-<versio
 5. **Merge:**
    - `git switch master && git merge --ff-only release-<version>` (rebase the branch onto master first if master moved on), then `git push origin master`. The checks run on the push.
    - Delete the branch: `git branch -d release-<version>`.
-6. **Build:**
-   - `make clean && make win32 win64` gives `dist/boxclip-<version>.love` and `dist/win32|win64/boxclip-<version>-win32|win64.zip`.
-   - The Windows builds download LÖVE 11.5 (needs `wget`).
-   - `dist/` is never committed.
-7. **Tag:** `git tag -m "Boxclip <version>" v<version>` on master's release-notes commit (tags are signed, so they need a message), then `git push origin v<version>`. The ruleset covers branches, not tags.
-8. **GitHub release:** the version's changelog section, as a notes file.
-   ```sh
-   gh release create v<version> --prerelease --title "Boxclip <version>" --notes-file <notes.md> \
-     dist/boxclip-<version>.love dist/win32/boxclip-<version>-win32.zip dist/win64/boxclip-<version>-win64.zip
-   ```
-   - It's a pre-release while `build` is `-alpha`.
-   - Check the result with `gh release view v<version>`.
+6. **Tag:** `git tag -m "Boxclip <version>" v<version>` on master's release-notes commit (tags are signed, so they need a message), then `git push origin v<version>`. The ruleset covers branches, not tags.
+7. **Build and draft:** the pushed tag runs `.github/workflows/release.yml` (Actions tab, or `gh run watch`). It:
+   - fails if the tag isn't `v` + `version` from `src/conf.lua`, or `CHANGELOG.md` has no section for it;
+   - runs the syntax and code map checks, then `make all`: `boxclip-<version>.love` and the win32 and win64 zips (with LÖVE 11.5);
+   - writes `SHA256SUMS` and the notes: the version's changelog section, then a "Which download" note;
+   - creates a **draft** release with them, a pre-release while `build` is `-alpha` or `-beta`. It won't touch a release that already exists.
+
+   Before a release, try it with a dry run: `gh workflow run release.yml`, then `gh run download` the files and notes (no release is made).
+   If the workflow can't run, build locally (`make clean && make all`, needs `wget`; `dist/` is never committed) and `gh release create` by hand, with the same notes.
+8. **Publish:** check the draft (`gh release view v<version>`: notes, the four files), then publish it: `gh release edit v<version> --draft=false`, or on the web.
 9. **Back to development:** bump `version` in `src/conf.lua` to the next patch ("Bump version to 0.3.1 for development") on a branch, and land it on master like any other change.
