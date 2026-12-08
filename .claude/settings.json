@@ -1,4 +1,28 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(luajit -bl:*)",
+      "Bash(tests/run.sh:*)",
+      "Bash(xvfb-run tests/run.sh:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(ls:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git add -f:*)",
+      "Bash(git add --force:*)",
+      "Edit(src/game/HC/**)",
+      "Write(src/game/HC/**)",
+      "Edit(src/game/STALKER-X/**)",
+      "Write(src/game/STALKER-X/**)",
+      "Edit(dist/**)",
+      "Write(dist/**)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {
