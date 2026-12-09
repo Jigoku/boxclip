@@ -759,8 +759,7 @@ function editor:draw()
 		self:drawtexturesel()
 	end
 
-	if self.showmmap then self:drawmmap() end
-	self:drawmmapkey()
+	if self.showmmap then self:drawmmap() else self:drawmmappanel() end
 	self:drawstatus()
 	self:drawkeystrip()
 	self:drawtoolbar()

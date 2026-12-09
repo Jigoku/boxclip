@@ -133,27 +133,30 @@ T.job("the key strip", {
 })
 
 
--- the minimap's key (M) as a chip: above the minimap, or where its bottom
--- would be while hidden; clear of the minimap and the toolbar either way
-T.job("the minimap's key chip", {
+-- the minimap's panel, framed as the status box: a heading with its key
+-- (M, "hide"); hidden, only the heading ("show"); clear of the toolbar
+T.job("the minimap's panel", {
 	frames = 2,
 	setup = function()
 		editmap()
-		local f = ui.theme.fonts.small
-		local keyh = f:getHeight() + 10
 		local toolbar = love.graphics.getHeight() - editor.toolbarh
+		local heights = {}
 		for _, shown in ipairs({ true, false }) do
 			editor.showmmap = shown
-			local x, y, w, h = editor:mmapbox()
-			local kx, ky = editor:mmapkeypos()
-			T.check(ky + keyh <= toolbar, "minimap %s: the chip reaches the toolbar", tostring(shown))
+			local cx, cy, x, y, w, h, hint = editor:mmapbox()
+			T.check(y + h <= toolbar, "minimap %s: the panel reaches the toolbar", tostring(shown))
+			T.check(hint[1].key == "M" and hint[2] == (shown and "hide" or "show"), "minimap %s: heading shows %s %s",
+				tostring(shown), tostring(hint[1].key), tostring(hint[2]))
 			if shown then
-				T.check(ky + keyh <= y and kx >= x, "the chip is on the minimap (%d,%d; minimap at %d,%d)", kx, ky, x, y)
-			else
-				T.check(ky + keyh <= y + h and ky >= y, "hidden: the chip isn't where the minimap would be")
+				T.check(cy >= y + editor:mmapheadh() - 4 and cy + editor.mmaph <= y + h, "the map isn't below its heading")
+				T.check(cx >= x and cx + editor.mmapw + 12 <= x + w, "the map isn't inside its panel")
 			end
+			heights[shown] = h
 		end
+		T.check(heights[false] < heights[true] / 2, "hidden, the panel is %d high (shown %d)", heights[false], heights[true])
 		editor.showmmap = true
+		local ok, err = pcall(editor.drawmmappanel, editor)
+		T.check(ok, "drawing the panel: %s", tostring(err))
 	end,
 })
 
