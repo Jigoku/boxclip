@@ -2,8 +2,8 @@
 -- Copyright (C) 2026 Ricky Thomson and the Boxclip development team
 
 --[[
-	caskets: small chests, solid like crates (physics:crates), that fall
-	and don't break: landing on one in game opens its lid, and it throws out its
+	caskets: small chests, solid only from above (physics:crates), so
+	they can be walked past, that fall and don't break: landing on one in game opens its lid, and it throws out its
 	gems one at a time, each within a cone either side of straight up.
 	Open, it stays solid and empty until the map is loaded again. Three
 	styles (tools/gencasket.py), chosen with the texture wheel

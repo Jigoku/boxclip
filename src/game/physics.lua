@@ -210,14 +210,21 @@ function physics:crates(object,dt)
 		end
 	end
 
-	-- caskets are solid too, and don't break: the player landing on a
-	-- closed one opens it, and hops off it
+	-- caskets are solid only from above, as a one-way platform, so they
+	-- can be walked past and jumped up through; they don't break. The
+	-- player landing on a closed one opens it, and hops off it
 	for _, casket in ipairs(world.entities.casket) do
 		local box = casket ~= object and caskets:solid(casket)
-		if box and collision:swept(object, box) then
-			local opens = object == player and mode == "game" and not casket.opened
-				and not object.sliding and object.yvel <= 0 and collision:top(object, box)
-			self:solidbox(object, box, dt, true)
+		if box and object.yvel and object.yvel <= 0 and collision:swept(object, box) and collision:top(object, box) then
+			local opens = object == player and mode == "game" and not casket.opened and not object.sliding
+			object.carried, object.candrop = true, false
+			object.newY = box.y - object.h -1 *dt
+			if object.bounce then
+				self:bounce(object)
+			else
+				object.jumping = false
+				object.yvel = 0
+			end
 			if opens then
 				caskets:open(casket)
 				object.jumping = true
@@ -228,10 +235,9 @@ function physics:crates(object,dt)
 end
 
 
--- object against a solid box (a crate, or a casket's): stopped at its
--- sides, top and bottom. land: one jumping onto its top stands on it, as
--- on a platform (else, as on a crate, it bounces off)
-function physics:solidbox(object, box, dt, land)
+-- object against a crate: stopped at its sides, top and bottom; one
+-- jumping onto its top bounces off it
+function physics:solidbox(object, box, dt)
 	object.candrop = false
 	object.carried = false
 
@@ -240,12 +246,11 @@ function physics:solidbox(object, box, dt, land)
 			object.carried = true
 			object.newY = box.y - object.h -1 *dt
 
-			if object.jumping and not land then
+			if object.jumping then
 				object.yvel = player.jumpheight
 			elseif object.bounce then
 				self:bounce(object)
 			else
-				if land then object.jumping = false end
 				object.yvel = 0
 			end
 

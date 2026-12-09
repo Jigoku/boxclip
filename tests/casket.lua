@@ -4,8 +4,9 @@
 --[[
 	casket: landing on one opens it, and it throws out its five gems one
 	by one, each within the cone either side of up, none collectable at
-	once; the player hops off and can stand on it, open. Walking into its
-	side or jumping into it from below doesn't open it. It falls and lands
+	once; the player hops off and can stand on it, open. It's solid only
+	from above: the player walks past it, and walking past or jumping up
+	into it doesn't open it. It falls and lands
 	on the ground or a crate, dropping when the crate breaks, and tilts to
 	a slope it lands on, throwing along its tilt. Saved and loaded with
 	its style. At any frame rate
@@ -84,22 +85,35 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 	})
 end
 
-T.job("walking into a casket's side doesn't open it", {
-	seconds = 1.5,
+T.job("the player walks past a casket, and it doesn't open", {
+	seconds = 2,
 	setup = function(job)
 		job.e = setup()
 		player.x = job.e.x - player.w - 60
+		job.ground = player.y
 	end,
-	each = function() T.hold(binds.right) end,
+	each = function(job)
+		local e = job.e
+		if player.x > e.x + e.w + 10 then
+			job.past = true
+			T.releaseall()
+			player.xvel = 0
+		elseif not job.past then
+			T.hold(binds.right)
+		end
+		if math.abs(player.y - job.ground) > 1 then job.climbed = true end
+	end,
 	finish = function(job)
 		local e = job.e
-		T.check(not e.opened, "walking into its side opened it")
-		T.check(player.x + player.w <= e.x + 1, "the player walked into it: right edge %.1f, its left %.1f", player.x + player.w, e.x)
+		T.check(job.past, "the player didn't get past it: right edge %.1f, its right %.1f", player.x + player.w, e.x + e.w)
+		T.check(not job.climbed, "the player left the ground walking past it")
+		T.check(not e.opened, "walking past opened it")
 	end,
 })
 
-T.job("jumping into a casket from below doesn't open it", {
-	frames = 30,
+-- rising into it from below: it isn't a ceiling, and doesn't open
+T.job("jumping up into a casket goes through it, and doesn't open it", {
+	frames = 15,
 	setup = function(job)
 		job.e = setup()
 		local e = job.e
@@ -112,7 +126,10 @@ T.job("jumping into a casket from below doesn't open it", {
 	-- held in the air (they fall)
 	each = function(job) job.e.y, job.e.yvel = -300, 0 end,
 	finish = function(job)
-		T.check(not job.e.opened, "a jump into it from below opened it")
+		local e = job.e
+		T.check(player.yvel > 0, "the player isn't still rising (yvel %.1f)", player.yvel)
+		T.check(player.y < e.y + e.h, "the player was stopped under it: top %.1f, its bottom %.1f", player.y, e.y + e.h)
+		T.check(not e.opened, "a jump up into it opened it")
 	end,
 })
 
