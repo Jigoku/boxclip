@@ -45,7 +45,7 @@ end
 function bee:checkCollision(enemy, dt)
 	
 	enemy.y = enemy.yorigin - (10*math.sin(enemy.ticks*enemy.yspeed*math.pi)) + 20
-	enemy.ticks = enemy.ticks +1
+	enemy.ticks = enemy.ticks + dt * 60 -- frames at 60 fps, so it bobs by time
 	physics:movex(enemy, dt)
 	physics:update(enemy)
 	

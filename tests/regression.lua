@@ -352,6 +352,25 @@ T.job("the magnet's pull ends with it", {
 })
 
 
+-- bees and birds bob by time, the same at any frame rate
+T.job("bees and birds bob by time", {
+	setup = function()
+		T.loadmap(mapio.newmap, "game")
+		for _, kind in ipairs({ "bee", "bird" }) do
+			local ys = {}
+			for _, fps in ipairs({ 30, 144 }) do
+				enemies:add(0, -300, 0, 0, 0, kind)
+				local e = world.entities.enemy[#world.entities.enemy]
+				e.ticks = 0
+				for _ = 1, fps do enemies.types[kind]:checkCollision(e, 1 / fps) end
+				ys[#ys + 1] = e.y
+			end
+			T.check(math.abs(ys[1] - ys[2]) < 1, "%s after 1 s: y %.2f at 30 fps, %.2f at 144", kind, ys[1], ys[2])
+		end
+	end,
+})
+
+
 -- console backspace deletes a whole character on the press, nothing more
 -- until held 0.4 s, then repeats
 T.job("console backspace", {
