@@ -27,6 +27,10 @@ local traceback = debug.traceback
 local concat = table.concat
 
 
+-- the game's own error handler (main.lua), for regression to try (as
+-- T.gameerrorhandler); the harness's replaces it below
+local gameerrorhandler = love.errorhandler
+
 -- an error outside a job (in the test files themselves, love.load or the
 -- game loop) prints and fails the run, instead of leaving LOVE's error
 -- screen open until run.sh times out; set first, to catch errors below
@@ -46,6 +50,7 @@ love.filesystem.createDirectory("out")
 
 T = { jobs = {}, fails = 0, known = 0, frame = 0 }
 T.join = concat
+T.gameerrorhandler = gameerrorhandler
 
 
 function T.log(fmt, ...)

@@ -267,3 +267,18 @@ T.job("popups fade out together", {
 		T.check(#popups == 0, "%d of 3 faded popups were left", #popups)
 	end,
 })
+
+
+-- LOVE's error handler uses debug.traceback and table.concat, which the game
+-- replaces; the game's handler puts them back, so an error shows its screen.
+-- Last: the handler resets graphics and stops sound
+T.job("the error handler survives the game's globals", {
+	setup = function()
+		local flag, merge, p = debug, table.concat, print
+		print = function() end
+		local ok, res = pcall(T.gameerrorhandler, "probe")
+		print = p
+		T.check(ok and type(res) == "function", "the error handler failed: %s", tostring(res))
+		debug, table.concat = flag, merge
+	end,
+})

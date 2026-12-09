@@ -7,7 +7,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | File | What it holds |
 |---|---|
 | `conf.lua` | window defaults (1024×768, vsync -1), `name`, `version`, `build` |
-| `main.lua` | `love.load` requires the subsystems in order (order matters); `love.update` and `love.draw` route by `mode`; `love.resize` resets the camera |
+| `main.lua` | `love.load` requires the subsystems in order (order matters); `love.update` and `love.draw` route by `mode`; `love.resize` resets the camera; `love.errorhandler` restores the standard `debug` and `table.concat` for LÖVE's own handler |
 | `tools.lua` | Lua helpers (`math.round`, `ripairs`, `table.copy`, …); replaces `table.concat` with a list merge; **wraps `love.graphics.newImage`** to give every image mipmaps, unless it's given its own settings |
 | `config.lua` | `game.cfg` in the save folder: `config:get` / `config:set` |
 | `input.lua` | keys and gamepad routed by `mode`; pause (`input:togglepause`: P, or a gamepad's Start); wraps editor input in undo steps (`editor:beginchange` / `endchange`) |

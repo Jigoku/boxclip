@@ -23,6 +23,16 @@
 	Boxclip 2d engine by ricky thomson
 --]]
 
+-- love.load replaces the globals debug (a flag) and table.concat (tools.lua's
+-- list merge), which LOVE's error handler uses: put the standard ones back
+-- for it, or an error closes the window without the error screen
+local stddebug, stdconcat = debug, table.concat
+local errorhandler = love.errorhandler or love.errhand
+function love.errorhandler(msg)
+	debug, table.concat = stddebug, stdconcat
+	return errorhandler(msg)
+end
+
 function love.load(args)
 
 	debug = false
