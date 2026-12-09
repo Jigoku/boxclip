@@ -229,6 +229,10 @@ T.job("a casket on a crate drops when the crate breaks", {
 	finish = function(job)
 		local e = job.e
 		T.check(math.abs(e.y + e.h) < 1, "it didn't drop to the ground: bottom at %.2f", e.y + e.h)
+		-- what the crate dropped, and a gem thrown, aren't saved with the map
+		caskets:throw(e)
+		T.check(#world.entities.pickup == 2, "%d pickups dropped, not 2", #world.entities.pickup)
+		T.check(not mapio:maptext():find("pickups:add", 1, true), "a dropped pickup was saved")
 	end,
 })
 

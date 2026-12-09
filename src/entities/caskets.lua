@@ -106,7 +106,7 @@ end
 
 -- throw one gem out of casket e's mouth, upwards within the cone
 function caskets:throw(e)
-	local gem = pickups:add(0, 0, "gem")
+	local gem = pickups:add(0, 0, "gem", true)
 	if not gem then return end
 	-- its mouth, turned with it about its bottom middle
 	local up = e.h - self.lid

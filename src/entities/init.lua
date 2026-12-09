@@ -17,7 +17,8 @@ local path = "entities/"
 		updateorder  when world:update calls module:update(dt), if it has
 		             one; beforeplayer: updated before the player
 		saveorder    when a map's entities of this list are saved, each as
-		             the line save(e) returns (a call that adds it again)
+		             the line save(e) returns (a call that adds it again),
+		             or none if it returns nil
 		tab          the browser tab its palette entries go in
 		mmap         its colour on the editor's minimap, or a function(e)
 		             returning one
@@ -134,11 +135,13 @@ function entities:update(dt, before)
 end
 
 
--- write each entity as a line of a map file
+-- write each entity as a line of a map file (none for one whose save
+-- gives nil, eg; a pickup dropped in play)
 function entities:save(fh)
 	for _, def in ipairs(self.saved) do
 		for _, e in ipairs(world.entities[def.list]) do
-			fh:write(def.save(e) .. "\n")
+			local line = def.save(e)
+			if line then fh:write(line .. "\n") end
 		end
 	end
 end

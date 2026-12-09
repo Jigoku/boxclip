@@ -201,7 +201,7 @@ function physics:crates(object,dt)
 				joystick:vibrate(0.5,0.5,0.25)
 				sound:play(sound.effects["crate"])
 				-- what the crate held, centred on it by its own size
-				local pickup = pickups:add(crate.x+crate.w/2, crate.y+crate.h/2, crate.type)
+				local pickup = pickups:add(crate.x+crate.w/2, crate.y+crate.h/2, crate.type, true)
 				if pickup then
 					pickup.x, pickup.y = pickup.x - pickup.w/2, pickup.y - pickup.h/2
 				end

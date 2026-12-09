@@ -10,9 +10,13 @@ entities:register("pickup", pickups, {
 	draworder = 100, updateorder = 80, saveorder = 30,
 	tab = "Pickups",
 	mmap = {0.58, 1, 0.58, 1},
+	-- one dropped in play (out of a crate or casket) isn't part of the map
 	save = function(e)
+		if e.dropped then return nil end
 		return "pickups:add("..math.round(e.x)..","..math.round(e.y)..","..mapio.quote(e.type)..")"
 	end,
+	-- one pasted in the editor is placed, and part of the map
+	paste = function(e) e.dropped = false end,
 })
 
 -- the images' names, in the order textures:load gives the images, so a
