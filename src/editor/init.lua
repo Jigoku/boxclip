@@ -256,10 +256,20 @@ function editor:nudgepointer(dx, dy)
 end
 
 
+-- the entities as play testing begins (F1, or a map loaded into the
+-- editor): what saving and undo keep while it goes on (mapio:maptext)
+editor.playtest = nil
+
+function editor:startplaytest()
+	self.playtest = mapio:entitytext()
+end
+
+
 -- what a key strip binding does, by its key or a click on the strip
 function editor:runbind(name)
 	if name == "edittoggle" then
 		editing = not editing
+		if not editing then self:startplaytest() end
 		player.xvel = 0
 		player.yvel = 0
 		player.angle = 0
@@ -278,6 +288,10 @@ function editor:keypressed(key)
 	if self:undokey(key) then return end
 
 	if key == self.binds.edittoggle then self:runbind("edittoggle") end
+
+	-- map settings and saving, editing or play testing
+	if key == self.binds.savemap then self:runbind("savemap") end
+	if key == self.binds.mapsettings then self:runbind("mapsettings") end
 
 	if key == self.binds.helptoggle then self.showhelpmenu = not self.showhelpmenu end
 	if key == self.binds.maptoggle then self.showmmap = not self.showmmap end
@@ -301,8 +315,6 @@ function editor:keypressed(key)
 		if key == self.binds.snaptoggle then self:togglesnap() end
 		if key == self.binds.respawn then self:sendtospawn() end
 		if key == self.binds.showinfo then self.showinfo = not self.showinfo end
-		if key == self.binds.savemap then self:runbind("savemap") end
-		if key == self.binds.mapsettings then self:runbind("mapsettings") end
 
 		if key == self.binds.musicprev then
 			world.mapmusic = sound:stepmusic(world.mapmusic, -1)

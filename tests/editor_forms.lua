@@ -445,3 +445,41 @@ T.job("help window", {
 		editor.entsel = 1
 	end,
 })
+
+
+-- while play testing, F2 and F3 open their forms too (the player held
+-- still); saving keeps the entities as they were when play testing began
+-- (play moves and breaks things), with settings changed since
+T.job("map settings and saving while play testing", {
+	frames = 2,
+	setup = function()
+		editmap()
+		coins:add(100, -300)
+		local coin = world.entities.coin[#world.entities.coin]
+		love.keypressed(editor.binds.edittoggle)
+		T.check(not editing, "F1 didn't start play testing")
+
+		love.keypressed(editor.binds.mapsettings)
+		T.check(editor.settings and input.override, "F2 didn't open the map settings while play testing")
+		world.maptitle = "Play tested"
+		editor:savesettings()
+		T.check(not editing and input.override == nil, "closing the settings left play testing or held the player")
+
+		-- play moves the coin, and breaks nothing that saves
+		coin.x, coin.y = 900, 900
+		love.keypressed(editor.binds.savemap)
+		T.check(editor.prompt, "F3 didn't open the save prompt while play testing")
+		editor.prompt.name = "test_playtest"
+		love.keypressed("return")
+		local text = love.filesystem.read("maps/test_playtest.lua") or ""
+		T.check(text:find("coins:add(100,-300)", 1, true), "the coin wasn't saved where it was placed")
+		T.check(not text:find("coins:add(900,900)", 1, true), "the coin was saved where play moved it")
+		T.check(text:find('"Play tested"', 1, true), "the title set while play testing wasn't saved")
+		love.filesystem.remove("maps/test_playtest.lua")
+
+		-- back to editing: saving writes the map as it is again
+		love.keypressed(editor.binds.edittoggle)
+		T.check(editing, "F1 didn't go back to editing")
+		T.check(mapio:maptext():find("coins:add(900,900)", 1, true), "editing saves a snapshot, not the map")
+	end,
+})

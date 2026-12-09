@@ -101,9 +101,19 @@ function mapio:maptext()
 	end
 
 
-	--each entity as a call that adds it again (entities:register)
-	entities:save(out)
+	--each entity as a call that adds it again (entities:register); while
+	--play testing in the editor, as they were when it began (play moves
+	--and breaks things), see editor:startplaytest
+	out:write(mode == "editing" and not editing and editor.playtest or self:entitytext())
 
+	return join(parts)
+end
+
+
+-- each entity's line, as a map file has them
+function mapio:entitytext()
+	local parts = {}
+	entities:save({ write = function(_, s) parts[#parts + 1] = s end })
 	return join(parts)
 end
 

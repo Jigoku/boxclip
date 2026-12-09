@@ -111,6 +111,8 @@ function editor:restore(text)
 		if portal.type == "spawn" then player.spawnX, player.spawnY = portal.x, portal.y end
 	end
 	collision:rebuild()
+	-- undone while play testing: the step is the map play testing goes on from
+	if not editing then self:startplaytest() end
 end
 
 

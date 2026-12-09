@@ -148,6 +148,8 @@ function world:init(gamemode)
 	world:resetcamera()
 	collision:rebuild()
 	world:savestate()
+	-- the editor opens play testing: the map as loaded is what it saves
+	if mode == "editing" and editor and editor.startplaytest then editor:startplaytest() end
 
 	--enable cheats, if any
 	if cheats.catlife then player.lives = player.lives +  9 end
