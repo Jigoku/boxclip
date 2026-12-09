@@ -19,13 +19,12 @@ local rates = {
 -- known, not fixed
 local known = {}
 
+-- New Map as it is: the player on its one platform, with a wall either
+-- side standing on it (through one, the player runs off its end)
 local function build(wall)
 	T.loadmap(mapio.newmap, "game")
-	world.entities.enemy = {}
 
-	-- a floor under the player, and a wall either side
-	local fy = player.y + player.h + 2
-	platforms:add({ x = player.x - 400, y = fy, w = 1200, h = 40, clip = true })
+	local fy = player.y + player.h
 	for _, wx in ipairs({ player.x + 200, player.x - 260 }) do
 		if wall == "solid" then
 			platforms:add({ x = wx, y = fy - 300, w = 60, h = 300, clip = true })
