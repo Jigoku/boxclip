@@ -57,7 +57,7 @@ A new entity type needs only its own file (see AGENTS.md).
 | `editor/draw/selection.lua` | drawing selection: the selection box or a shaped platform's outline (`drawselbox`), what a click would place, the pointer (`drawcursor`), the yellow squares on swing pivots (`drawpivots`) |
 | `editor/draw/status.lua` | the overlays: the key strip at the top left (`editor.keystripkeys`, `keystrip`, `drawkeystrip`; a click runs `editor:runbind`, as its key does; toasts and the texture menu go below it, `keystripbottom`), the status box (`drawstatus`), entity coordinates (`drawinfo`), the minimap (`drawmmap`, `mmapbox`; its key as a chip above it, `drawmmapkey`), the texture and music menus, `editor:toast` |
 | `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
-| `editor/help.lua` | the help window (H), built from the binds |
+| `editor/help.lua` | the help window (H), built from the binds: one column, scrolled by the wheel, keys and its scroll bar (`helplayout`, `helpscroll`) |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
 | `editor/mapsettings.lua`, `saveprompt.lua` | map settings (F2), the save prompt (F3) |
 | `editor/shape.lua` | shape mode (Q): outlines of platforms and holes, their handles (`[` / `]` levels; one near the pointer pulls the cursor onto it, `cursorat`; several selected by Ctrl+click or a box, `shapesel`, and moved together), the fog over the rest |

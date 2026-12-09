@@ -293,7 +293,10 @@ function editor:keypressed(key)
 	if key == self.binds.savemap then self:runbind("savemap") end
 	if key == self.binds.mapsettings then self:runbind("mapsettings") end
 
-	if key == self.binds.helptoggle then self.showhelpmenu = not self.showhelpmenu end
+	if key == self.binds.helptoggle then
+		self.showhelpmenu = not self.showhelpmenu
+		self.helpscroll = 0
+	end
 	if key == self.binds.maptoggle then self.showmmap = not self.showmmap end
 
 	--free roaming
@@ -461,6 +464,7 @@ end
 function editor:wheelmoved(dx, dy)
 	if self.settings then self:settingswheel(dy) end
 	if self.browser then self:browserwheel(dy) end
+	if self.showhelpmenu then self:helpscrollby(-dy * self:helplayout().rowh * 3) end
 	if self:modal() then return end
     if love.keyboard.isDown(self.binds.camera) then
 		--camera zoom
@@ -520,7 +524,11 @@ function editor:mousepressed(x,y,button)
 		if self.settings then self:settingspressed(x, y, button)
 		elseif self.browser then self:browserpressed(x, y, button)
 		elseif self.prompt and button == 1 and ui.over(self.promptclose, x, y) then self:closesave()
-		elseif self.showhelpmenu and button == 1 and ui.over(self.helpclose, x, y) then self.showhelpmenu = false end
+		elseif self.showhelpmenu and button == 1 and ui.over(self.helpclose, x, y) then self.showhelpmenu = false
+		elseif self.showhelpmenu and button == 1 and self:overhelpbar(x, y) then
+			self.helpdrag = true
+			self:helpscrollto(y)
+		end
 		return
 	end
 
@@ -562,6 +570,7 @@ end
 function editor:mousereleased(x,y,button)
 	--check if we have selected a draggable entity, then place if necessary
 	if self.settings then self:settingsreleased() end
+	self.helpdrag = false
 	local modal, toolbar = self.modalpress, self.toolbarpress
 	self.modalpress, self.toolbarpress = nil, nil
 	if modal or toolbar or self:modal() then return end
@@ -927,6 +936,7 @@ end
 function editor:mousemoved(x,y,dx,dy)
 	if self.settings then self:settingsdrag(x, y) end
 	if self.browser then self:browserhover(x, y) end
+	if self.helpdrag then self:helpscrollto(y) end
 	if not editing or self:modal() then return end
 
 	self.mouse.old_pos.x = self.mouse.x
@@ -974,9 +984,18 @@ function editor:modal()
 end
 
 
--- a key while the help window is open: it or Escape closes it
+-- a key while the help window is open: it or Escape closes it; the
+-- arrows, Page Up / Down, Home and End scroll it
 function editor:helpkey(key)
 	if key == "escape" or key == self.binds.helptoggle then
 		self.showhelpmenu = false
+		return
 	end
+	local l = self:helplayout()
+	if key == "down" then self:helpscrollby(l.rowh)
+	elseif key == "up" then self:helpscrollby(-l.rowh)
+	elseif key == "pagedown" then self:helpscrollby(l.view.h - l.rowh)
+	elseif key == "pageup" then self:helpscrollby(-(l.view.h - l.rowh))
+	elseif key == "home" then self.helpscroll = 0
+	elseif key == "end" then self.helpscroll = l.max end
 end

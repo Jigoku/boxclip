@@ -55,11 +55,11 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps; `docs/codemap.md` names every file in `src/` | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor_select` | selection under the pointer, placing by click and drag, the placement outline, toolbar clicks ignored, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
+| `editor_select` | selection under the pointer, placing by click and drag, the placement outline, toolbar clicks ignored, the key strip (F1, F2, F3) and the minimap's key, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |
 | `editor_view` | grid fade, zoom, zoom while play testing, the camera at any frame rate | the editor's camera, zoom, grid |
-| `editor_forms` | New Map, save prompt, map settings, entity browser and thumbnails, help, close buttons | `editor/mapsettings.lua`, `browser.lua`, `help.lua`, `saveprompt.lua`, `toolbar.lua` |
+| `editor_forms` | New Map, save prompt, map settings, entity browser and thumbnails, help and its scrolling, close buttons, F2 and F3 while play testing | `editor/mapsettings.lua`, `browser.lua`, `help.lua`, `saveprompt.lua`, `toolbar.lua` |
 | `editor_undo` | undo and redo | `editor/undo.lua`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate (every map's entities only with `MAPS=1`) | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |

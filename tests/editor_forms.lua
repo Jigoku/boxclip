@@ -447,6 +447,48 @@ T.job("help window", {
 })
 
 
+-- help is one column that scrolls when taller than the window: the wheel,
+-- the keys and the scroll bar, kept within both ends; reopened at the top
+T.job("help scrolls", {
+	frames = 2,
+	setup = function()
+		editmap()
+		love.keypressed(editor.binds.helptoggle)
+		local l = editor:helplayout()
+		T.check(l.h <= love.graphics.getHeight() - 40, "help is %d high, taller than the window", l.h)
+		T.check(l.max > 0 and l.track, "help fits at %dx%d: nothing to scroll", love.graphics.getDimensions())
+		if l.max <= 0 then return end
+
+		T.mouse.wheel(0, -1)
+		T.check(editor.helpscroll > 0, "the wheel didn't scroll it")
+		love.keypressed("home")
+		T.check(editor.helpscroll == 0, "Home left it at %d", editor.helpscroll)
+		love.keypressed("down")
+		T.check(editor.helpscroll == l.rowh, "Down scrolled %d, not a row", editor.helpscroll)
+		love.keypressed("end")
+		T.check(editor.helpscroll == l.max, "End scrolled to %d, not %d", editor.helpscroll, l.max)
+		love.keypressed("pagedown")
+		T.mouse.wheel(0, -5)
+		T.check(editor.helpscroll == l.max, "scrolled past the end: %d", editor.helpscroll)
+		love.keypressed("pageup")
+		T.check(editor.helpscroll < l.max, "Page Up didn't scroll back")
+
+		-- the bar: a press at its top, then a drag to its bottom
+		local t = l.track
+		editor:mousepressed(t.x + 1, t.y, 1)
+		T.check(editor.helpscroll == 0, "a press at the bar's top scrolled to %d", editor.helpscroll)
+		editor:mousemoved(t.x + 1, t.y + t.h, 0, t.h)
+		editor:mousereleased(t.x + 1, t.y + t.h, 1)
+		T.check(editor.helpscroll == l.max and not editor.helpdrag, "a drag to the bar's bottom scrolled to %d", editor.helpscroll)
+
+		love.keypressed("escape")
+		love.keypressed(editor.binds.helptoggle)
+		T.check(editor.helpscroll == 0, "reopened help is still scrolled")
+		love.keypressed("escape")
+	end,
+})
+
+
 -- while play testing, F2 and F3 open their forms too (the player held
 -- still); saving keeps the entities as they were when play testing began
 -- (play moves and breaks things), with settings changed since
