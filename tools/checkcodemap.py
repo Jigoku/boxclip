@@ -8,9 +8,11 @@ quietly fall behind as files are added, moved or renamed.
 
 Prints each file the map doesn't name and exits 1, or prints nothing and
 exits 0. A file counts as named by its path from src/ (game/world.lua),
-by a pattern for its folder (entities/enemies/*.lua), or, outside init.lua,
-by its name alone as a word (an "others" list: coins, crates). Maps, the
-submodules (game/HC, game/STALKER-X) and themes/ are left out.
+by a pattern for its folder (`entities/enemies/*.lua`), or in a table's
+first cell after a path in the same folder (`menus/logo.lua`,
+`gameover.lua`). A name alone elsewhere doesn't count, so files of the same
+name in different folders (ui/world.lua, game/world.lua) are each named.
+Maps, the submodules (game/HC, game/STALKER-X) and themes/ are left out.
 """
 import os
 import re
@@ -23,9 +25,26 @@ MAP = os.path.join(ROOT, "docs", "codemap.md")
 SKIP = ("maps/", "game/HC/", "game/STALKER-X/", "themes/")
 
 
+def named(text):
+    """the paths from src/ the map names: whole paths anywhere, and in a
+    table row's first cell, a bare name in the folder of the path before it"""
+    paths = set(re.findall(r"(?<![\w/.-])((?:[\w-]+/)*[\w-]+\.lua)(?![\w/-])", text))
+    for line in text.splitlines():
+        cells = line.split("|")
+        if not line.startswith("|") or len(cells) < 3:
+            continue
+        folder = ""
+        for item in re.findall(r"`([^`]+\.lua)`", cells[1]):
+            if "/" in item:
+                folder = os.path.dirname(item)
+            elif folder:
+                paths.add(folder + "/" + item)
+    return paths
+
+
 def main():
     text = open(MAP, encoding="utf-8").read()
-    words = set(re.findall(r"[A-Za-z_]+", text))
+    paths = named(text)
     missing = []
     for folder, _, files in os.walk(SRC):
         for f in files:
@@ -36,8 +55,7 @@ def main():
                 continue
             sub = os.path.dirname(rel)
             pattern = sub and "`" + sub + "/*.lua`"
-            name = f[:-4]
-            if rel in text or (pattern and pattern in text) or (name != "init" and name in words):
+            if rel in paths or (pattern and pattern in text):
                 continue
             missing.append(rel)
     for rel in sorted(missing):

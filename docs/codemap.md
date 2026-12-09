@@ -42,7 +42,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `entities/holes.lua` | holes cut out of platforms |
 | `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type: a local table given to `enemies:register`. A type's `drawdebug` is optional: `enemies:debugbox` (bounds and hitbox) is drawn without one; `enemies:debugpath` draws a path. `enemies:kill(e)` kills one, calling its type's optional `kill` (turret: its shots go; claw: lets go) |
 | `entities/caskets.lua` | caskets: fall and land as pickups do, tilting to a slope they rest on (`e.angle`, from `physics:shaped`'s `object.slope`); solid only from above, so they can be walked past, through `physics:crates` (`caskets:solid`, the box only once open); landing on one opens it (`caskets:open`), and it throws gems a cone either side of its up (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; three styles on the texture wheel |
-| others | one file per entity list: pickups, coins, crates, props, decals, springs, bumpers, traps, portals (doorways, `portals:targets`), checkpoints, materials (lava, death), tips, chainlink |
+| `entities/pickups.lua`, `coins.lua`, `crates.lua`, `props.lua`, `decals.lua`, `springs.lua`, `bumpers.lua`, `traps.lua`, `portals.lua`, `checkpoints.lua`, `materials.lua`, `tips.lua`, `chainlink.lua` | one file per entity list (portals: doorways too, `portals:targets`; materials: lava, death) |
 
 A new entity type needs only its own file (see AGENTS.md).
 
@@ -73,7 +73,7 @@ A new entity type needs only its own file (see AGENTS.md).
 | `menus/about.lua` | About's content (`title:drawabout`): the game, the GitHub link, and the scrolling credits (`title:drawreel`, from `data/credits.lua`) |
 | `menus/logo.lua`, `gameover.lua`, `transitions.lua` | the BOXCLIP logo, game over, fades between modes (`menus/init.lua` loads them) |
 | `menus/splash/init.lua` | the "made with LÖVE" intro at startup (`title.intro`, shown while `title.splash`): zomebody's splash from love2d-community/splashes, zlib (its LICENSE.md), altered as its header says |
-| `ui/` | shared UI, loaded by `ui/init.lua` (which sets `ui.flat`: the console's plain look): `ui.theme` (colours, fonts, materials), `ui/widgets.lua` (`ui.panel`, keys, sliders, `ui.keyvalue`, `ui.toast`), `ui/list.lua` (menus' lists, `drawitem`, widget fade), `ui/grid.lua`, `ui/world.lua` (the platform-textured look: `ui.well`, `ui.shadowprint`), `ui/colour.lua` |
+| `ui/` | shared UI, loaded by `ui/init.lua` (which sets `ui.flat`: the console's plain look): `ui/theme.lua` (`ui.theme`: colours, fonts, materials), `ui/widgets.lua` (`ui.panel`, keys, sliders, `ui.keyvalue`, `ui.toast`), `ui/list.lua` (menus' lists, `drawitem`, widget fade), `ui/grid.lua`, `ui/world.lua` (the platform-textured look: `ui.well`, `ui.shadowprint`), `ui/colour.lua` |
 | `themes/*.lua` | themes: colours, background layers, sky |
 
 ## Easy to miss
