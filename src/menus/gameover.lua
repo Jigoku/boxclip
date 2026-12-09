@@ -27,6 +27,12 @@ function gameover:keypressed(key)
 end
 
 
+-- any button, as any key
+function gameover:gamepadpressed(button)
+	self:keypressed(button)
+end
+
+
 function gameover:resize(w, h)
 	if self.bg then
 		self.bgquad = love.graphics.newQuad(0, 0, w, h, self.bg:getDimensions())
@@ -59,10 +65,9 @@ end
 
 
 function gameover:update(dt)
-	self.bgscroll = self.bgscroll + self.bgscrollspeed * dt
-	if self.bgscroll > self.bg:getHeight() then
-		self.bgscroll = self.bgscroll - self.bg:getWidth()
-	end
+	-- it scrolls on both axes at once: wrap where the tiling repeats on both
+	local w, h = self.bg:getDimensions()
+	self.bgscroll = (self.bgscroll + self.bgscrollspeed * dt) % (w * h)
 end
 
 

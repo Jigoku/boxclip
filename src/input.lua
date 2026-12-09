@@ -83,6 +83,7 @@ end
 function love.gamepadpressed(js, button)
 	if js ~= joystick.active then return end
 	if mode == "title" then title:gamepadpressed(button)
+	elseif mode == "gameover" then gameover:gamepadpressed(button)
 	elseif mode == "game" and button == binds.joystick.pause and not console.active then input:togglepause() end
 end
 

@@ -6,7 +6,8 @@
 	goal: once the goal is reached, the player can still walk, but
 	nothing can kill them while the scoreboard shows. debug_goal's goal
 	sits 70 px from its platform's edge, so holding right walks the
-	player past it and off. The last death goes to game over at once.
+	player past it and off. The last death goes to game over at once,
+	whose background scrolls and a gamepad button leaves.
 --]]
 
 T.job("walk right into the goal", {
@@ -62,6 +63,14 @@ T.job("the last death is game over at once", {
 	finish = function(job)
 		T.check(job.over, "no game over after the last death (mode %s)", mode)
 		T.check(not job.respawned, "respawned or showed the splash before game over")
-		title:init()
+		-- its background scrolls, and a gamepad button leaves it
+		T.check(gameover.bgscroll > 0, "the game over background did not scroll")
+		local active, pad = joystick.active, {}
+		joystick.active = pad
+		transitions.active = false
+		love.gamepadpressed(pad, "a")
+		joystick.active = active
+		T.check(mode == "title", "a gamepad button left game over for %s", mode)
+		if mode ~= "title" then title:init() end
 	end,
 })

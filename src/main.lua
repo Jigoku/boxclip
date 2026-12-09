@@ -153,6 +153,10 @@ function love.update(dt)
 		editor:update(dt)
 	end
 
+	if mode == "gameover" then
+		gameover:update(dt)
+	end
+
 	-- after the world, and whatever the mode, so it stops when left
 	player:slidesound()
 
