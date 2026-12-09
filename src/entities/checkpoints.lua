@@ -348,5 +348,6 @@ end
 
 
 function checkpoints:drawdebug(checkpoint, i)
-	entities:debugbox(checkpoint.x, checkpoint.y, checkpoint.w, checkpoint.h, { 1, 0, 0, 0.39 })
+	-- cyan, as on the minimap: it stands out as the spawn's orange does
+	entities:debugbox(checkpoint.x, checkpoint.y, checkpoint.w, checkpoint.h, { 0, 1, 1, 1 }, { 0, 1, 1, 0.19 })
 end

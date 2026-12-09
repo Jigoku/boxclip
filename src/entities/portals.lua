@@ -6,6 +6,8 @@ portals = {}
 portals.textures = {
 	["goal"] = love.graphics.newImage("data/images/portals/goal.png"),
 	["goal_activated"] = love.graphics.newImage("data/images/portals/goal_activated.png"),
+	-- the spawn stands on a teleporter pad, lit (the checkpoints' pad)
+	["spawn"] = love.graphics.newImage("data/images/checkpoints/pad_on.png"),
 }
 
 portals.mmap = {0.4, 0.65, 1, 1}
@@ -169,6 +171,14 @@ function portals:draw()
 
 			if portal.type == "doorway" then
 				self:drawdoorway(portal)
+
+			elseif portal.type == "spawn" then
+				--the pad, its bottom middle at the spawn's
+				local texture = self.textures["spawn"]
+				love.graphics.setColor(1,1,1,1)
+				love.graphics.draw(texture,
+					math.round(portal.x + portal.w/2 - texture:getWidth()/2),
+					portal.y + portal.h - texture:getHeight())
 
 			elseif portal.type == "goal" then
 				love.graphics.setColor(1,1,1,1)
