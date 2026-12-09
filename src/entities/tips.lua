@@ -16,9 +16,17 @@ entities:palette("tip", "tip", {
 	end,
 })
 
+-- the text a tip shows: {version} is the game's version (conf.lua), so a
+-- map can name it and stay current; the map keeps the text as written
+function tips.expand(text)
+	return (text:gsub("{version}", function() return version end))
+end
+
+
 function tips:add(x,y,text)
 
-	local wrapw, t = fonts.tips:getWrap(text, love.math.random(100,300))
+	local shown = tips.expand(text)
+	local wrapw, t = fonts.tips:getWrap(shown, love.math.random(100,300))
 	local padding = 10
 
 	local w = wrapw+padding*2
@@ -35,6 +43,7 @@ function tips:add(x,y,text)
 
 		padding = padding,
 		text = text,
+		shown = shown,
 		time = love.math.random(100),
 		yspeed = 1,
 		xspeed = 2,
@@ -83,7 +92,7 @@ function tips:draw()
 
 			--tip text
 			love.graphics.setFont(fonts.tips)
-			love.graphics.printf(tip.text, tip.x+tip.padding, tip.y+tip.padding, tip.w-tip.padding*2, "center")
+			love.graphics.printf(tip.shown, tip.x+tip.padding, tip.y+tip.padding, tip.w-tip.padding*2, "center")
 
 			if debug or editing then
 				self:drawdebug(tip, i)

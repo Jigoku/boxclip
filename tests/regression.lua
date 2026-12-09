@@ -392,6 +392,18 @@ T.job("decals draw with one shader", {
 })
 
 
+-- a tip's {version} shows the game's version, and saves as written
+T.job("tips show the version", {
+	setup = function()
+		T.loadmap(mapio.newmap, "game")
+		tips:add(0, -300, "Welcome to Boxclip {version}")
+		local tip = world.entities.tip[#world.entities.tip]
+		T.check(tip.shown == "Welcome to Boxclip " .. version, "the tip shows %q", tip.shown)
+		T.check(entities.lists.tip.save(tip):find("{version}", 1, true), "saved as %s", entities.lists.tip.save(tip))
+	end,
+})
+
+
 -- console backspace deletes a whole character on the press, nothing more
 -- until held 0.4 s, then repeats
 T.job("console backspace", {

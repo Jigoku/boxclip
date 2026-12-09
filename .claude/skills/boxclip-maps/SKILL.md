@@ -69,7 +69,7 @@ usually around y 0.
 | `props:add(x,y,dir,flip,type,angle)` | scenery; `data/images/props/` |
 | `decals:add(x,y,w,h,scrollspeed,texture)` | animated scenery such as waterfalls (`data/images/decals/`) |
 | `materials:add(x,y,w,h,t)` | `"death"` (an invisible kill area) or `"lava"` |
-| `tips:add(x,y,text)` | a speech bubble |
+| `tips:add(x,y,text)` | a speech bubble; `{version}` in the text shows the game's version (conf.lua) |
 
 Argument lists change over time: check the `add` in `src/entities/<list>.lua` before relying
 on this table. New arguments are optional and saved only when set.
