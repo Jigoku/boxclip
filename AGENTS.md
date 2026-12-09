@@ -54,7 +54,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 
 | Test | Covers | Run for |
 |---|---|---|
-| `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps; `docs/codemap.md` names every file in `src/` | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
+| `regression` | every map in game and editor (only with `MAPS=1`: off by default), every map's next map and doorways lead to one that exists, palette enemies, save and reload, broken maps; `docs/codemap.md` names every file in `src/` | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
 | `editor_select` | selection under the pointer, placing by click and drag, the placement outline, toolbar clicks ignored, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |

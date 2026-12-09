@@ -39,6 +39,26 @@ for _, mode in ipairs({"game", "editing"}) do
 end
 
 
+-- where each map leads, by its text: its next map, and its doorways'
+-- targets, are "title" or "back" or a map that exists
+T.job("every map leads somewhere", {
+	frames = 2,
+	setup = function()
+		-- (all of them: maps is empty without MAPS)
+		local all, exists = T.maps(), {}
+		for _, m in ipairs(all) do exists[m] = true end
+		for _, m in ipairs(all) do
+			local text = love.filesystem.read("maps/" .. m) or ""
+			local next = text:match('world%.nextmap%s*=%s*"([^"]*)"')
+			T.check(not next or next == "title" or exists[next], "%s: next map %s doesn't exist", m, tostring(next))
+			for target in text:gmatch('portals:add%([^)]*"doorway"%s*,%s*"([^"]*)"') do
+				T.check(target == portals.back or exists[target], "%s: a doorway to %s, which doesn't exist", m, target)
+			end
+		end
+	end,
+})
+
+
 -- platforms:add takes its fields one by one, as older maps pass them, or
 -- as a table, and both make the same platform
 T.job("platform fields", {
