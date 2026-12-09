@@ -79,6 +79,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |
 | `title` | title navigation (keys, mouse, wheel, gamepad), graphics options, `game.cfg` settings, icons | `menus/title.lua`, `about.lua`, `titlestands.lua`, `joystick.lua`, `config.lua`, saving the volume |
 | `pause` | pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide | `sound.lua`, pausing in `input.lua`, the slide sound |
+| `checkpoint` | switching on once, the spawn, respawning at one still on and its effect, each style saved and changed with the wheel, at any frame rate | `checkpoints.lua`, `player:respawn` |
 | `casket` | opening by landing, passing and standing on one, falling and tilting to slopes, its gems, saving its style, at any frame rate | `caskets.lua`, `physics:crates`/`solidbox`, thrown pickups |
 | `springs`, `turret`, `claw`, `crusher`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `enemies/crusher.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`; `SHOTS=<file>` for one-off scenes) | `src/ui/`, `console.lua`, title, other drawing |

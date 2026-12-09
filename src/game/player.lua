@@ -532,6 +532,9 @@ function player:respawn()
 
 	self:cheats()
 
+	-- the checkpoint respawned at plays its effect
+	checkpoints:respawned()
+
 	console:debug("player", "respawned")
 end
 

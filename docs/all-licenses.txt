@@ -178,6 +178,8 @@ data/images/enemies/crusher.png, icicle.png, icicle_hell.png,
   Licence: CC BY-SA 4.0
 
 data/images/caskets/  (tools/gencasket.py)
+data/images/checkpoints/beacon.png, gyro.png, pad.png, tesla.png, *_on.png,
+  glow.png  (tools/gencheckpoint.py)
 data/images/enemies/claw/body.png, mount.png, pincer.png  (tools/genclaw.py)
 data/images/enemies/turret/base.png, head.png  (tools/genturret.py)
 data/images/materials/lava.png  (tools/genlava.py), death.png

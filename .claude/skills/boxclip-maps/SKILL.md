@@ -59,7 +59,8 @@ usually around y 0.
 | `platforms:add({x=,y=,w=,h=,clip=,movex=,movey=,movespeed=,movedist=,swing=,angleorigin=,texture=,surface=,fall=,points=})` | One table; leave out a field at its default (false, `texture` 1, `surface` 2, `movespeed` 100, `movedist` 200, `angleorigin` 0), as the editor saves it. The old form, the same fields one by one in this order, still loads. `clip` false: one-way and drawn behind (`B` in the editor). `texture` 1-20 (`data/images/platforms/`), `surface` 0-11 (0 none). `fall` true: sinks under the player. `points`: optional outline, a flat list `{x1,y1,x2,y2,...}` relative to x, y, inside w, h; the top edges are the walkable surface |
 | `holes:add(x,y,w,h,points)` | cuts solid (`clip`) platforms only; `points` as above |
 | `portals:add(x,y,type,target)` | `"spawn"` (one per map), `"goal"`, `"doorway"` with a map name, or `"back"` to return |
-| `checkpoints:add(x,y)`, `coins:add(x,y)`, `bumpers:add(x,y)` | |
+| `checkpoints:add(x,y,style)` | `style` 1-5 (crystal 90x100, beacon 50x124, pad 104x60, tesla 54x116, gyro 76x104), left out at 1; y is its top, so stand it on the ground at y = ground - h |
+| `coins:add(x,y)`, `bumpers:add(x,y)` | |
 | `pickups:add(x,y,type)` | `gem`, `life`, `magnet`, `shield`, `star` |
 | `crates:add(x,y,type)` | what it holds: `gem`, `life`, `shield`, ... |
 | `caskets:add(x,y,style)` | a chest (50x42) that opens when landed on and throws out five gems; `style` 1-3 (chest, jewel box, strongbox), left out at 1. Falls to what's under it, and tilts to a slope. Throws within 45° of its up, so leave room above |
