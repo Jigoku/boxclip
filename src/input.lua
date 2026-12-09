@@ -34,9 +34,10 @@ end
 
 -- In the editor, a change the press, release, wheel or key makes is an
 -- undo step (editor:beginchange, editor/undo.lua); a press and its release
--- are one, so a drag is one step
+-- are one, so a drag is one step. Not while play testing (editing false):
+-- the map isn't edited then, and each step reads the whole map twice
 local function changes(label, merge, f, ...)
-	if mode ~= "editing" then return f(...) end
+	if mode ~= "editing" or not editing then return f(...) end
 	editor:beginchange(label, merge)
 	f(...)
 	editor:endchange()
@@ -53,9 +54,14 @@ function love.mousepressed(x, y, button)
 	if mode == "title" then title:mousepressed(x,y,button)
 	elseif mode == "editing" then
 		-- (closed on its release; or here, if that never came)
-		if editor.mousechange then editor:endchange() end
-		editor.mousechange = true
-		editor:beginchange("mouse")
+		if editor.mousechange then
+			editor.mousechange = false
+			editor:endchange()
+		end
+		if editing then
+			editor.mousechange = true
+			editor:beginchange("mouse")
+		end
 		editor:mousepressed(x,y,button)
 	end
 end
@@ -75,7 +81,17 @@ end
 
 function love.wheelmoved(x, y)
 	if mode == "title" then title:wheelmoved(x,y)
-	elseif mode == "editing" then changes("wheel", true, editor.wheelmoved, editor, x, y) end
+	elseif mode == "editing" then
+		-- only the map settings form, and the wheel with the texture,
+		-- surface or rotate key held, change the map (not zoom or the
+		-- palette)
+		local b = editor.binds
+		if editor.settings or (not editor:modal() and love.keyboard.isDown(b.texturesel, b.surfacesel, b.rotate)) then
+			changes("wheel", true, editor.wheelmoved, editor, x, y)
+		else
+			editor:wheelmoved(x, y)
+		end
+	end
 end
 
 

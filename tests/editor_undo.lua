@@ -118,3 +118,36 @@ T.job("undo and redo play the step's music", {
 		sound:playambient(0)
 	end,
 })
+
+
+-- no undo steps are read while play testing, nor for the wheel's zoom or
+-- palette steps; the texture wheel still makes one
+T.job("no undo reads for play testing, zoom or the palette", {
+	setup = function()
+		editmap()
+		local reads, maptext = 0, mapio.maptext
+		mapio.maptext = function(...) reads = reads + 1; return maptext(...) end
+		local scale = camera.scale
+
+		T.mouse.wheel(0, 1)
+		T.hold(editor.binds.camera)
+		T.mouse.wheel(0, 1)
+		T.releaseall()
+		T.check(reads == 0, "%d map reads for the palette and zoom", reads)
+
+		editing = false
+		love.keypressed(binds.jump)
+		T.mouse.pressed(400, 200, 1)
+		T.mouse.released(400, 200, 1)
+		T.check(reads == 0, "%d map reads while play testing", reads)
+		editing = true
+
+		T.hold(editor.binds.texturesel)
+		T.mouse.wheel(0, 1)
+		T.releaseall()
+		T.check(reads == 2, "%d map reads for the texture wheel, not 2", reads)
+
+		mapio.maptext = maptext
+		camera.scale = scale
+	end,
+})

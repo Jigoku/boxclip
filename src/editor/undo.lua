@@ -5,7 +5,8 @@
 	Undo and redo (Ctrl+Z, Ctrl+Shift+Z). A step is the whole map as it
 	would be saved (mapio:maptext), from before a change. Changes are found
 	rather than announced: each input event in the editor is wrapped in
-	beginchange / endchange (input.lua), and if the map's text differs
+	beginchange / endchange (input.lua; not while play testing, nor the
+	wheel's zoom and palette steps), and if the map's text differs
 	after, the text from before is a step. So is a held [ / ], and a whole
 	shape mode session (editor:startshape to editor:endshape). Repeats of
 	the wheel or a nudge close together are one step. Undoing loads a step
