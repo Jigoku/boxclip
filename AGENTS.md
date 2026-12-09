@@ -37,7 +37,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 
 ## Conventions
 
-Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: Zlib`, then `-- Copyright (C) <year> Ricky Thomson and the Boxclip development team`; `#` comments in Python and shell, after the shebang; the full zlib notice is only in `src/main.lua`), LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
+Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: Zlib`, then `-- Copyright (C) <year> Ricky Thomson and the Boxclip development team`, the year the file is made, alone (existing headers aren't bumped); `#` comments in Python and shell, after the shebang; the full zlib notice is only in `src/main.lua`), LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
 
 ## Plans
 
