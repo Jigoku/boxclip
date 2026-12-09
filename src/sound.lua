@@ -134,7 +134,7 @@ function sound:playambient(id)
 	self.ambient = self.ambience[id]
 	self:stoplooping(self.ambience)
 
-	if id ~= 0 then
+	if self.ambient then
 		self.ambient:setLooping(true)
 		self.ambient:setVolume(1)
 		self.ambient:play()

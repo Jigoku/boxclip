@@ -6,7 +6,8 @@
 	same particles, all in view and (with enough of them) spread over it,
 	at any frame rate and as the camera moves; rain splashes on platforms. Other themes and the
 	editor have none. A map's weather is set in the map settings form,
-	and kept on save and reload
+	and kept on save and reload; one the game doesn't know loads as the
+	default
 --]]
 
 -- how many particles are in each quarter of the view
@@ -273,6 +274,25 @@ T.job("weather kept on reload", {
 		T.check(world.weather == "wisps", "weather after reload: %s", tostring(world.weather))
 		T.loadmap(mapio.newmap, "game")
 		T.check(world.weather == nil, "a new map kept the weather %s", tostring(world.weather))
+	end,
+})
+
+
+-- a map's settings the game doesn't know load as the defaults: weather
+-- unknown here goes to the theme's, an ambient sound with no id to none;
+-- an old map's music number plays the track it named
+T.job("unknown settings load as defaults", {
+	frames = 2,
+	setup = function()
+		love.filesystem.write("maps/test_settings.lua", mapio.blank
+			.. 'world.weather = "hail"\nworld.mapambient = 9\nworld.mapmusic = 3\n')
+		T.check(T.loadmap("test_settings.lua", "game"), "the map did not load")
+		T.check(world.weather == nil, "weather %s, not the theme's", tostring(world.weather))
+		T.check(world.mapambient == 0, "ambient sound %s, not none", tostring(world.mapambient))
+		T.check(world.mapmusic == "sounds/music/intro.ogg", "music %s, not intro", tostring(world.mapmusic))
+		T.check(sound.music[world.mapmusic], "no music %s", tostring(world.mapmusic))
+		love.filesystem.remove("maps/test_settings.lua")
+		T.loadmap(mapio.newmap, "game")
 	end,
 })
 

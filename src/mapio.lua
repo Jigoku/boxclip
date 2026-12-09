@@ -127,6 +127,46 @@ portals:add(-player.w/2,-player.h,"spawn")
 ]]
 
 
+-- old maps kept their music as a number, an index into this list
+local oldmusic = {
+	"intense", "busy", "intro", "riverside", "exploration", "rainbow",
+	"level_complete", "fight", "paradise", "happy", "grasslands",
+	"raspberry_jam", "happysynth", "galacticfunk", "weaponchange",
+}
+
+-- settings a map sets that the game doesn't know go back to their defaults
+-- (eg; a map from a newer or older version), each with a warning
+local function checksettings(mapname)
+	if type(world.mapmusic) == "number" and oldmusic[world.mapmusic] then
+		-- an old map's track number: the track it named
+		world.mapmusic = sound.musicdir .. oldmusic[world.mapmusic] .. ".ogg"
+	elseif type(world.mapmusic) ~= "string" then
+		-- none, or a number that names no track
+		if world.mapmusic and world.mapmusic ~= 0 then
+			console:warn("map", "%s: music %s is a number, not a file: none played", mapname, tostring(world.mapmusic))
+		end
+		world.mapmusic = nil
+	end
+
+	local id = world.mapambient
+	if id ~= 0 and not (type(id) == "number" and sound.ambience[id]) then
+		console:warn("map", "%s: no ambient sound %s: none played", mapname, tostring(id))
+		world.mapambient = 0
+	end
+
+	if world.weather ~= nil then
+		local known = false
+		for _, kind in ipairs(weather.kinds) do
+			if world.weather == kind then known = true end
+		end
+		if not known then
+			console:warn("map", "%s: no weather %s: the theme's instead", mapname, tostring(world.weather))
+			world.weather = nil
+		end
+	end
+end
+
+
 function mapio:loadmap(mapname)
 	local loaded, chunk, err
 	if mapname == self.newmap then
@@ -138,13 +178,7 @@ function mapio:loadmap(mapname)
 
 	if chunk then
 		local ok, runerr = pcall(chunk)
-		if ok and type(world.mapmusic) ~= "string" then
-			-- none, or an old map's track number, which no longer names one
-			if world.mapmusic and world.mapmusic ~= 0 then
-				console:warn("map", "%s: music %s is a number, not a file: none played", mapname, tostring(world.mapmusic))
-			end
-			world.mapmusic = nil
-		end
+		if ok then checksettings(mapname) end
 		if ok then
 			--one line summary, eg; "loaded 1_act1.lua (coin=12 enemy=34 ...)"
 			local counts = {}
