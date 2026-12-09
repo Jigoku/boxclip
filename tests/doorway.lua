@@ -76,8 +76,8 @@ T.job("come back through a doorway", {
 	finish = function()
 		T.check(world.map == first, "map is %s, not %s", world.map, first)
 		T.check(#world.stack == 0, "%d maps left, not 0", #world.stack)
-		T.check(world.entities.coin == parent.entities.coin, "the map was not kept as it was")
-		T.check(#world.entities.coin == parent.coins - 1, "%d coins, not %d", #world.entities.coin, parent.coins - 1)
+		T.check(#world.entities.coin == parent.coins - 1, "the map was not kept as it was: %d coins, not %d",
+			#world.entities.coin, parent.coins - 1)
 		T.check(player.score == 1300, "score %d did not carry back", player.score)
 		T.check(world.theme == "frost", "theme %s, not the first map's", world.theme)
 		local d = parent.door
@@ -113,7 +113,7 @@ T.job("a doorway to the map left goes back to it", {
 	finish = function()
 		T.check(world.map == first, "map is %s, not %s", world.map, first)
 		T.check(#world.stack == 0, "%d maps left, not 0", #world.stack)
-		T.check(world.entities.coin == parent.entities.coin, "the first map was loaded afresh, not kept")
+		T.check(#world.entities.coin == parent.coins - 1, "the first map was loaded afresh, not kept")
 	end,
 })
 
@@ -133,7 +133,7 @@ T.job("the room's goal goes back", {
 	finish = function()
 		T.check(world.map == first, "map is %s, not %s", world.map, first)
 		T.check(not world.complete, "the first map is complete")
-		T.check(world.entities.coin == parent.entities.coin, "the first map was loaded afresh, not kept")
+		T.check(#world.entities.coin == parent.coins - 1, "the first map was loaded afresh, not kept")
 	end,
 })
 

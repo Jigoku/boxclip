@@ -37,7 +37,6 @@ function world:enterdoor(door)
 	local left = {
 		map = self.map,
 		entities = self.entities,
-		state = self.state,
 		time = self.time,
 		spawnX = player.spawnX,
 		spawnY = player.spawnY,
@@ -92,12 +91,11 @@ function world:leavedoor(i)
 	self:settheme(self.theme)
 	self:setbackground(self.background)
 	self.entities = left.entities
-	self.state = left.state
 	collision:rebuild()
 
-	--what was collected away counts as kept, as at a checkpoint
-	self.score = player.score
-	self.gems = player.gems
+	--the map as left, and what was collected away, count as kept, as at a
+	--checkpoint (the respawn below loads it)
+	self:savestate()
 
 	--respawn in front of the doorway, keeping the map's checkpoint
 	player.spawnX, player.spawnY = left.x, left.y

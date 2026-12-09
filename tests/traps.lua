@@ -7,7 +7,7 @@
 	view, so backtracking never leaves a gap (issue #71); bricks stay broken.
 	falling platforms (issue #77): shake, sink with the player on, are
 	caught by a platform below, float back up, and come back from out of
-	view
+	view. A death puts the world back as it was at the checkpoint
 --]]
 
 local function setup(kind)
@@ -351,5 +351,50 @@ T.job("log variations kept on save and reload", {
 				break
 			end
 		end
+	end,
+})
+
+
+-- a death goes back to the world as it was at the checkpoint: a crate
+-- broken since is whole again, and the score what it was, each time
+T.job("a checkpoint keeps the world as it was", {
+	seconds = 10,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		player.lives = 3
+		crates:add(player.x + 150, player.y - 100, "gem")
+		job.crate = world.entities.crate[#world.entities.crate]
+		checkpoints:add(player.x, player.y)
+		collision:rebuild()
+		job.deaths = 0
+	end,
+	each = function(job)
+		if not job.saved then
+			job.saved = world.entities.checkpoint[1].activated and job.frame
+			job.score = player.score
+		elseif not job.dead and player.alive and job.frame > job.saved + 10 then
+			-- break the crate as landing on it does, then die
+			local crate = world.entities.crate[1]
+			crate.destroyed = true
+			collision:removeShape(crate)
+			player.score = player.score + crate.score
+			player:die()
+			job.dead = job.frame
+		elseif job.dead and player.alive and job.frame > job.dead + 10 then
+			local crate = world.entities.crate[1]
+			T.check(crate and not crate.destroyed, "death %d: the crate broken past the checkpoint stayed broken", job.deaths + 1)
+			T.check(crate and crate.shape, "death %d: the crate came back without a shape", job.deaths + 1)
+			T.check(player.score == job.score, "death %d: score %d, not %d as at the checkpoint", job.deaths + 1, player.score, job.score)
+			job.deaths = job.deaths + 1
+			job.dead = nil
+			if job.deaths == 2 then
+				job.seconds = nil
+				job.frames = job.frame
+			end
+		end
+	end,
+	finish = function(job)
+		T.check(job.saved, "the checkpoint was never reached")
+		T.check(job.deaths == 2, "%d of 2 respawns seen", job.deaths)
 	end,
 })

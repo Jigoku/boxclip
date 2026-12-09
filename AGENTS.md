@@ -65,7 +65,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
 | `slopes` | shaped platforms: standing, walking, landing, walls, ceilings, one-way, downhill slides, `debug_slopes2` run through walking and jumping, at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |
-| `traps` | logs, bridges, bricks, falling platforms, log variations | traps, falling platforms |
+| `traps` | logs, bridges, bricks, falling platforms, log variations; a death puts the world back as at the checkpoint | traps, falling platforms, `world:savestate`/`loadstate` |
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
 | `goal` | after the goal the player can still walk, and nothing kills them | `player:die`, `world.complete`, the goal |
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |

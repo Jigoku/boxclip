@@ -49,7 +49,23 @@ function table.copy(t)
     return t2
  end
 
- 
+
+-- a deep copy of t: plain tables copied all the way down, each once (shared
+-- and cyclic references stay so in the copy); tables with a metatable (HC
+-- shapes, objects), functions and userdata (images, meshes, quads) shared
+function table.deepcopy(t, memo)
+	if type(t) ~= "table" or getmetatable(t) then return t end
+	memo = memo or {}
+	if memo[t] then return memo[t] end
+	local t2 = {}
+	memo[t] = t2
+	for k, v in pairs(t) do
+		t2[table.deepcopy(k, memo)] = table.deepcopy(v, memo)
+	end
+	return t2
+end
+
+
 function table.dump(o)
    if type(o) == 'table' then
       local s = '{ '

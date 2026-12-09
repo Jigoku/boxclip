@@ -415,17 +415,20 @@ function world:followrate(dt)
 	camera:setFollowLerp(1 - (1 - per60) ^ (dt * 60))
 end
 
+-- a checkpoint: the score, gems and every entity as they are now, for
+-- world.loadstate to put back on a death (copies, so the state stays as
+-- saved however often it's loaded)
 function world.savestate()
 	world.score = player.score
 	world.gems = player.gems
-	world.state = table.copy(world.entities)
+	world.state = table.deepcopy(world.entities)
 end
 
 
 function world.loadstate()
 	player.score = world.score
 	player.gems = world.gems
-	world.entities = table.copy(world.state)
+	world.entities = table.deepcopy(world.state)
 	collision:rebuild()
 end
 
