@@ -29,8 +29,11 @@ function console:init()
 	self.active = false
 	self.command = ""
 
-	self.key_delay_timer = 0 -- used for backspace key only at the moment
-	self.key_delay = 0.05
+	-- backspace deletes on the press, then repeats while held: after
+	-- key_hold seconds, every key_repeat
+	self.key_delay_timer = 0
+	self.key_hold = 0.4
+	self.key_repeat = 0.05
 
 	self:info("game", "%s %s%s by %s", name, version, build, author)
 	self:info("game", "%s | %s | LOVE %d.%d.%d (%s)", love.system.getOS(), _VERSION, love.getVersion())
@@ -144,7 +147,19 @@ function console:run(c)
 	end
 end
 
+-- delete the last character (a whole one: text input is UTF-8)
+function console:backspace()
+	local last = utf8.offset(self.command, -1)
+	if last then self.command = self.command:sub(1, last - 1) end
+end
+
+
 function console:keypressed(key)
+
+	if key == "backspace" then
+		self:backspace()
+		self.key_delay_timer = self.key_hold
+	end
 
 	if key == "return" then
 
@@ -184,14 +199,12 @@ end
 function console:update(dt)
 
 	if self.active then
-		self.key_delay_timer = math.max(0, self.key_delay_timer - dt)
-		if self.key_delay_timer <= 0 then
-			if love.keyboard.isDown("backspace") then
-				-- a whole character: text input is UTF-8
-				local last = utf8.offset(console.command, -1)
-				if last then console.command = console.command:sub(1, last - 1) end
+		if love.keyboard.isDown("backspace") then
+			self.key_delay_timer = self.key_delay_timer - dt
+			if self.key_delay_timer <= 0 then
+				self:backspace()
+				self.key_delay_timer = self.key_delay_timer + self.key_repeat
 			end
-			self.key_delay_timer = self.key_delay
 		end
 
 		-- animate console transition when activated

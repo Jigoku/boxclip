@@ -278,6 +278,31 @@ T.job("popups fade out together", {
 })
 
 
+-- console backspace deletes a whole character on the press, nothing more
+-- until held 0.4 s, then repeats
+T.job("console backspace", {
+	frames = 40,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		console.active = true
+		console.command = "abcdefgé"
+		console:keypressed("backspace")
+		T.check(console.command == "abcdefg", "one press left %q", console.command)
+		T.hold("backspace")
+	end,
+	each = function(job)
+		if job.frame == 20 then
+			T.check(console.command == "abcdefg", "repeated before the hold: %q", console.command)
+		end
+	end,
+	finish = function(job)
+		T.check(#console.command < 7, "held backspace did not repeat: %q", console.command)
+		T.check(#console.command > 0, "repeated too fast: %q", console.command)
+		console.active, console.command = false, ""
+	end,
+})
+
+
 -- LOVE's error handler uses debug.traceback and table.concat, which the game
 -- replaces; the game's handler puts them back, so an error shows its screen.
 -- Last: the handler resets graphics and stops sound
