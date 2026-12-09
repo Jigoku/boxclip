@@ -86,15 +86,18 @@ function collision:check(x1,y1,w1,h1, x2,y2,w2,h2)
 		y2 < y1+h1
 end
 
+-- the side tests: moving into b from that side. Touching b's edge counts
+-- as outside it (overlaps is strict), or a step landing exactly on the
+-- edge is missed on the next frame and a passes through
 function collision:right(a,b)
 	world.collision = world.collision +1
-	return a.newX < b.x+b.w and a.x > b.x+b.w
+	return a.newX < b.x+b.w and a.x >= b.x+b.w
 end
 
 
 function collision:left(a,b)
 	world.collision = world.collision +1
-	return a.newX+a.w > b.x and a.x+a.w < b.x
+	return a.newX+a.w > b.x and a.x+a.w <= b.x
 end
 
 
@@ -107,7 +110,7 @@ end
 
 function collision:bottom(a,b)
 	world.collision = world.collision +1
-	return a.newY < b.y+b.h and a.y > b.y+b.h
+	return a.newY < b.y+b.h and a.y >= b.y+b.h
 end
 
 

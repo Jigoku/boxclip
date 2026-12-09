@@ -16,10 +16,8 @@ local rates = {
 	{ "jitter", function() return love.math.random(4, 34) / 1000 end },
 }
 
--- known, not fixed: the player passes through a crate wall
-local known = {
-	["30fps crate left"] = "player passes through a crate wall moving left at 30fps",
-}
+-- known, not fixed
+local known = {}
 
 local function build(wall)
 	T.loadmap(mapio.newmap, "game")
