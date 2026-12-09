@@ -130,15 +130,27 @@ function pickups:update(dt)
 			else
 				pickup.speed = 100
 				physics:applyGravity(pickup, dt)
+				-- one thrown (out of a casket) keeps its sideways speed
+				-- until it first lands or bounces
+				local friction, falling = pickup.friction, pickup.yvel < 0
+				if pickup.thrown then pickup.friction = 0 end
 				physics:applyVelocity(pickup,dt)
+				pickup.friction = friction
 				physics:traps(pickup,dt)
 				physics:platforms(pickup, dt)
 				physics:crates(pickup, dt)
+				if pickup.thrown and falling and pickup.yvel >= 0 then pickup.thrown = nil end
 			end
 
 			physics:update(pickup)
 
-			if mode == "game" and not pickup.collected then
+			-- one just thrown can't be collected yet
+			if pickup.wait then
+				pickup.wait = pickup.wait - dt
+				if pickup.wait <= 0 then pickup.wait = nil end
+			end
+
+			if mode == "game" and not pickup.collected and not pickup.wait then
 				if player.hasmagnet then
 					if collision:check(player.x-pickups.magnet_power,player.y-pickups.magnet_power,
 						player.w+(pickups.magnet_power*2),player.h+(pickups.magnet_power*2),

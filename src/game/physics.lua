@@ -191,9 +191,6 @@ end
 function physics:crates(object,dt)
 	for i, crate in ipairs(world.entities.crate) do
 		if not crate.destroyed and collision:swept(object, crate) then
-			object.candrop = false
-			object.carried = false
-
 			if (object.jumping or object.sliding) and mode == "game" then
 				console:debug("world", "crate#%d destroyed item=%s", i, crate.type)
 				popups:add(crate.x+crate.w/2,crate.y+crate.h/2,"+"..crate.score)
@@ -209,50 +206,77 @@ function physics:crates(object,dt)
 					pickup.x, pickup.y = pickup.x - pickup.w/2, pickup.y - pickup.h/2
 				end
 			end
+			self:solidbox(object, crate, dt)
+		end
+	end
 
-			if not object.sliding then
-				if collision:top(object,crate) then
-					object.carried = true
-					object.newY = crate.y - object.h -1 *dt
+	-- caskets are solid too, and don't break: the player landing on a
+	-- closed one opens it, and hops off it
+	for _, casket in ipairs(world.entities.casket) do
+		local box = caskets:solid(casket)
+		if collision:swept(object, box) then
+			local opens = object == player and mode == "game" and not casket.opened
+				and not object.sliding and object.yvel <= 0 and collision:top(object, box)
+			self:solidbox(object, box, dt, true)
+			if opens then
+				caskets:open(casket)
+				object.jumping = true
+				object.yvel = player.jumpheight * 0.55
+			end
+		end
+	end
+end
 
-					if object.jumping then
-						object.yvel = player.jumpheight
-					elseif object.bounce then
-						self:bounce(object)
-					else
-						object.yvel = 0
-					end
 
-				--extra checks to stop falling underneath
-				elseif collision:bottom(object,crate) and not collision:left(object,crate) and not collision:right(object,crate) then
-					object.newY = crate.y +crate.h  +1 *dt
+-- object against a solid box (a crate, or a casket's): stopped at its
+-- sides, top and bottom. land: one jumping onto its top stands on it, as
+-- on a platform (else, as on a crate, it bounces off)
+function physics:solidbox(object, box, dt, land)
+	object.candrop = false
+	object.carried = false
 
-					if object.jumping then
-						object.yvel = -player.jumpheight
-					else
-						object.yvel = 0
-					end
+	if not object.sliding then
+		if collision:top(object,box) then
+			object.carried = true
+			object.newY = box.y - object.h -1 *dt
 
-				elseif collision:right(object,crate) then
-					object.newX = crate.x+crate.w +self.gap
-					object.xvelboost = 0
+			if object.jumping and not land then
+				object.yvel = player.jumpheight
+			elseif object.bounce then
+				self:bounce(object)
+			else
+				if land then object.jumping = false end
+				object.yvel = 0
+			end
 
-					if object.jumping then
-						object.xvel = player.jumpheight
-					else
-						object.xvel = 0
-					end
+		--extra checks to stop falling underneath
+		elseif collision:bottom(object,box) and not collision:left(object,box) and not collision:right(object,box) then
+			object.newY = box.y +box.h  +1 *dt
 
-				elseif collision:left(object,crate) then
-					object.newX = crate.x-object.w -self.gap
-					object.xvelboost = 0
+			if object.jumping then
+				object.yvel = -player.jumpheight
+			else
+				object.yvel = 0
+			end
 
-					if object.jumping then
-						object.xvel = -player.jumpheight
-					else
-						object.xvel = 0
-					end
-				end
+		elseif collision:right(object,box) then
+			object.newX = box.x+box.w +self.gap
+			object.xvelboost = 0
+
+			if object.jumping then
+				object.xvel = player.jumpheight
+			else
+				object.xvel = 0
+			end
+
+		elseif collision:left(object,box) then
+			object.newX = box.x-object.w -self.gap
+			object.xvelboost = 0
+
+			if object.jumping then
+				object.xvel = -player.jumpheight
+			else
+				object.xvel = 0
 			end
 		end
 	end

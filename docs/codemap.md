@@ -28,7 +28,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `game/hud.lua` | drawing over the game: act splash (`world:initsplash`, `drawsplash`), `world:drawhud`, `drawpause`, `drawscoreboard`, the debug overlay (`world:debug`) |
 | `game/doors.lua` | doorways (`world:enterdoor` / `leavedoor`, through `world.stack`) and `world.mapsettings`, the settings a map file sets |
 | `game/player.lua` | the player: movement, states and sprites (`player.sprite.idle`, …), and the camera following it |
-| `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`) |
+| `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`); crates and caskets as solid boxes (`physics:crates`, `physics:solidbox`) |
 | `game/collision.lua` | AABB and polygon tests, wrapping HC |
 | `game/particles.lua`, `weather.lua`, `popups.lua` | dust and debris; snow, rain and wisps; score popups |
 | `game/HC/`, `game/STALKER-X/` | submodules (collision, camera): don't edit them |
@@ -41,6 +41,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `entities/platforms.lua` | platforms: solid or one-way (`clip`, `platforms.placeclip`, B), moving and swinging, surfaces and textures, shaped outlines; `platforms:add` takes a table of fields (`platforms.fields`), `platforms:savetext` writes one |
 | `entities/holes.lua` | holes cut out of platforms |
 | `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type: a local table given to `enemies:register`. A type's `drawdebug` is optional: `enemies:debugbox` (bounds and hitbox) is drawn without one; `enemies:debugpath` draws a path |
+| `entities/caskets.lua` | caskets: solid through `physics:crates` (`caskets:solid`, the box only once open); landing on one opens it (`caskets:open`), and it throws gems a cone either side of up (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; three styles on the texture wheel |
 | others | one file per entity list: pickups, coins, crates, props, decals, springs, bumpers, traps, portals (doorways, `portals:targets`), checkpoints, materials (lava, death), tips, chainlink |
 
 A new entity type needs only its own file (see AGENTS.md).

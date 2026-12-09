@@ -177,6 +177,7 @@ data/images/enemies/crusher.png, icicle.png, icicle_hell.png,
   Author:  project's own
   Licence: CC BY-SA 4.0
 
+data/images/caskets/  (tools/gencasket.py)
 data/images/enemies/claw/body.png, mount.png, pincer.png  (tools/genclaw.py)
 data/images/enemies/turret/base.png, head.png  (tools/genturret.py)
 data/images/materials/lava.png  (tools/genlava.py), death.png

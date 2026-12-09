@@ -39,6 +39,7 @@ T.job("place one of each entity", {
 		T.loadmap(mapio.newmap, "editing")
 		coins:add(0, -400)
 		crates:add(60, -400, "gem")
+		caskets:add(940, -400, 2)
 		checkpoints:add(120, -400)
 		bumpers:add(180, -400)
 		pickups:add(240, -400, "gem")

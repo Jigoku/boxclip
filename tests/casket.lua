@@ -1,0 +1,154 @@
+-- SPDX-License-Identifier: Zlib
+-- Copyright (C) 2026 Ricky Thomson and the Boxclip development team
+
+--[[
+	casket: landing on one opens it, and it throws out its five gems one
+	by one, each within the cone either side of up, none collectable at
+	once; the player hops off and can stand on it, open. Walking into its
+	side or jumping into it from below doesn't open it. Saved and loaded
+	with its style. At any frame rate
+--]]
+
+-- a casket on New Map's ground, a little right of the spawn
+local function setup()
+	T.loadmap(mapio.newmap, "game")
+	world.splash.opacity = 0
+	local e = caskets:add(player.x + 150, 0, 1)
+	e.y = -e.h
+	collision:newShape(e, "casket")
+	return e
+end
+
+for _, fps in ipairs({ 144, 60, 20 }) do
+	T.job(("landing on a casket opens it, at %dfps"):format(fps), {
+		seconds = 2.5,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			local e = setup()
+			job.e = e
+			-- the player falls onto its middle
+			player.x, player.y = e.x + e.w / 2 - player.w / 2, e.y - 200
+			player.xvel, player.yvel = 0, 0
+			-- note each gem as it's thrown
+			job.gems, job.throw = {}, caskets.throw
+			caskets.throw = function(self, c)
+				local before = #world.entities.pickup
+				job.throw(self, c)
+				local g = world.entities.pickup[#world.entities.pickup]
+				if #world.entities.pickup > before then
+					table.insert(job.gems, { e = g, t = job.t or 0, xvel = g.xvel, yvel = g.yvel })
+				end
+			end
+			job.early, job.through = 0, 0
+		end,
+		each = function(job)
+			local e = job.e
+			player.xvel = 0
+			if e.opened and not job.opened then job.opened = job.t end
+			for _, g in ipairs(job.gems) do
+				if g.e.collected and job.t - g.t < caskets.wait - 0.01 then job.early = job.early + 1 end
+			end
+			-- once open, the player isn't inside its box
+			if e.opened then
+				local b = caskets:solid(e)
+				if collision:check(player.x, player.y, player.w, player.h, b.x + 1, b.y + 1, b.w - 2, b.h - 2) then
+					job.through = job.through + 1
+				end
+			end
+		end,
+		finish = function(job)
+			caskets.throw = job.throw
+			local e = job.e
+			T.check(e.opened, "landing on the casket didn't open it")
+			T.check(#job.gems == caskets.gems, "%d gems thrown, not %d", #job.gems, caskets.gems)
+			for i, g in ipairs(job.gems) do
+				local deg = math.deg(math.atan2(g.xvel, g.yvel))
+				T.check(math.abs(deg) <= caskets.cone + 0.01, "gem %d thrown %.1f degrees from up", i, deg)
+				T.check(g.e.type == "gem" and g.e.gem, "thrown pickup %d isn't a gem", i)
+				if i > 1 then
+					local gap = g.t - job.gems[i - 1].t
+					T.check(gap > 0 and gap < caskets.gap * 2 + 1 / fps, "gems %d and %d %.3fs apart", i - 1, i, gap)
+				end
+			end
+			local spread = 0
+			for _, g in ipairs(job.gems) do spread = spread + math.abs(g.xvel) end
+			T.check(spread > 0, "every gem went straight up")
+			T.check(job.early == 0, "a gem was collected %d times before it could be", job.early)
+			T.check(job.through == 0, "the player was inside the open casket %d frames", job.through)
+			local b = caskets:solid(e)
+			T.check(math.abs(player.y + player.h - b.y) < 3 or player.y + player.h <= b.y,
+				"the player isn't on or above the open casket: feet at %.1f, its top %.1f", player.y + player.h, b.y)
+		end,
+	})
+end
+
+T.job("walking into a casket's side doesn't open it", {
+	seconds = 1.5,
+	setup = function(job)
+		job.e = setup()
+		player.x = job.e.x - player.w - 60
+	end,
+	each = function() T.hold(binds.right) end,
+	finish = function(job)
+		local e = job.e
+		T.check(not e.opened, "walking into its side opened it")
+		T.check(player.x + player.w <= e.x + 1, "the player walked into it: right edge %.1f, its left %.1f", player.x + player.w, e.x)
+	end,
+})
+
+T.job("jumping into a casket from below doesn't open it", {
+	frames = 30,
+	setup = function(job)
+		job.e = setup()
+		local e = job.e
+		-- in the air, the player beneath it moving up
+		e.y = -300
+		collision:newShape(e, "casket")
+		player.x, player.y = e.x + e.w / 2 - player.w / 2, e.y + e.h + 20
+		player.yvel, player.jumping = player.jumpheight, true
+	end,
+	finish = function(job)
+		T.check(not job.e.opened, "a jump into it from below opened it")
+	end,
+})
+
+T.job("caskets save and load with their style", {
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local def = entities.lists.casket
+		local one, two = caskets:add(10, -400), caskets:add(80, -400, 3)
+		T.check(def.save(one) == "caskets:add(10,-400)", "style 1 saved as %s", def.save(one))
+		T.check(def.save(two) == "caskets:add(80,-400,3)", "style 3 saved as %s", def.save(two))
+		world.entities.casket = {}
+		assert(loadstring(def.save(one) .. "\n" .. def.save(two)))()
+		local list = world.entities.casket
+		T.check(#list == 2 and list[1].style == 1 and list[2].style == 3 and list[2].x == 80,
+			"loaded back: %d caskets, styles %s and %s", #list, list[1] and list[1].style, list[2] and list[2].style)
+		T.check(caskets:add(0, 0, 9).style == 3 and caskets:add(0, 0, "x").style == 1, "a bad style isn't kept in range")
+	end,
+})
+
+T.job("a pasted casket has its own solid box", {
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local e = caskets:add(0, -400)
+		local def = entities.lists.casket
+		local p = table.copy(e)
+		def.paste(p)
+		T.check(p.box ~= e.box, "the paste shares the original's solid box")
+	end,
+})
+
+T.job("the texture wheel steps a casket's style", {
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local e = caskets:add(0, -400)
+		local def = entities.lists.casket
+		def.texture(e, -1)
+		T.check(e.style == 2 and caskets.style == 2, "wheel down: style %d", e.style)
+		def.texture(e, -5)
+		T.check(e.style == 3, "past the last: style %d", e.style)
+		def.texture(e, 5)
+		T.check(e.style == 1, "past the first: style %d", e.style)
+	end,
+})
