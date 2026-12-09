@@ -133,7 +133,6 @@ function portals:update(dt)
 				if portal.type == "goal" then
 					if not portal.activated then
 						portal.activated = true
-						portal.gfx = portals.textures["goal_activated"]
 						popups:add(portal.x+portal.w/2,portal.y+portal.h/2,"LEVEL COMPLETE")
 						sound:play(sound.effects["goal"])
 						sound:playbgm("sounds/music/level_complete.ogg")
@@ -165,7 +164,8 @@ function portals:draw()
 			elseif portal.type == "goal" then
 				love.graphics.setColor(1,1,1,1)
 
-				love.graphics.draw(self.textures[portal.type], portal.x, portal.y, 0,1,1)
+				local texture = self.textures[portal.activated and "goal_activated" or "goal"]
+				love.graphics.draw(texture, portal.x, portal.y, 0,1,1)
 
 				if portal.activated then
 					--debug

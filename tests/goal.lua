@@ -25,6 +25,15 @@ T.job("walk right into the goal", {
 		T.check(player.alive, "the player died on the way")
 		T.check(job.at and player.x > job.at, "the player stopped at the goal: they can still walk")
 		job.lives = player.lives
+		-- the reached goal draws as activated
+		local drawn, draw = {}, love.graphics.draw
+		love.graphics.draw = function(img, ...) drawn[img] = true end
+		local inview = world.inview
+		world.inview = function() return true end
+		pcall(portals.draw, portals)
+		love.graphics.draw, world.inview = draw, inview
+		T.check(drawn[portals.textures.goal_activated] and not drawn[portals.textures.goal],
+			"the reached goal didn't draw as activated")
 	end,
 })
 
