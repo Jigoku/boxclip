@@ -88,13 +88,12 @@ for _, file in ipairs(love.filesystem.getDirectoryItems("data/" .. sound.musicdi
 end
 table.sort(sound.musiclist)
 
-sound.ambience = {
-	[0] = nil,
-	[1] = love.audio.newSource("data/sounds/ambient/swamp.ogg", "stream"),
-	[2] = love.audio.newSource("data/sounds/ambient/stream.ogg", "stream"),
-	[3] = love.audio.newSource("data/sounds/ambient/drip.ogg", "stream"),
-	[4] = love.audio.newSource("data/sounds/ambient/storm.ogg", "stream")
-}
+-- ambient sounds by the id maps keep in world.mapambient (0 for none)
+sound.ambientnames = { "swamp", "stream", "drip", "storm" }
+sound.ambience = {}
+for id, name in ipairs(sound.ambientnames) do
+	sound.ambience[id] = love.audio.newSource("data/sounds/ambient/" .. name .. ".ogg", "stream")
+end
 
 
 function sound:toggle()

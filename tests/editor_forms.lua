@@ -119,7 +119,8 @@ T.job("map settings", {
 		end
 		local before = {
 			title = world.maptitle, description = world.mapdescription, theme = world.theme,
-			background = world.background, music = world.mapmusic, sky = { sky_r, sky_g, sky_b },
+			background = world.background, music = world.mapmusic, ambient = world.mapambient,
+			sky = { sky_r, sky_g, sky_b },
 		}
 
 		love.keypressed(editor.binds.mapsettings)
@@ -152,6 +153,14 @@ T.job("map settings", {
 		editor:mousereleased(m.x + m.w - 4, m.y + m.h / 2, 1)
 		T.check(world.mapmusic == sound:stepmusic(before.music, 1) and editor:settingschoice("music") == world.mapmusic,
 			"music %s after clicking >", tostring(world.mapmusic))
+		-- ambience: none, then each sound, playing at once
+		focus("ambient")
+		love.keypressed("right")
+		T.check(world.mapambient == 1 and sound.ambient == sound.ambience[1] and editor:settingschoice("ambient") == "swamp",
+			"ambience %s (%s) after >", tostring(world.mapambient), editor:settingschoice("ambient"))
+		love.keypressed("left")
+		love.keypressed("left")
+		T.check(world.mapambient == #sound.ambientnames, "< from none gave %s, not the last", tostring(world.mapambient))
 
 		-- the grid: a drag sets the slot's colour (slot 1, the sky)
 		local g = l.grid
@@ -180,6 +189,8 @@ T.job("map settings", {
 		T.check(world.theme == before.theme and world.background == before.background and world.mapmusic == before.music,
 			"theme %s, background %s, music %s not put back", world.theme, world.background, tostring(world.mapmusic))
 		T.check(next(world.colours) == nil and sky_r == before.sky[1] and sky_b == before.sky[3], "colours not put back")
+		T.check(world.mapambient == before.ambient and sound.ambient == sound.ambience[before.ambient],
+			"ambience %s not put back", tostring(world.mapambient))
 
 		-- Save (clicked) keeps them, without the click placing anything
 		love.keypressed(editor.binds.mapsettings)
@@ -194,6 +205,8 @@ T.job("map settings", {
 		editor:settingsstep("background", 1)
 		local background = world.background
 		world.mapmusic = "sounds/music/happy.ogg"
+		editor:settingsstep("ambient", 1)
+		editor:settingsstep("ambient", 1)
 		click(editor:settingslayout().rows.save)
 		T.check(not editor.settings, "Save did not close the form")
 		T.check(count() == entities, "clicking Save placed something: %d entities, was %d", count(), entities)
@@ -206,6 +219,7 @@ T.job("map settings", {
 		T.check(world.mapdescription == "A \"quoted\"\ndescription", "description after reload %q", world.mapdescription)
 		T.check(world.background == background, "background after reload %s, want %s", world.background, background)
 		T.check(world.mapmusic == "sounds/music/happy.ogg", "music after reload %s", tostring(world.mapmusic))
+		T.check(world.mapambient == 2, "ambience after reload %s, not 2", tostring(world.mapambient))
 		T.check(world.colours.accent == "#abcdef" and math.abs(accent_g - 0xcd / 255) < 1e-6,
 			"accent after reload %s", tostring(world.colours.accent))
 		love.filesystem.remove("maps/test_settings.lua")

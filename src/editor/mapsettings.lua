@@ -4,8 +4,7 @@
 --[[
 	the editor's map settings form (F2): the map's title and description
 	(shown on the act splash), theme, parallax background, weather (or the
-	theme's), music, and its
-	own theme colours, picked on a hue / lightness grid with a saturation
+	theme's), music, ambient sound, and its own theme colours, picked on a hue / lightness grid with a saturation
 	slider or typed as "#rrggbb". Changes show at once; Cancel puts back
 	what the map had when the form opened, Save keeps them (F3 then saves
 	the map to a file).
@@ -27,6 +26,7 @@ editor.settingsfields = {
 	{ id = "background", kind = "choice", label = "Background" },
 	{ id = "weather", kind = "choice", label = "Weather" },
 	{ id = "music", kind = "choice", label = "Music" },
+	{ id = "ambient", kind = "choice", label = "Ambience" },
 	{ id = "colour", kind = "choice", label = "Colour" },
 	{ id = "hex", kind = "text" },
 	{ id = "cancel", kind = "button", text = "Cancel", accent = "cancel" },
@@ -60,6 +60,7 @@ function editor:opensettings()
 			background = world.background,
 			weather = world.weather,
 			mapmusic = world.mapmusic,
+			mapambient = world.mapambient,
 		},
 	}
 	self:settingsslot(1)
@@ -88,6 +89,10 @@ function editor:cancelsettings()
 	if world.mapmusic ~= before.mapmusic then
 		world.mapmusic = before.mapmusic
 		sound:playbgm(world.mapmusic)
+	end
+	if world.mapambient ~= before.mapambient then
+		world.mapambient = before.mapambient
+		sound:playambient(world.mapambient)
 	end
 	self:closesettings()
 end
@@ -131,6 +136,9 @@ function editor:settingschoice(id)
 	if id == "music" then
 		return world.mapmusic or "none"
 	end
+	if id == "ambient" then
+		return sound.ambientnames[world.mapambient] or "none"
+	end
 	if id == "colour" then return world.colourslots[s.slot].name end
 end
 
@@ -166,6 +174,10 @@ function editor:settingsstep(id, d)
 	elseif id == "music" then
 		world.mapmusic = sound:stepmusic(world.mapmusic, d)
 		sound:playbgm(world.mapmusic)
+	elseif id == "ambient" then
+		-- none (0), then each sound
+		world.mapambient = ((world.mapambient or 0) + d) % (#sound.ambientnames + 1)
+		sound:playambient(world.mapambient)
 	elseif id == "colour" then
 		self:settingsslot(s.slot + d)
 	end
@@ -272,7 +284,7 @@ function editor:settingslayout()
 	local labelw = 120
 	local top = 12 + f.heading:getHeight() + 8 + 14 -- heading, rule, space
 	local gridh = 120
-	l.h = top + 7 * (rowh + gap) + gridh + 46 + 64
+	l.h = top + 8 * (rowh + gap) + gridh + 46 + 64
 	l.x = math.floor((sw - l.w) / 2)
 	l.y = math.max(8, math.floor((sh - l.h) / 2))
 
@@ -280,7 +292,7 @@ function editor:settingslayout()
 	local cw = l.w - 32 - labelw
 	l.rows = {}
 	local y = l.y + top
-	for i = 1, 7 do
+	for i = 1, 8 do
 		local field = self.settingsfields[i]
 		l.rows[field.id] = { x = cx, y = y, w = cw, h = rowh, label = field.label }
 		y = y + rowh + gap
