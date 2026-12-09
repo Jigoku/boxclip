@@ -69,9 +69,7 @@ LOVE 11.5 runtime (Windows builds only: love.dll, lovec.exe, the other dlls)
 FONTS
 -----
 
-data/fonts/0xa000/*.ttf  (14 files: 0xA000-Bold, -Boxes, -Dots-Mono, -Dots,
-  -Mono-Bold, -Mono, -Monochrome, -Pixelated-Mono, -Pixelated, -Regular,
-  -Squareish-Bold, -Squareish-Mono-Bold, -Squareish-Mono, -Squareish)
+data/fonts/0xa000/*.ttf
   Author:  Øyvind Kolås, (c) 2013, Reserved Font Name "0xA000"
   Licence: OFL 1.1 (data/fonts/0xa000/LICENSE.OFL)
 
@@ -99,13 +97,12 @@ data/images/icon.png
   Author:  project's own
   Licence: CC BY-SA 4.0
 
-data/images/backgrounds/desert/  (desert_0000_Layer-1.png to
-  desert_0004_Layer-4-copy.png, 5 files)
+data/images/backgrounds/desert/
   Author:  PWL
   Source:  https://opengameart.org/content/seamless-desert-background-in-parts
   Licence: CC0
 
-data/images/backgrounds/mountains/  (5 files)
+data/images/backgrounds/mountains/
   Author:  PWL
   Source:  https://opengameart.org/content/seamless-hd-landscape-in-parts
   Licence: CC0
@@ -120,7 +117,7 @@ data/images/tiles/cradle.png, link.png, link_origin.png, snowflake.png,
   Author:  project's own
   Licence: CC BY-SA 4.0
 
-data/images/coin/blink/ (2), coin/rotate/ (6), coin/shine/ (6)
+data/images/coin/
   Author:  dontmind8.blogspot.com
   Source:  https://opengameart.org/content/coin-animation
   Licence: CC BY 4.0
@@ -134,7 +131,7 @@ data/images/crates/0002.png
   Author:  project's own
   Licence: CC BY-SA 4.0
 
-data/images/enemies/bee/  (6 files)
+data/images/enemies/bee/
   Author:  bevouliin.com
   Source:  https://opengameart.org/content/grumpy-bee-enemy-game-character
   Licence: CC BY-SA 3.0
@@ -144,22 +141,22 @@ data/images/enemies/bird/frame-1.png, frame-2.png
   Source:  https://opengameart.org/content/bevouliin-free-red-flappy-bee-bird-game-character-sprite-sheets-for-game-developers
   Licence: CC0
 
-data/images/enemies/blob/  (8 files)
+data/images/enemies/blob/
   Author:  bevouliin.com
   Source:  https://opengameart.org/content/bevouliin-free-orange-bubble-land-monster-sprite-sheets
   Licence: CC0
 
-data/images/enemies/goblin/  (43 files)
+data/images/enemies/goblin/
   Author:  bevouliin.com
   Source:  https://opengameart.org/content/orange-goblin
   Licence: CC BY 4.0
 
-data/images/enemies/hopper/  (6 files)
+data/images/enemies/hopper/
   Author:  bevouliin.com
   Source:  https://opengameart.org/content/green-walking-monster-sprite-sheets
   Licence: public domain
 
-data/images/enemies/shadow/  (43 files)
+data/images/enemies/shadow/
   Author:  bevouliin.com
   Source:  https://opengameart.org/content/little-shadow-monster-sprites
   Licence: CC BY 4.0
@@ -191,7 +188,7 @@ data/images/surfaces/0001.png to 0011.png  (0005 to 0011 from
   tools/gensurf.py)
 data/images/traps/brick.png, bridge.png, log.png, log2.png, log3.png,
   log4.png, log_frozen.png  (logs from tools/genprops.py)
-data/images/ui/title/  (19 icons, tools/gentitleicons.py)
+data/images/ui/title/  (tools/gentitleicons.py)
   Author:  project's own
   Licence: CC BY-SA 4.0
 
@@ -220,7 +217,7 @@ data/images/pickups/gem.png
   Source:  http://opengameart.org/content/orbs-wo-drop-shadows
   Licence: CC BY-SA 3.0
 
-data/images/pickups/gems/large/ (28), gems/medium/ (28), gems/small/ (28)
+data/images/pickups/gems/
   Author:  GameArtForge
   Source:  https://opengameart.org/content/gems-set-01
   Licence: CC BY 3.0
@@ -234,8 +231,7 @@ data/images/platforms/0001.png to 0017.png, 0019.png, 0020.png
   Author:  project's own
   Licence: CC BY-SA 4.0
 
-data/images/player/  (all frames: player/ and player/1/, 18 each;
-  player/2/, 78; player/3/, 73)
+data/images/player/  (every frame, in all its folders)
   Author:  bevouliin.com (the LICENSE in each of these folders)
   Source:  https://opengameart.org/content/bevouliin-free-game-sprites-crocodile-mascot-running-and-jumping-boy-game-character
   Licence: public domain
