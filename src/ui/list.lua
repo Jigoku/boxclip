@@ -14,6 +14,8 @@
 	list:scrollby(rows); list.selected is the selected index
 --]]
 
+local utf8 = require("utf8")
+
 ui.list = {}
 ui.list.__index = ui.list
 
@@ -318,8 +320,9 @@ function ui.list.drawchoice(item, x, y, w, h, active, alpha)
 	local room = bw - pad * 2 - aw * 2 - 12
 	local text = tostring(item.choice.get())
 	if font:getWidth(text) > room then
-		while #text > 1 and font:getWidth(text .. "...") > room do
-			text = text:sub(1, -2)
+		-- a whole character at a time, so the text stays valid UTF-8
+		while (utf8.len(text) or 0) > 1 and font:getWidth(text .. "...") > room do
+			text = text:sub(1, utf8.offset(text, -1) - 1)
 		end
 		text = text .. "..."
 	end

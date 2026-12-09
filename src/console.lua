@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
+local utf8 = require("utf8")
+
 console = {}
 
 -- log levels; lower is more severe
@@ -185,7 +187,9 @@ function console:update(dt)
 		self.key_delay_timer = math.max(0, self.key_delay_timer - dt)
 		if self.key_delay_timer <= 0 then
 			if love.keyboard.isDown("backspace") then
-				console.command = console.command:sub(1, -2)
+				-- a whole character: text input is UTF-8
+				local last = utf8.offset(console.command, -1)
+				if last then console.command = console.command:sub(1, last - 1) end
 			end
 			self.key_delay_timer = self.key_delay
 		end
