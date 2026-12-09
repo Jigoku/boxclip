@@ -371,6 +371,27 @@ T.job("bees and birds bob by time", {
 })
 
 
+-- decals share one shader, given each one's speed as it's drawn
+T.job("decals draw with one shader", {
+	frames = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "game")
+		decals:add(-100, -200, 100, 80, 100, 1)
+		decals:add(50, -200, 100, 80, 300, 2)
+		local speeds, send = {}, decals.shader.send
+		local ok, err = pcall(function()
+			decals:update(1 / 60)
+			decals:draw()
+		end)
+		T.check(ok, "decals didn't draw: %s", tostring(err))
+		T.check(world.decals == 2, "%s of 2 decals drawn", tostring(world.decals))
+		for _, d in ipairs(world.entities.decal) do
+			T.check(d.shader == nil, "a decal has its own shader")
+		end
+	end,
+})
+
+
 -- console backspace deletes a whole character on the press, nothing more
 -- until held 0.4 s, then repeats
 T.job("console backspace", {

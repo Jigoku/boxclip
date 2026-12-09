@@ -10,6 +10,9 @@ decals = {}
 decals.textures = textures:load("data/images/decals/")
 decals.waterfall_texture = love.graphics.newImage("data/images/tiles/waterfall.png")
 decals.waterfall_spin = 0
+-- one shader for every decal: the time sent once a frame, each decal's
+-- speed as it's drawn
+decals.shader = love.graphics.newShader(shader.decal)
 
 --make sure the texture repeats
 for _,texture in pairs(decals.textures) do
@@ -50,18 +53,12 @@ function decals:add(x,y,w,h,scrollspeed,texture)
 		texture = texture or 1,
 		group = "decal",
 		quad = love.graphics.newQuad( x,y,w,h, self.textures[texture]:getDimensions()),
-		shader = love.graphics.newShader(shader.decal)
 	})
 end
 
 
 function decals:update(dt)
-	for i, decal in ipairs(world.entities.decal) do
-		if world:inview(decal) then
-			decal.shader:send("millis", love.timer.getTime())
-			decal.shader:send("speed", decal.scrollspeed)
-		end
-	end
+	self.shader:send("millis", love.timer.getTime())
 
 	if world.decals and world.decals > 0 then
 		self.waterfall_spin = self.waterfall_spin + dt * 10
@@ -75,7 +72,8 @@ function decals:draw()
 	for i, decal in ipairs(world.entities.decal) do
 		if world:inview(decal) then
 			count = count + 1
-			love.graphics.setShader(decal.shader)
+			self.shader:send("speed", decal.scrollspeed)
+			love.graphics.setShader(self.shader)
 			local texture = self.textures[decal.texture]
 			love.graphics.setColor(1,1,1,0.6)
 			love.graphics.draw(texture, decal.quad, decal.x,decal.y)
