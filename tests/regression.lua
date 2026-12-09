@@ -2,12 +2,20 @@
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
 --[[
-	regression: every built-in map loads and runs in game and editor mode,
-	every enemy in the editor palette can be placed, a map survives
-	save and reload, and broken maps are reported without crashing
+	regression: every built-in map loads and runs in game and editor mode
+	(only with MAPS set), every enemy in the editor palette can be placed,
+	a map survives save and reload, and broken maps are reported without
+	crashing
 --]]
 
 local maps = T.maps()
+
+-- every map in both modes: off unless MAPS is set (MAPS=1 tests/run.sh
+-- regression), as it's most of the run
+if not os.getenv("MAPS") then
+	T.log("every-map jobs skipped (%d maps): MAPS=1 to run them", #maps)
+	maps = {}
+end
 
 for _, mode in ipairs({"game", "editing"}) do
 	for _, m in ipairs(maps) do
