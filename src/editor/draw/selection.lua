@@ -13,13 +13,15 @@ function editor:drawcursor()
 	-- detach camera so cursor doesn't scale in size
 	camera:detach()
 
-	-- at the pointer itself: the grid's crosshair and the placement
-	-- outline show where it snaps to
-	local x,y = camera:toCameraCoords(self.mouse.rawx or self.mouse.x, self.mouse.rawy or self.mouse.y)
+	-- at the pointer itself (the grid's crosshair and the placement
+	-- outline show where it snaps to), or on a shape's handle
+	local x,y = camera:toCameraCoords(self:cursorat())
 
-	-- draw the cursor
+	-- draw the cursor: while shaping, the hand over a handle or edge
+	local cur = self.mouse.cur
+	if self.shaping then cur = (self.shapedrag or self.shapehover) and 2 or 1 end
 	love.graphics.setColor(1,1,1,1)
-	love.graphics.draw(self.mouse.cursors[self.mouse.cur], x-self.mouse.hotspotx,y-self.mouse.hotspoty)
+	love.graphics.draw(self.mouse.cursors[cur], x-self.mouse.hotspotx,y-self.mouse.hotspoty)
 
 	camera:attach()
 

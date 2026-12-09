@@ -695,8 +695,8 @@ function editor:draw()
 			else
 				self:drawpivots()
 				self:drawselbox()
-				self:drawcursor()
 			end
+			self:drawcursor()
 		camera:detach()
 
 

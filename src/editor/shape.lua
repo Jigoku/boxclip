@@ -10,7 +10,7 @@
 	shaping (editor:drawshapefog). Drag a handle to move its point (snapped to the grid,
 	or free with Shift); a click on an edge adds a point there, and a right
 	click on a handle removes it. A move that would make the outline cross
-	itself is refused. Q or Escape ends it: points in a straight line with
+	itself is refused. Q, Escape or F1 ends it: points in a straight line with
 	their neighbours are dropped, and a shape left a rectangle is one again
 	(platforms:unshape). See platforms:reshape for what an outline is.
 
@@ -32,6 +32,7 @@ editor.shapebad = 0     -- seconds left of a refused move's flash
 editor.note = nil  -- a line shown a moment (eg; why it can't be shaped)
 editor.notetime = 0
 editor.shapehandle = 7  -- px, a handle's radius on screen
+editor.shapemagnet = 18 -- px on screen: a handle this near the pointer is under it, and the cursor jumps to it
 
 
 -- points with more along each edge, at most step px apart (none with no
@@ -124,7 +125,7 @@ function editor:startshape()
 end
 
 
--- Q or Escape: done; straight runs of points dropped, and a box made a
+-- Q, Escape or F1: done; straight runs of points dropped, and a box made a
 -- rectangle again
 function editor:endshape()
 	local e = self.shaping
@@ -175,7 +176,7 @@ end
 
 -- keys while shaping (it has them all, but the camera's held keys)
 function editor:shapekey(key)
-	if key == self.binds.shape or key == binds.exit then
+	if key == self.binds.shape or key == binds.exit or key == self.binds.edittoggle then
 		self:endshape()
 	elseif key == self.binds.decmovedist then
 		self:reshapelevel(-1)
@@ -190,7 +191,7 @@ end
 
 
 -- the point (index of its x) or edge ({ edge = index }) near world x, y
--- (the pointer itself, where the cursor is drawn), nearest first
+-- (the pointer itself), nearest first: a point within shapemagnet px
 function editor:shapeat(x, y)
 	local e = self.shaping
 	local p, n = e.points, #e.points
@@ -198,7 +199,7 @@ function editor:shapeat(x, y)
 	local best, bestd
 	for i = 1, n, 2 do
 		local d = math.sqrt((p[i] + e.x - x) ^ 2 + (p[i + 1] + e.y - y) ^ 2)
-		if d <= r and (not bestd or d < bestd) then best, bestd = i, d end
+		if d <= self.shapemagnet / camera.scale and (not bestd or d < bestd) then best, bestd = i, d end
 	end
 	if best then return best end
 	for i = 1, n, 2 do
@@ -208,6 +209,17 @@ function editor:shapeat(x, y)
 		if d <= r * 0.8 and (not bestd or d < bestd) then best, bestd = { edge = i }, d end
 	end
 	return best
+end
+
+
+-- where the cursor is drawn, in the world: on the handle dragged or
+-- under the pointer while shaping, so what a click grabs shows; else at
+-- the pointer
+function editor:cursorat()
+	local e, i = self.shaping, self.shapedrag
+	if e and not i and type(self.shapehover) == "number" then i = self.shapehover end
+	if e and i and e.points[i] then return e.points[i] + e.x, e.points[i + 1] + e.y end
+	return self.mouse.rawx or self.mouse.x, self.mouse.rawy or self.mouse.y
 end
 
 

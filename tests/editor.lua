@@ -1491,6 +1491,10 @@ T.job("shape a platform", {
 		love.keypressed(binds.exit)
 		T.check(mode == "editing" and not editor.shaping, "Escape: mode %s, shaping %s", mode, tostring(editor.shaping))
 		T.check(not p.points, "an unchanged rectangle kept points")
+		-- F1 ends it too, still editing (not play testing)
+		T.check(shapeit(), "Q didn't start shaping for F1")
+		love.keypressed(editor.binds.edittoggle)
+		T.check(editing and not editor.shaping, "F1: editing %s, shaping %s", tostring(editing), tostring(editor.shaping))
 
 		-- drag the top left corner down its side to (0, 60)
 		T.check(shapeit(), "Q didn't start shaping a third time")
@@ -1557,9 +1561,9 @@ T.job("shape a platform", {
 })
 
 
--- zoomed in, a grid step is many px on screen: the cursor is drawn at
--- the pointer, and handles are found there, on the grid or between grid
--- points; not a grid step away, where only the snapped point would be
+-- zoomed in, a grid step is many px on screen: handles are found near
+-- the pointer, on the grid or between grid points, and pull the cursor
+-- onto them; not from further off
 T.job("shape handles under the pointer", {
 	frames = 2,
 	setup = function()
@@ -1592,9 +1596,16 @@ T.job("shape handles under the pointer", {
 		T.check(corner and between, "no handles at 0,0 and 115,0")
 		local got = at(cx + 1, cy + 1)
 		T.check(got == corner, "pointer 1,1 off the corner: found %s, want %s", tostring(got), tostring(corner))
-		-- 4 units off (24px on screen): snapped onto the corner, but not on it
+		-- 2.5 units off (15px on screen): pulled in, the cursor on the handle
+		got = at(cx + 2, cy + 1.5)
+		local hx, hy = editor:cursorat()
+		T.check(got == corner and hx == cx and hy == cy, "pointer 2,1.5 off the corner: found %s, cursor at %s,%s",
+			tostring(got), hx - cx, hy - cy)
+		-- 4 units off each way (34px): nothing, the cursor at the pointer
 		got = at(cx + 4, cy + 4)
-		T.check(got == nil, "pointer 4,4 off the corner: found %s, want nothing", tostring(got))
+		hx, hy = editor:cursorat()
+		T.check(got == nil and hx == cx + 4 and hy == cy + 4, "pointer 4,4 off the corner: found %s, cursor at %s,%s",
+			tostring(got), hx - cx, hy - cy)
 		got = at(cx + 116, cy + 1)
 		T.check(got == between, "pointer at 116,1: found %s, want the handle at 115 (%s)",
 			tostring(got), tostring(between))
