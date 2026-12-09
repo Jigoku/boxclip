@@ -13,25 +13,33 @@ function textures.naturalless(a, b)
 end
 
 
+textures.supported = { png = true, bmp = true, jpg = true, tga = true }
+
+-- the image files in the 'path' directory, and their names without the
+-- extension, in name order, numbers by value ("2" before "10"): maps refer
+-- to textures by their place in the list, animations play in it, and the
+-- filesystem's listing order is not guaranteed. Lists built from a folder
+-- (props, pickups) use it too, so a name's place is its image's
+function textures:files(path)
+	local files, names = {}, {}
+	for _, file in ipairs(love.filesystem.getDirectoryItems(path)) do
+		local name, ext = file:match("^(.+)%.([^.]+)$")
+		if name and self.supported[ext:lower()] then
+			table.insert(files, file)
+		end
+	end
+	table.sort(files, textures.naturalless)
+	for i, file in ipairs(files) do names[i] = file:match("^(.+)%.[^.]+$") end
+	return files, names
+end
+
+
 function textures:load(path)
 	--returns table of loaded images from 'path' directory
 	local t = {}
-	local supported = { ".png", ".bmp", ".jpg", ".tga" }
-
-	-- in name order, numbers by value ("2" before "10"): maps refer to
-	-- textures by their place in the list, animations play in it, and the
-	-- filesystem's listing order is not guaranteed
-	local files = love.filesystem.getDirectoryItems(path)
-	table.sort(files, textures.naturalless)
-
-	for _,file in ipairs(files) do
-		for _,ext in ipairs(supported) do
-			if file:find(ext) then
-				table.insert(t,love.graphics.newImage(path..file))
-			end
-		end
+	for _, file in ipairs(self:files(path)) do
+		table.insert(t, love.graphics.newImage(path .. file))
 	end
-
 	return t
 end
 

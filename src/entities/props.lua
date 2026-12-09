@@ -20,16 +20,12 @@ entities:register("prop", props, {
 	end,
 })
 
-props.list = {}
-for _,prop in ipairs(love.filesystem.getDirectoryItems(props.path)) do
-	--get file name without extension
-	local name = prop:match("^(.+)%..+$")
-	table.insert(props.list, name)
-	--insert into editor menu
-	--files without an extension (eg; LICENSE) and folders are not entities
-	if name then
-		entities:palette(name, "prop", { place = function(x, y) props:add(x, y, editor.entdir, false, name) end })
-	end
+-- the images' names, in the order textures:load gives the images, so a
+-- prop's place in the list is its image's
+local _, names = textures:files(props.path)
+props.list = names
+for _, name in ipairs(props.list) do
+	entities:palette(name, "prop", { place = function(x, y) props:add(x, y, editor.entdir, false, name) end })
 end
 
 props.textures = textures:load(props.path)

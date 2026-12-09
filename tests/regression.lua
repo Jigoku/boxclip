@@ -278,6 +278,21 @@ T.job("popups fade out together", {
 })
 
 
+-- props and pickups: one name for each image, in the images' order
+T.job("prop and pickup names match their images", {
+	setup = function()
+		for _, m in ipairs({ { "props", props }, { "pickups", pickups } }) do
+			local name, list = m[1], m[2]
+			local files = textures:files(list.path)
+			T.check(#list.list == #list.textures, "%s: %d names, %d images", name, #list.list, #list.textures)
+			for i, n in ipairs(list.list) do
+				T.check(files[i]:match("^(.+)%.") == n, "%s: name %d is %s, its image %s", name, i, n, tostring(files[i]))
+			end
+		end
+	end,
+})
+
+
 -- console backspace deletes a whole character on the press, nothing more
 -- until held 0.4 s, then repeats
 T.job("console backspace", {

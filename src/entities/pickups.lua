@@ -15,20 +15,12 @@ entities:register("pickup", pickups, {
 	end,
 })
 
-pickups.list = {}
--- in the order textures:load gives their images, so a pickup's place in
--- the list is its image's
-local files = love.filesystem.getDirectoryItems(pickups.path)
-table.sort(files, textures.naturalless)
-for _,pickup in ipairs(files) do
-	--get file name without extension
-	local name = pickup:match("^(.+)%..+$")
-	table.insert(pickups.list, name)
-	--insert into editor menu
-	--files without an extension (eg; LICENSE) and folders are not entities
-	if name then
-		entities:palette(name, "pickup", { place = function(x, y) pickups:add(x, y, name) end })
-	end
+-- the images' names, in the order textures:load gives the images, so a
+-- pickup's place in the list is its image's
+local _, names = textures:files(pickups.path)
+pickups.list = names
+for _, name in ipairs(pickups.list) do
+	entities:palette(name, "pickup", { place = function(x, y) pickups:add(x, y, name) end })
 end
 
 pickups.textures = textures:load(pickups.path)

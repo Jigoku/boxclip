@@ -14,7 +14,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `binds.lua` | game controls (`binds.*`) |
 | `joystick.lua` | which gamepad is used, kept in `game.cfg` |
 | `sound.lua` | music, ambient sound and effects; volume |
-| `fonts.lua`, `textures.lua`, `shader.lua` | fonts (`fonts.heading`, `fonts.large`, …), texture loading, shaders |
+| `fonts.lua`, `textures.lua`, `shader.lua` | fonts (`fonts.heading`, `fonts.large`, …), texture loading (`textures:files`: a folder's images in name order, for props' and pickups' names too), shaders |
 | `console.lua` | the `` ` `` console and logging: `console:error/warn/info/debug/trace(tag, fmt, ...)` |
 | `mapio.lua` | loading and saving maps (Lua calls to entities' `add`); `mapio.newmap`, `mapio:maptext`, `mapio:getmaps` |
 
