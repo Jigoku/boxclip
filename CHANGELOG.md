@@ -8,6 +8,7 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 - Coins and gems that land on a spring bounce on it, instead of resting inside it out of reach.
 - Nothing can kill the player once the goal is reached: running on past it while the scoreboard shows no longer costs a life.
 - Steep slopes, angled walls and sloped ceilings of shaped platforms no longer let the player fall or jump into them and through.
+- A crusher pushes a player standing partly under it out to the side, instead of coming down into them, and plays its crush once a landing.
 
 ### Title screen
 - A new "made with LÖVE" intro at startup, in LÖVE's pink and blue, replacing the old logo. Any key, click or gamepad button skips it (before, only space, enter and escape did).
