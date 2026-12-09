@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 0 # the tags and history, for the notes
 
       - name: Version
         id: version
@@ -72,24 +73,25 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # a CHANGELOG.md section ("## <name> ..."), without its heading
-          section() {
-            awk -v v="$1" '
-              /^## / { if (found) exit; if (index($0 " ", "## " v " ") == 1) { found = 1; next } }
-              found { print }
-            ' CHANGELOG.md
-          }
-          section "$VERSION" > notes.md
-          if ! grep -q '[^[:space:]]' notes.md; then
-            if [ "$GITHUB_REF_TYPE" = tag ]; then
-              echo "no section for $VERSION in CHANGELOG.md"; exit 1
-            fi
-            # a dry run before the release: the notes so far
-            echo "no section for $VERSION in CHANGELOG.md yet: using Unreleased"
-            section Unreleased > notes.md
-          fi
+          # the commit subjects since the previous tag, grouped by their area
+          # (AGENTS.md): editor, title, the rest of the game, and subjects with
+          # no area to sort by hand; tests, tools, docs and the like left out.
+          # To edit for players in the draft before publishing it.
+          prev=$(git describe --tags --abbrev=0 --exclude "v$VERSION" HEAD 2>/dev/null || true)
+          echo "notes from ${prev:-the first commit} to HEAD"
+          git log --no-merges --reverse --format=%s ${prev:+"$prev..HEAD"} | awk '
+            {
+              if (match($0, /^[a-z_]+: /)) { area = substr($0, 1, RLENGTH - 2); text = substr($0, RLENGTH + 1) }
+              else { area = ""; text = $0 }
+              if (area ~ /^(tests?|tools|build|ci|docs|agents|libs|screens)$/) next
+              g = area == "editor" ? 2 : area == "title" ? 3 : area == "" ? 4 : 1
+              out[g] = out[g] "- " toupper(substr(text, 1, 1)) substr(text, 2) "\n"
+            }
+            END {
+              split("Game|Editor|Title screen|To sort (no area: move or delete these before publishing)", head, "|")
+              for (g = 1; g <= 4; g++) if (out[g] != "") printf "### %s\n%s\n", head[g], out[g]
+            }' > notes.md
           cat >> notes.md <<EOF
-
           ### Which download
           - \`boxclip-$VERSION.love\`: runs anywhere [LÖVE 11.5](https://love2d.org/) is installed (Linux, macOS, Windows).
           - \`boxclip-$VERSION-win32.zip\` / \`-win64.zip\`: Windows, with LÖVE included: unzip and run \`boxclip-$VERSION-win64.exe\` (or win32).
