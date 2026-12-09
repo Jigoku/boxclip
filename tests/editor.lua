@@ -14,6 +14,19 @@ local function editmap()
 end
 
 
+-- a loaded map starts with the platform picked, whatever was picked before
+T.job("platform picked on load", {
+	frames = 2,
+	setup = function()
+		editor.entsel = #editor.entities
+		T.loadmap("1_act1.lua", "editing")
+		local entry = editor.entities[editor.entsel]
+		T.check(entry and entry[1] == "platform", "picked on load: %s",
+			entry and entry[1] or tostring(editor.entsel))
+	end,
+})
+
+
 -- the entity type keys stay inside the entity list
 T.job("entity type keys", {
 	frames = 2,

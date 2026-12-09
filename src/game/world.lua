@@ -126,6 +126,7 @@ function world:init(gamemode)
 	player:init()
 	-- a new map: no undo steps from the last
 	if editor and editor.clearundo then editor:clearundo() end
+	if editor and editor.defaultentity then editor:defaultentity() end
 	world:reset()
 	collision:reset()
 	world:setdefaults()

@@ -14,6 +14,7 @@ What changed for players and map makers, newest first. Add a line under Unreleas
 - A new "made with LÖVE" intro at startup, in LÖVE's pink and blue, replacing the old logo. Any key, click or gamepad button skips it (before, only space, enter and escape did).
 
 ### Editor
+- A map opens with the platform picked for placing, instead of whatever was picked last.
 - A map whose theme no longer exists loads with the default theme, with an error in the console, instead of crashing.
 
 ## 0.3.1 (2026-12-07)

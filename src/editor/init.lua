@@ -89,6 +89,13 @@ editor.musicmenuduration = 4
 editor.entities = {}
 
 
+-- a newly loaded map starts with the platform picked for placing
+function editor:defaultentity()
+	for i, entry in ipairs(self.entities) do
+		if entry[1] == "platform" then self.entsel = i return end
+	end
+end
+
 -- allow themes to be added by simply placing a theme.lua file
 function editor:getthemes()
 	local files = love.filesystem.getDirectoryItems( "themes/" )
