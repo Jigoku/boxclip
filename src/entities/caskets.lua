@@ -53,8 +53,10 @@ entities:register("casket", caskets, {
 		return true
 	end,
 	select = function(e) caskets.style = e.style end,
-	-- a copy is shallow: its own solid box
-	paste = function(e) e.box = {} end,
+	-- a paste starts level, and forgets the slope the original rested on
+	-- (or it would turn back to it, landing on flat ground); it tilts again
+	-- to whatever it lands on. Its own solid box
+	paste = function(e) e.angle, e.ground, e.slope, e.box = 0, nil, nil, {} end,
 })
 entities:palette("casket", "casket", { place = function(x, y) caskets:add(x, y, caskets.style) end })
 

@@ -252,14 +252,33 @@ T.job("caskets save and load with their style", {
 	end,
 })
 
-T.job("a pasted casket has its own solid box", {
-	setup = function()
-		T.loadmap(mapio.newmap, "editing")
-		local e = caskets:add(0, -400)
-		local def = entities.lists.casket
-		local p = table.copy(e)
-		def.paste(p)
-		T.check(p.box ~= e.box, "the paste shares the original's solid box")
+-- a paste has its own solid box, and one copied from a slope lies level
+-- on flat ground (it doesn't turn back to the slope it was copied from)
+T.job("a pasted casket has its own solid box, and lies level on the flat", {
+	seconds = 4,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		platforms:add({ x = 400, y = -300, w = 300, h = 200, clip = true, points = { 0, 200, 300, 0, 300, 200 } })
+		collision:rebuild()
+		job.e = caskets:add(520, -500)
+	end,
+	each = function(job)
+		if job.frame == 120 then
+			local e = job.e
+			T.check(math.abs(e.angle) > 0.3, "it didn't tilt to the slope (%.2f)", e.angle)
+			local p = table.deepcopy(e)
+			p.shape, p.x, p.y = nil, 0, -200
+			entities.lists.casket.paste(p)
+			T.check(p.box ~= e.box, "the paste shares the original's solid box")
+			T.check(p.angle == 0, "the paste kept the original's tilt (%.2f)", p.angle)
+			table.insert(world.entities.casket, p)
+			collision:newShape(p, "casket")
+			job.p = p
+		end
+	end,
+	finish = function(job)
+		T.check(job.p and job.p.carried and math.abs(job.p.angle) < 0.001,
+			"the paste on flat ground lies at %.3f", job.p and job.p.angle or 0/0)
 	end,
 })
 
