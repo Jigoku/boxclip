@@ -67,6 +67,21 @@ T.job("clicks on the toolbar are ignored", {
 		for _, list in pairs(world.entities) do after = after + #list end
 		T.check(after == count, "a click on the toolbar placed something: %d entities, was %d", after, count)
 		T.check(not editor.toolbarpress, "the toolbar press wasn't cleared on release")
+
+		-- a toolbar press released over a window (help, opened by key
+		-- meanwhile) doesn't swallow the next click on the map
+		editor:mousepressed(sx, sy, 1)
+		editor.showhelpmenu = true
+		editor:mousereleased(sx, sy, 1)
+		editor.showhelpmenu = false
+		local mx, my = sx, 200
+		point(camera:toWorldCoords(mx, my))
+		editor:clearsel()
+		editor:mousepressed(mx, my, 1)
+		editor:mousereleased(mx, my, 1)
+		local placed = 0
+		for _, list in pairs(world.entities) do placed = placed + #list end
+		T.check(placed == count + 1, "the click after a toolbar press released over help placed %d", placed - count)
 	end,
 })
 

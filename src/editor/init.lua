@@ -491,6 +491,8 @@ function editor:mouseworld(x, y)
 end
 
 function editor:mousepressed(x,y,button)
+	--a press is only ever the toolbar's or a form's until its own release
+	self.toolbarpress, self.modalpress = nil, nil
 	--a press under a form is the form's, and so is its release, even if
 	--the press closed the form (Cancel, Save)
 	if self:modal() then
@@ -531,14 +533,9 @@ end
 function editor:mousereleased(x,y,button)
 	--check if we have selected a draggable entity, then place if necessary
 	if self.settings then self:settingsreleased() end
-	if self.modalpress or self:modal() then
-		self.modalpress = nil
-		return
-	end
-	if self.toolbarpress then
-		self.toolbarpress = nil
-		return
-	end
+	local modal, toolbar = self.modalpress, self.toolbarpress
+	self.modalpress, self.toolbarpress = nil, nil
+	if modal or toolbar or self:modal() then return end
 	if not editing then return end
 	if self.shaping then
 		self:shapereleased(self:mouseworld(x, y))
