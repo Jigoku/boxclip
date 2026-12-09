@@ -180,6 +180,7 @@ data/images/enemies/crusher.png, icicle.png, icicle_hell.png,
 data/images/enemies/claw/body.png, mount.png, pincer.png  (tools/genclaw.py)
 data/images/enemies/turret/base.png, head.png  (tools/genturret.py)
 data/images/materials/lava.png  (tools/genlava.py), death.png
+data/images/pickups/gem.png, gems/  (tools/gengems.py)
 data/images/springs/spring_s.png, spring_m.png, spring_l.png,
   parts/base.png, coil.png, pad_s.png, pad_m.png, pad_l.png
   (tools/gensprings.py)
@@ -210,16 +211,6 @@ data/images/pickups/shield.png
   Author:  ClkerFreeVectorImages
   Source:  https://pixabay.com/en/shield-blue-security-protection-303392/
   Licence: CC0
-
-data/images/pickups/gem.png
-  Author:  Bluce
-  Source:  http://opengameart.org/content/orbs-wo-drop-shadows
-  Licence: CC BY-SA 3.0
-
-data/images/pickups/gems/
-  Author:  GameArtForge
-  Source:  https://opengameart.org/content/gems-set-01
-  Licence: CC BY 3.0
 
 data/images/platforms/0018.png
   Author:  gamjutsu

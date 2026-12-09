@@ -43,6 +43,41 @@ end
 -- what each pickup scores when collected
 pickups.scores = { gem = 200, life = 1000, magnet = 1000, shield = 1000, star = 2500 }
 
+-- the gems (tools/gengems.py): each cut in each colour, one picked at
+-- random for each gem added. spots are each one's bright pixels in its
+-- upper part, where the glint shows
+pickups.gems = {}
+pickups.glint = love.graphics.newImage(pickups.path .. "gems/glint.png")
+do
+	local files = love.filesystem.getDirectoryItems(pickups.path .. "gems")
+	table.sort(files, textures.naturalless)
+	for _, file in ipairs(files) do
+		if file:match("^%a+_%a+%.png$") then
+			local path = pickups.path .. "gems/" .. file
+			local data = love.image.newImageData(path)
+			local best, spots = 0, {}
+			for y = 0, math.floor(data:getHeight() * 0.65) do
+				for x = 0, data:getWidth() - 1 do
+					local r, g, b, a = data:getPixel(x, y)
+					if a > 0.98 then
+						local v = r + g + b
+						if v > best + 0.15 then best, spots = v, {} end
+						if v >= best - 0.15 then table.insert(spots, { x + 0.5, y + 0.5 }) end
+					end
+				end
+			end
+			if #spots == 0 then spots = { { data:getWidth() / 3, data:getHeight() / 3 } } end
+			table.insert(pickups.gems, { image = love.graphics.newImage(data), spots = spots })
+		end
+	end
+end
+
+-- the sparkle: every period seconds (each gem its own, from 1.6 to 3.2)
+-- a glint grows and fades over glinttime, and the stone brightens a little
+pickups.glinttime = 0.45
+pickups.glintsize = 11
+pickups.glintlift = 0.1
+
 
 -- a pickup of type (its file's name) with its top left at x, y; returns it
 function pickups:add(x,y,type,dropped)
@@ -63,8 +98,11 @@ function pickups:add(x,y,type,dropped)
 				attract = false,
 				bounce = true,
 				slot = i,
-				-- a light tint: each channel a shade from 0.75 to 1
-				colour = {0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 0.75 + love.math.random() * 0.25, 1.0},
+				-- a gem's cut and colour (its place in pickups.gems), and
+				-- its sparkle's period and phase
+				gem = type == "gem" and #pickups.gems > 0 and love.math.random(#pickups.gems) or nil,
+				period = 1.6 + love.math.random() * 1.6,
+				phase = love.math.random() * 3.2,
 				-- slows to a stop once thrown sideways (by a spring)
 				friction = 1500, dir = 0, lastdir = 0,
 				xvel = 0,
@@ -135,8 +173,7 @@ function pickups:draw()
 			local texture = self.textures[pickup.slot]
 
 			if pickup.type == "gem" then
-				love.graphics.setColor(pickup.colour)
-				love.graphics.draw(texture, pickup.x, pickup.y, 0, 1, 1)
+				pickups:drawgem(pickup, texture)
 			end
 
 			if pickup.type == "life" then
@@ -165,6 +202,30 @@ function pickups:draw()
 		end
 	end
 	world.pickups = count
+end
+
+
+-- a gem, and its glint while one shows
+function pickups:drawgem(pickup, texture)
+	local gem = pickup.gem and self.gems[pickup.gem]
+	love.graphics.setColor(1, 1, 1, 1)
+	love.graphics.draw(gem and gem.image or texture, pickup.x, pickup.y)
+	if not gem or not pickup.period then return end
+
+	local t = love.timer.getTime() + pickup.phase
+	local u = (t % pickup.period) / self.glinttime
+	if u >= 1 then return end
+	local k = math.sin(u * math.pi)
+	-- a different spot each time round
+	local spot = gem.spots[math.floor(t / pickup.period) % #gem.spots + 1]
+	love.graphics.setBlendMode("add")
+	love.graphics.setColor(1, 1, 1, self.glintlift * k)
+	love.graphics.draw(gem.image, pickup.x, pickup.y)
+	local g = self.glint
+	local s = self.glintsize * k / g:getWidth()
+	love.graphics.setColor(1, 1, 1, math.min(1, k * 1.4))
+	love.graphics.draw(g, pickup.x + spot[1], pickup.y + spot[2], u * math.pi / 4, s, s, g:getWidth() / 2, g:getHeight() / 2)
+	love.graphics.setBlendMode("alpha")
 end
 
 

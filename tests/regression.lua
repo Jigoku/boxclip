@@ -220,21 +220,34 @@ T.job("input override", {
 })
 
 
--- pickups get a light tint: each channel a shade from 0.75 to 1
-T.job("pickup tints", {
+-- gems: each cut in each colour loaded with somewhere to glint; each gem
+-- added gets one of them at random, and draws with its glint showing
+T.job("gems", {
 	frames = 2,
 	setup = function()
 		T.loadmap(mapio.newmap, "game")
-		local between = 0
-		for i = 1, 30 do
-			pickups:add(i * 40, -400, "gem")
-			local c = world.entities.pickup[#world.entities.pickup].colour
-			for k = 1, 3 do
-				T.check(c[k] >= 0.75 and c[k] <= 1, "a pickup's tint channel is %.3f", c[k])
-				if c[k] > 0.76 and c[k] < 0.99 then between = between + 1 end
-			end
+		T.check(#pickups.gems == 80, "%d gem images loaded, not 80", #pickups.gems)
+		for i, g in ipairs(pickups.gems) do
+			T.check(#g.spots > 0, "gem image %d has no glint spots", i)
 		end
-		T.check(between > 0, "no pickup's tint was a shade between 0.75 and 1")
+		local seen = {}
+		for i = 1, 30 do
+			local e = pickups:add(i * 40, -400, "gem")
+			T.check(e.gem and pickups.gems[e.gem], "a gem has no cut and colour")
+			if e.gem then seen[e.gem] = true end
+			T.check(e.w == 30 and e.h == 30, "a gem is %sx%s, not 30x30", e.w, e.h)
+		end
+		T.check(next(seen, next(seen)) ~= nil, "every gem got the same cut and colour")
+		T.check(pickups:add(0, -400, "life").gem == nil, "a life pickup was given a gem")
+		-- mid glint: the phase puts the clock a fifth of the way through one
+		local e = world.entities.pickup[1]
+		e.phase = e.period - love.timer.getTime() % e.period + pickups.glinttime * 0.2
+		local canvas = love.graphics.newCanvas(64, 64)
+		love.graphics.setCanvas(canvas)
+		local ok, err = pcall(pickups.drawgem, pickups, e, pickups.textures[e.slot])
+		love.graphics.setCanvas()
+		T.check(ok, "drawing a gem mid glint: %s", tostring(err))
+		T.check(love.graphics.getBlendMode() == "alpha", "the blend mode was left at %s", love.graphics.getBlendMode())
 	end,
 })
 
