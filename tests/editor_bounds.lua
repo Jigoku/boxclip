@@ -10,7 +10,8 @@
 
 -- enemies moved by physics (gravity, walking, hopping); their bounds
 -- follow real movement, not an animation, so they are allowed to change
-local physicsmovers = { walker = true, hopper = true, blob = true, goblin = true, shadow = true }
+-- (a claude's follow its falls, not its hops: its own job, below)
+local physicsmovers = { walker = true, hopper = true, blob = true, goblin = true, shadow = true, claude = true }
 
 local function key(e)
 	return e.group .. (e.type and ":" .. e.type or "")
@@ -110,3 +111,39 @@ for _, h in ipairs(hovertypes) do
 		end,
 	})
 end
+
+
+-- a claude placed in the air falls to the ground, and its area goes with
+-- it; then, while it hops, the area stays where it is
+T.job("a claude's area follows its fall, not its hops", {
+	seconds = 6,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "editing")
+		editor.paused = false
+		enemies:add(-100, -400, 100, 100, 0, "claude")
+		job.e = world.entities.enemy[#world.entities.enemy]
+		job.hops = 0
+	end,
+	each = function(job)
+		local e = job.e
+		local _, y, _, h = editor:bounds(e)
+		if e.carried and not job.landed then
+			job.landed = true
+			T.check(math.abs(y + h - (e.y + e.h)) < 1, "landed, its area's bottom is %.0f, not its feet at %.0f",
+				y + h, e.y + e.h)
+			job.area = y
+		elseif job.landed then
+			if e.hopfrom and not job.inhop then job.hops = job.hops + 1 end
+			job.inhop = e.hopfrom ~= nil
+			if math.abs(y - job.area) > 1 then
+				T.fail("its area moved while it hopped: %.0f, was %.0f (frame %d)", y, job.area, job.frame)
+				job.seconds = nil
+				job.frames = job.frame
+			end
+		end
+	end,
+	finish = function(job)
+		T.check(job.landed, "it never landed")
+		T.check(job.hops > 0, "it never hopped")
+	end,
+})

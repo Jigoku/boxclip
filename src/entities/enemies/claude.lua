@@ -58,10 +58,16 @@ function claude:worldInsert(x, y, movespeed, movedist, dir, name)
 end
 
 
--- its whole patrol, and as high as it hops, so the area stays put while
--- it hops in the editor
+-- the y its area is measured from: where it is, falling (eg; placed in
+-- the air, it drops to the ground) or walking; while it hops, the ground
+-- the hop left from, so the area stays put in the editor
+function claude:base(enemy)
+	return enemy.hopfrom or enemy.y
+end
+
+-- its whole patrol, and as high as it hops
 function claude:selectbounds(enemy)
-	return enemy.xorigin, enemy.yorigin - self.hopheight, enemy.movedist + enemy.w, enemy.h + self.hopheight
+	return enemy.xorigin, self:base(enemy) - self.hopheight, enemy.movedist + enemy.w, enemy.h + self.hopheight
 end
 
 
@@ -74,8 +80,10 @@ function claude:checkCollision(enemy, dt)
 
 	-- on the ground (carried: physics found it standing this update)
 	if enemy.carried then
+		enemy.hopfrom = nil
 		enemy.hop = enemy.hop - dt
 		if enemy.hop <= 0 then
+			enemy.hopfrom = enemy.y
 			enemy.yvel = math.sqrt(2 * world.gravity * self.hopheight)
 			enemy.newY = enemy.y - enemy.yvel * dt
 			enemy.hop = wait()
@@ -136,5 +144,5 @@ end
 
 function claude:drawdebug(enemy, i)
 	enemies:debugbox(enemy)
-	enemies:debugpath(enemy, enemy.xorigin, enemy.yorigin, enemy.movedist + enemy.w, enemy.h)
+	enemies:debugpath(enemy, enemy.xorigin, self:base(enemy), enemy.movedist + enemy.w, enemy.h)
 end
