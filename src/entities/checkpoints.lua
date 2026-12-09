@@ -3,16 +3,14 @@
 
 --[[
 	checkpoints: touched in game, the player respawns there after a death
-	(world:savestate). Five styles, chosen with the texture wheel: the
-	original crystal, and four devices (tools/gencheckpoint.py) that switch
+	(world:savestate). Four styles, chosen with the texture wheel: the
+	original crystal, and three devices (tools/gencheckpoint.py) that switch
 	on when touched, keep moving while on, and play an effect when the
 	player respawns at the one touched last:
 
 	beacon  a lamp post: the lamp flickers on, then its beam sweeps round
 	pad     a teleporter pad: its ring lights, a column of light rises; the
 	        player fades in inside it
-	tesla   a coil: it charges from the bottom up, then sparks off its
-	        ball; on a respawn an arc reaches the player
 	gyro    rings round a core: they spin up on their own axes, and spin
 	        fast on a respawn
 --]]
@@ -20,21 +18,19 @@
 checkpoints = {}
 
 checkpoints.path = "data/images/checkpoints/"
-checkpoints.styles = { "crystal", "beacon", "pad", "tesla", "gyro" }
+checkpoints.styles = { "crystal", "beacon", "pad", "gyro" }
 checkpoints.style = 1         -- the style new checkpoints take: the last chosen
 checkpoints.ontime = 0.6      -- seconds a device takes to switch on
 checkpoints.respawntime = 0.9 -- seconds of a respawn's effect
 
 -- the light's colour when on
 checkpoints.colour = { 0.47, 1, 0.59 }
-checkpoints.spark = { 0.6, 0.82, 1 }
 
 -- per style: where its light comes from, and its moving parts
 checkpoints.parts = {
 	crystal = { lx = 45, ly = 50 },
 	beacon  = { lx = 25, ly = 22, beam = 150, spread = 16, turn = 2.4 },
 	pad     = { lx = 52, ly = 46, x0 = 14, x1 = 90, column = 130 },
-	tesla   = { lx = 27, ly = 20, r = 13, every = 0.07 },
 	gyro    = { lx = 38, ly = 36,
 		rings = { { r = 31, tilt = 0, phase = 1.2, rate = 2.0 },
 		          { r = 25, tilt = math.pi / 3, phase = 0.5, rate = -2.8 },
@@ -81,7 +77,7 @@ entities:register("checkpoint", checkpoints, {
 entities:palette("checkpoint", "checkpoint", { place = function(x, y) checkpoints:add(x, y, checkpoints.style) end })
 
 
--- a checkpoint with its top left at x, y; style 1 to 5 (default 1, the crystal)
+-- a checkpoint with its top left at x, y; style 1 to 4 (default 1, the crystal)
 function checkpoints:add(x, y, style)
 	style = math.max(1, math.min(#self.styles, math.floor(tonumber(style) or 1)))
 	local image = self.images[style].off
@@ -108,8 +104,6 @@ function checkpoints:reset(e)
 	e.respawn = nil      -- seconds since the player respawned at it
 	e.phase = 0          -- the gyro's rings, turned so far
 	e.sweep = 0          -- the beacon's beam, turned so far
-	e.arcs = {}          -- the tesla's sparks
-	e.nextarc = 0
 end
 
 
@@ -159,46 +153,6 @@ function checkpoints:respawned()
 end
 
 
--- a jagged line from x0, y0 to x1, y1, in n steps
-local function jagged(x0, y0, x1, y1, n, wobble)
-	local pts = { x0, y0 }
-	local dx, dy = x1 - x0, y1 - y0
-	local len = math.sqrt(dx * dx + dy * dy)
-	local nx, ny = -dy / math.max(1, len), dx / math.max(1, len)
-	for i = 1, n - 1 do
-		local k = i / n
-		local off = (math.random() * 2 - 1) * wobble
-		pts[#pts + 1] = x0 + dx * k + nx * off
-		pts[#pts + 1] = y0 + dy * k + ny * off
-	end
-	pts[#pts + 1] = x1
-	pts[#pts + 1] = y1
-	return pts
-end
-
-
--- new sparks for a tesla: off its ball, or to the player on a respawn
-function checkpoints:sparks(e)
-	local p = self.parts.tesla
-	local cx, cy = e.x + p.lx, e.y + p.ly
-	e.arcs = {}
-	if e.respawn then
-		local px, py = player.x + player.w / 2, player.y + player.h / 2
-		local dx, dy = px - cx, py - cy
-		local d = math.max(1, math.sqrt(dx * dx + dy * dy))
-		e.arcs[1] = jagged(cx + dx / d * p.r, cy + dy / d * p.r, px, py, 8, 7)
-		e.arcs[2] = jagged(cx + dx / d * p.r, cy + dy / d * p.r, px, py, 6, 10)
-	end
-	for _ = 1, 2 do
-		-- mostly up and to the sides
-		local a = -math.pi / 2 + (math.random() * 2 - 1) * 1.9
-		local len = 14 + math.random() * 20
-		local sx, sy = cx + math.cos(a) * p.r, cy + math.sin(a) * p.r
-		e.arcs[#e.arcs + 1] = jagged(sx, sy, sx + math.cos(a) * len, sy + math.sin(a) * len, 4, 4)
-	end
-end
-
-
 function checkpoints:update(dt)
 	for _, e in ipairs(world.entities.checkpoint) do
 		local name = self:name(e)
@@ -220,12 +174,6 @@ function checkpoints:update(dt)
 				-- spins up as it switches on; fast on a respawn, slowing back
 				local boost = e.respawn and 1 + 4 * (1 - e.respawn / self.respawntime) or 1
 				e.phase = e.phase + dt * on * on * boost
-			elseif name == "tesla" then
-				e.nextarc = e.nextarc - dt
-				if e.nextarc <= 0 then
-					self:sparks(e)
-					e.nextarc = self.parts.tesla.every
-				end
 			end
 		end
 
@@ -345,35 +293,6 @@ function checkpoints:drawpad(e, on)
 		end
 	end
 	if f > 0 then glow(e.x + p.lx, by - 40, 150, c, f) end
-	love.graphics.setBlendMode("alpha")
-end
-
-
-function checkpoints:drawtesla(e, on)
-	local p, images, c = self.parts.tesla, self.images[e.style], self.spark
-	love.graphics.setColor(1, 1, 1, 1)
-	love.graphics.draw(images.off, e.x, e.y)
-	if not e.t then return end
-	-- charges from the bottom up
-	partly(e, images.on, 0, 1, 1 - on, 1)
-	if on < 1 then return end
-
-	love.graphics.setBlendMode("add")
-	glow(e.x + p.lx, e.y + p.ly, 60 + 8 * math.sin(e.t * 9), c, 0.5)
-	love.graphics.setLineJoin("bevel")
-	for _, arc in ipairs(e.arcs) do
-		love.graphics.setColor(c[1], c[2], c[3], 0.45)
-		love.graphics.setLineWidth(3.5)
-		love.graphics.line(arc)
-		love.graphics.setColor(1, 1, 1, 0.9)
-		love.graphics.setLineWidth(1.3)
-		love.graphics.line(arc)
-	end
-	love.graphics.setLineWidth(1)
-	love.graphics.setLineJoin("miter")
-	if e.respawn then
-		glow(player.x + player.w / 2, player.y + player.h / 2, 110, c, 1 - e.respawn / self.respawntime)
-	end
 	love.graphics.setBlendMode("alpha")
 end
 

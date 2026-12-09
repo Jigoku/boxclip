@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Zlib
 # Copyright (C) 2026 Ricky Thomson and the Boxclip development team
-"""Generate the checkpoint devices (entities/checkpoints.lua): four styles,
+"""Generate the checkpoint devices (entities/checkpoints.lua): three styles,
 each dormant and switched on, and a soft glow for their light.
 
     python3 tools/gencheckpoint.py [out dir]
@@ -11,15 +11,13 @@ For each style:
     <style>.png      dormant: the checkpoint's size, and its picture in the
                      editor's texture menu
     <style>_on.png   switched on, the same size; what moves (the beam,
-                     the light column, sparks, the rings) is drawn in game
+                     the light column, the rings) is drawn in game
 
     beacon   50x124  a lamp post: a caged lamp on top, dim red, then green
                      (the beam turns round the lamp's middle, 25,22)
     pad      104x60  a teleporter pad with two prongs: its ring and the
                      prongs' tips light (the column rises from y 46,
                      between x 14 and 90)
-    tesla    54x116  a coil on a stand with a ball on top, grey, then
-                     charged (sparks come off the ball, 27,20)
     gyro     76x104  a cradle on a pedestal holding a core, dark, then lit
                      (the rings turn round the core, 38,36)
 
@@ -42,7 +40,6 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(IMAGES, "checkpoints")
 # light, mid, dark, outline
 STEEL = [(196, 206, 220), (132, 144, 162), (78, 86, 104), (28, 32, 42)]
 BRASS = [(255, 236, 160), (222, 178, 70), (150, 108, 30), (70, 46, 10)]
-COPPER = [(250, 186, 140), (208, 120, 70), (140, 70, 36), (64, 28, 12)]
 # the light off and on
 OFF = [(150, 70, 70), (96, 36, 40), (56, 20, 26)]
 ON = [(230, 255, 230), (120, 255, 150), (30, 190, 90)]
@@ -145,44 +142,6 @@ def pad(on):
     return cv
 
 
-# --- tesla: a coil on a stand, a ball on top ---
-
-def tesla(on):
-    W, H = 54, 116
-    cx, by = 27, 20
-    cv = Canvas(W, H)
-    # the base and stand
-    cv.shape(lambda p: p.rect(4, H - 10, W - 4, H - 0.8, r=2), lightramp(cv, STEEL, H - 10, H), STEEL[3], 1.0)
-    for x in (9, W - 9):
-        bolt(cv, x, H - 5.5, 1.4, STEEL)
-    cv.shape(lambda p: p.poly([(cx - 13, H - 10), (cx + 13, H - 10), (cx + 9, H - 26), (cx - 9, H - 26)]),
-             sideramp(cv, STEEL, cx - 13, cx + 13), STEEL[3], 1.0)
-    # the coil's core, then its turns of copper
-    top, bottom = 34, H - 26
-    cv.shape(lambda p: p.rect(cx - 7, top, cx + 7, bottom), sideramp(cv, STEEL, cx - 7, cx + 7), STEEL[3], 1.0)
-    turns = cv.mask(lambda p: [p.rect(cx - 10, y, cx + 10, y + 3.2, r=1.5) for y in range(top + 2, bottom - 3, 5)])
-    if on:
-        glowing(cv, turns, [None, (140, 200, 255)], 3, 150)
-    cv.shape(turns, sideramp(cv, COPPER, cx - 10, cx + 10), COPPER[3], 0.6)
-    if on:
-        cv.paint(ImageChops.multiply(turns, cv.mask(lambda p: p.rect(cx - 6, 0, cx + 3, H))), (230, 245, 255, 150))
-    # the collar and the rod up to the ball
-    cv.shape(lambda p: p.rect(cx - 11, top - 4, cx + 11, top + 1, r=1.2), sideramp(cv, BRASS, cx - 11, cx + 11), BRASS[3], 0.9)
-    cv.shape(lambda p: p.rect(cx - 2, by + 8, cx + 2, top - 3), sideramp(cv, BRASS, cx - 2, cx + 2), BRASS[3], 0.8)
-    # the ball
-    ball = cv.mask(lambda p: p.circle(cx, by, 13))
-    if on:
-        glowing(cv, ball, [None, (150, 210, 255)], 5, 190)
-        fill = cv.ramp([(0, (250, 252, 255)), (0.45, (170, 220, 255)), (1, (70, 120, 200))], by - 13, by + 13)
-    else:
-        fill = cv.ramp([(0, STEEL[0]), (0.45, STEEL[1]), (1, STEEL[2])], by - 13, by + 13)
-    cv.shape(ball, fill, STEEL[3], 1.0)
-    cv.paint(cv.mask(lambda p: p.ellipse(cx - 8, by - 10, cx - 1, by - 5)), (255, 255, 255, 200 if on else 130))
-    # a band round its middle
-    cv.paint(ImageChops.multiply(ball, cv.mask(lambda p: p.ellipse(cx - 13, by - 2, cx + 13, by + 3))), a(STEEL[2], 140))
-    return cv
-
-
 # --- gyro: a cradle on a pedestal holding a core; the rings are drawn in game ---
 
 def gyro(on):
@@ -220,7 +179,7 @@ def glow():
     return cv
 
 
-STYLES = [("beacon", beacon), ("pad", pad), ("tesla", tesla), ("gyro", gyro)]
+STYLES = [("beacon", beacon), ("pad", pad), ("gyro", gyro)]
 
 
 if __name__ == "__main__":

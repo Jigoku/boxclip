@@ -10,7 +10,7 @@
 --]]
 
 -- the styles, in order (the test file loads before the entities do)
-local styles = { "crystal", "beacon", "pad", "tesla", "gyro" }
+local styles = { "crystal", "beacon", "pad", "gyro" }
 
 T.job("the styles are the ones tested", {
 	setup = function()
@@ -109,7 +109,7 @@ T.job("the animation is the same at any frame rate", {
 		local at = {}
 		for _, fps in ipairs({ 20, 60, 165 }) do
 			world.entities.checkpoint = {}
-			local b, g = checkpoints:add(0, -400, 2), checkpoints:add(200, -400, 5)
+			local b, g = checkpoints:add(0, -400, 2), checkpoints:add(200, -400, 4)
 			b.activated, b.t, g.activated, g.t = true, 0, true, 0
 			for _ = 1, fps * 2 do checkpoints:update(1 / fps) end
 			at[fps] = { b.sweep, g.phase }
