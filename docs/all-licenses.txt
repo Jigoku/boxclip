@@ -107,10 +107,10 @@ data/images/backgrounds/mountains/
   Licence: CC0
 
 data/images/bumpers/bumper.png
-data/images/checkpoints/crystal.png
 data/images/decals/0001.png, 0002.png, 0003.png, 0004.png
 data/images/editor/bullet.png, error.png, cursor/01.png, cursor/02.png
 data/images/portals/goal.png, goal_activated.png
+data/images/props/checkpoint_crystal.png (the old checkpoint)
 data/images/tiles/cradle.png, link.png, link_origin.png, snowflake.png,
   waterfall.png
   Author:  project's own

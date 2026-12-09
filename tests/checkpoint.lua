@@ -10,7 +10,7 @@
 --]]
 
 -- the styles, in order (the test file loads before the entities do)
-local styles = { "crystal", "beacon", "pad", "gyro" }
+local styles = { "pad", "beacon", "gyro" }
 
 T.job("the styles are the ones tested", {
 	setup = function()
@@ -22,16 +22,28 @@ T.job("checkpoints save and load with their style", {
 	setup = function()
 		T.loadmap(mapio.newmap, "editing")
 		local def = entities.lists.checkpoint
-		local one, two = checkpoints:add(10, -400), checkpoints:add(80, -400, 4)
-		T.check(def.save(one) == "checkpoints:add(10,-400)", "style 1 saved as %s", def.save(one))
-		T.check(def.save(two) == "checkpoints:add(80,-400,4)", "style 4 saved as %s", def.save(two))
+		local one, two = checkpoints:add(10, -400, 1), checkpoints:add(80, -400, 3)
+		T.check(def.save(one) == "checkpoints:add(10,-400,1)", "style 1 saved as %s", def.save(one))
+		T.check(def.save(two) == "checkpoints:add(80,-400,3)", "style 3 saved as %s", def.save(two))
 		world.entities.checkpoint = {}
 		assert(loadstring(def.save(one) .. "\n" .. def.save(two)))()
 		local list = world.entities.checkpoint
-		T.check(#list == 2 and list[1].style == 1 and list[2].style == 4 and list[2].x == 80,
+		T.check(#list == 2 and list[1].style == 1 and list[1].x == 10 and list[2].style == 3 and list[2].x == 80,
 			"loaded back: %d checkpoints, styles %s and %s", #list, list[1] and list[1].style, list[2] and list[2].style)
 		T.check(checkpoints:add(0, 0, 99).style == #styles and checkpoints:add(0, 0, "x").style == 1,
 			"a bad style isn't kept in range")
+	end,
+})
+
+-- a map from before the devices: its checkpoint, a crystal 90x100 with
+-- its top left at x, y, is a pad standing where the crystal stood
+T.job("an old map's checkpoint is a pad where its crystal stood", {
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local e = checkpoints:add(10, -400)
+		T.check(e.style == 1, "style %d, not the pad", e.style)
+		T.check(math.abs(e.x + e.w / 2 - 55) <= 0.5 and e.y + e.h == -300,
+			"its bottom middle at %.1f,%.1f, not the crystal's 55,-300", e.x + e.w / 2, e.y + e.h)
 	end,
 })
 
@@ -109,7 +121,7 @@ T.job("the animation is the same at any frame rate", {
 		local at = {}
 		for _, fps in ipairs({ 20, 60, 165 }) do
 			world.entities.checkpoint = {}
-			local b, g = checkpoints:add(0, -400, 2), checkpoints:add(200, -400, 4)
+			local b, g = checkpoints:add(0, -400, 2), checkpoints:add(200, -400, 3)
 			b.activated, b.t, g.activated, g.t = true, 0, true, 0
 			for _ = 1, fps * 2 do checkpoints:update(1 / fps) end
 			at[fps] = { b.sweep, g.phase }

@@ -3,14 +3,13 @@
 
 --[[
 	checkpoints: touched in game, the player respawns there after a death
-	(world:savestate). Four styles, chosen with the texture wheel: the
-	original crystal, and three devices (tools/gencheckpoint.py) that switch
-	on when touched, keep moving while on, and play an effect when the
-	player respawns at the one touched last:
+	(world:savestate). Three devices (tools/gencheckpoint.py), chosen with
+	the texture wheel, that switch on when touched, keep moving while on,
+	and play an effect when the player respawns at the one touched last:
 
-	beacon  a lamp post: the lamp flickers on, then its beam sweeps round
 	pad     a teleporter pad: its ring lights, a column of light rises; the
 	        player fades in inside it
+	beacon  a lamp post: the lamp flickers on, then its beam sweeps round
 	gyro    rings round a core: they spin up on their own axes, and spin
 	        fast on a respawn
 --]]
@@ -18,7 +17,7 @@
 checkpoints = {}
 
 checkpoints.path = "data/images/checkpoints/"
-checkpoints.styles = { "crystal", "beacon", "pad", "gyro" }
+checkpoints.styles = { "pad", "beacon", "gyro" }
 checkpoints.style = 1         -- the style new checkpoints take: the last chosen
 checkpoints.ontime = 0.6      -- seconds a device takes to switch on
 checkpoints.respawntime = 0.9 -- seconds of a respawn's effect
@@ -28,7 +27,6 @@ checkpoints.colour = { 0.47, 1, 0.59 }
 
 -- per style: where its light comes from, and its moving parts
 checkpoints.parts = {
-	crystal = { lx = 45, ly = 50 },
 	beacon  = { lx = 25, ly = 22, beam = 150, spread = 16, turn = 2.4 },
 	pad     = { lx = 52, ly = 46, x0 = 14, x1 = 90, column = 130 },
 	gyro    = { lx = 38, ly = 36,
@@ -39,9 +37,10 @@ checkpoints.parts = {
 
 checkpoints.images = {}
 for i, name in ipairs(checkpoints.styles) do
-	local off = love.graphics.newImage(checkpoints.path .. name .. ".png")
-	local on = name == "crystal" and off or love.graphics.newImage(checkpoints.path .. name .. "_on.png")
-	checkpoints.images[i] = { off = off, on = on }
+	checkpoints.images[i] = {
+		off = love.graphics.newImage(checkpoints.path .. name .. ".png"),
+		on = love.graphics.newImage(checkpoints.path .. name .. "_on.png"),
+	}
 end
 -- for the editor's texture menu
 checkpoints.offs = {}
@@ -58,9 +57,9 @@ entities:register("checkpoint", checkpoints, {
 	draworder = 60, updateorder = 50, saveorder = 60,
 	tab = "Markers",
 	mmap = {0, 1, 1, 1},         -- progress: cyan
+	-- always with its style: one without is an old map's crystal (add)
 	save = function(e)
-		local style = e.style ~= 1 and ","..e.style or ""
-		return "checkpoints:add("..math.round(e.x)..","..math.round(e.y)..style..")"
+		return "checkpoints:add("..math.round(e.x)..","..math.round(e.y)..","..e.style..")"
 	end,
 	-- the wheel steps through the styles, keeping the bottom middle where
 	-- it was; new ones take the last chosen
@@ -77,8 +76,12 @@ entities:register("checkpoint", checkpoints, {
 entities:palette("checkpoint", "checkpoint", { place = function(x, y) checkpoints:add(x, y, checkpoints.style) end })
 
 
--- a checkpoint with its top left at x, y; style 1 to 4 (default 1, the crystal)
+-- a checkpoint with its top left at x, y; style 1 to 3. Maps from before
+-- the devices give no style: their checkpoint was a crystal, 90x100 with
+-- its top left at x, y, so it becomes a pad standing where that stood
+checkpoints.old = { w = 90, h = 100 }
 function checkpoints:add(x, y, style)
+	local old = style == nil
 	style = math.max(1, math.min(#self.styles, math.floor(tonumber(style) or 1)))
 	local image = self.images[style].off
 	local e = {
@@ -86,10 +89,13 @@ function checkpoints:add(x, y, style)
 		y = y or 0,
 		w = image:getWidth(),
 		h = image:getHeight(),
-		o = 0.8,
 		style = style,
 		group = "checkpoint",
 	}
+	if old then
+		e.x = math.round(e.x + self.old.w / 2 - e.w / 2)
+		e.y = e.y + self.old.h - e.h
+	end
 	self:reset(e)
 	table.insert(world.entities.checkpoint, e)
 	return e
@@ -215,22 +221,6 @@ local function shade(...)
 	end
 	love.graphics.setColor(1, 1, 1, 1)
 	love.graphics.draw(checkpoints.mesh)
-end
-
-
-function checkpoints:drawcrystal(e)
-	if not e.activated then
-		love.graphics.setColor(1,0.39,0.39,e.o)
-	else
-		love.graphics.setColor(0.58,1,0.58,e.o)
-	end
-	love.graphics.draw(self.images[e.style].off, e.x, e.y)
-	if e.respawn then
-		local k = 1 - e.respawn / self.respawntime
-		love.graphics.setBlendMode("add")
-		glow(e.x + e.w / 2, e.y + e.h / 2, 160, self.colour, k)
-		love.graphics.setBlendMode("alpha")
-	end
 end
 
 

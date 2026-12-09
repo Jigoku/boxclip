@@ -23,7 +23,7 @@ For each style:
 
     glow.png 64x64   a soft white blob, tinted and scaled in game
 
-The crystal (crystal.png) is the original checkpoint and isn't generated.
+The old checkpoint, a crystal, is a prop now (props/checkpoint_crystal.png).
 Needs Pillow; uses the drawing helpers in genprops.py.
 """
 import os
