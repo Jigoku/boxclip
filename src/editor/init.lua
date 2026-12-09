@@ -815,7 +815,9 @@ function editor:copy()
 	if not list then return end
 
 	console:debug("editor", "copied %s#%d", list, n)
-	self.clipboard = e
+	-- as it is now: changing or removing it later doesn't change the paste
+	self.clipboard = table.deepcopy(e)
+	self.clipboard.shape = nil
 	-- the list the entity lives in; not always its group name
 	-- (eg; coins are kept in "coin" but have group "coins")
 	self.clipboardlist = list
@@ -826,8 +828,9 @@ end
 function editor:paste()
 	if not self.clipboard then return end
 
-	local p = table.copy(self.clipboard)
-	if type(p) ~= "table" then return end
+	if type(self.clipboard) ~= "table" then return end
+	-- each paste its own copy, subtables (eg; outline points) and all
+	local p = table.deepcopy(self.clipboard)
 
 	p.x = self:snap(self.mouse.x)
 	p.y = self:snap(self.mouse.y)

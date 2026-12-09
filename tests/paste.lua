@@ -3,7 +3,8 @@
 
 --[[
 	paste: copy and paste one of every entity type in the editor, then
-	keep running so the pasted copies are updated and drawn
+	keep running so the pasted copies are updated and drawn. A copy is a
+	snapshot; a pasted spawn or goal replaces the map's own
 --]]
 
 -- a pasted shaped platform has its own outline: changing one leaves the other
@@ -33,6 +34,44 @@ T.job("copy/paste a shaped platform", {
 })
 
 
+-- copy takes the entity as it is: changing or removing it afterwards
+-- doesn't change the paste; a pasted spawn or goal replaces the map's own
+T.job("copy is a snapshot; a pasted spawn replaces the spawn", {
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local function copy(list, e)
+			editor:clearsel()
+			e.selected = true
+			editor.is_selected, editor.entity_selected, editor.selectedlist = true, e, list
+			editor.mouse.x, editor.mouse.y = 0, -800
+			editor.mouse.rawx, editor.mouse.rawy = 0, -800
+			editor:copy()
+		end
+
+		coins:add(0, -400)
+		local coin = world.entities.coin[#world.entities.coin]
+		copy("coin", coin)
+		coin.score = 999
+		table.remove(world.entities.coin)
+		editor:paste()
+		local pasted = world.entities.coin[#world.entities.coin]
+		T.check(pasted and pasted ~= coin and pasted.score ~= 999, "the paste took a change made after copying")
+
+		local spawn
+		for _, p in ipairs(world.entities.portal) do
+			if p.type == "spawn" then spawn = p end
+		end
+		copy("portal", spawn)
+		editor:paste()
+		local spawns = 0
+		for _, p in ipairs(world.entities.portal) do
+			if p.type == "spawn" then spawns = spawns + 1 end
+		end
+		T.check(spawns == 1, "%d spawns after pasting one", spawns)
+	end,
+})
+
+
 T.job("place one of each entity", {
 	frames = 2,
 	setup = function()
@@ -52,6 +91,8 @@ T.job("place one of each entity", {
 		holes:add(830, -400, 20, 10)
 		decals:add(760, -400, 40, 40, 0, 1)
 		platforms:add({ x = 820, y = -400, w = 60, h = 20, clip = true })
+		-- a portal that a paste adds to (a spawn or goal replaces its own)
+		portals:add(1000, -400, "doorway", portals.back)
 	end,
 	-- queued here: editor does not exist yet when this file is loaded
 	finish = function()

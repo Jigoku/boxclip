@@ -21,6 +21,10 @@ entities:register("portal", portals, {
 		portals:steptarget(e, dy)
 		return true
 	end,
+	-- a map has one spawn and one goal: a pasted one replaces it
+	paste = function(e)
+		if e.type == "spawn" or e.type == "goal" then editor:removeall("portal", e.type) end
+	end,
 })
 
 -- where a doorway can lead: back to the map the player came from, or a map
