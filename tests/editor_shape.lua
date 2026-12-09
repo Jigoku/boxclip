@@ -15,7 +15,7 @@ local editmap, point, hover = E.editmap, E.point, E.hover
 -- shape mode: Q over a platform shows a handle on each corner, ] / [ add
 -- or take away handles along its edges, as far apart on every edge (half
 -- the longest edge, halved each level, to 10 px), Q, Escape (not to the title) or F1 end
--- it; a dragged corner moves its point, and keeps it through ] and [; a
+-- it (F1 on to play testing); a dragged corner moves its point, and keeps it through ] and [; a
 -- move making the outline cross itself is refused; straight runs are
 -- dropped on leaving, and a box is a rectangle again. Zoomed in,
 -- handles near the pointer are found and pull the cursor onto them
@@ -59,10 +59,13 @@ T.job("shape a platform", {
 		love.keypressed(binds.exit)
 		T.check(mode == "editing" and not editor.shaping, "Escape: mode %s, shaping %s", mode, tostring(editor.shaping))
 		T.check(not p.points, "an unchanged rectangle kept points")
-		-- F1 ends it too, still editing (not play testing)
+		-- F1 ends it too, and goes on to play testing; F1 again back to editing
 		T.check(shapeit(), "Q didn't start shaping for F1")
 		love.keypressed(editor.binds.edittoggle)
-		T.check(editing and not editor.shaping, "F1: editing %s, shaping %s", tostring(editing), tostring(editor.shaping))
+		T.check(mode == "editing" and not editing and not editor.shaping, "F1: mode %s, editing %s, shaping %s",
+			mode, tostring(editing), tostring(editor.shaping))
+		love.keypressed(editor.binds.edittoggle)
+		T.check(editing, "F1 after play testing didn't go back to editing")
 
 		-- drag the top left corner down its side to (0, 60)
 		T.check(shapeit(), "Q didn't start shaping a third time")

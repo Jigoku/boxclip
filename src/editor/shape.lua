@@ -13,7 +13,8 @@
 	selection or takes it out, and a box dragged from empty space selects
 	the handles in it (with Ctrl, adds them): dragging a selected handle
 	moves them all, and a right click on one removes them all. A move that
-	would make the outline cross itself is refused. Q, Escape or F1 ends it: points in a straight line with
+	would make the outline cross itself is refused. Q, Escape or F1 (which
+	goes on to play testing) ends it: points in a straight line with
 	their neighbours are dropped, and a shape left a rectangle is one again
 	(platforms:unshape). See platforms:reshape for what an outline is.
 
@@ -193,8 +194,12 @@ end
 
 -- keys while shaping (it has them all, but the camera's held keys)
 function editor:shapekey(key)
-	if key == self.binds.shape or key == binds.exit or key == self.binds.edittoggle then
+	if key == self.binds.shape or key == binds.exit then
 		self:endshape()
+	elseif key == self.binds.edittoggle then
+		-- done, and on to play testing, as F1 does anywhere in the editor
+		self:endshape()
+		self:keypressed(key)
 	elseif key == self.binds.decmovedist then
 		self:reshapelevel(-1)
 	elseif key == self.binds.incmovedist then
