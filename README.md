@@ -30,7 +30,7 @@ A 2D platformer engine with a built-in map editor, made with [LÖVE](https://lov
    run.bat       # Windows (expects LÖVE in C:\Program Files\LOVE)
    ```
 
-   Add `-f` for fullscreen, `-m` to mute, or `-c` to open the console.
+   Add `-f` for fullscreen, `-m` to mute, or `-c` to open the console; `./run.sh -h` lists every option.
 
 Only want to play? Get a [release build](https://github.com/Jigoku/boxclip/releases) instead.
 
