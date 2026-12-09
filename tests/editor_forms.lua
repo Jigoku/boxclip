@@ -1,0 +1,433 @@
+-- SPDX-License-Identifier: Zlib
+-- Copyright (C) 2026 Ricky Thomson and the Boxclip development team
+
+--[[
+	editor_forms: the editor's windows: New Map, the save prompt, map
+	settings, the entity browser and its thumbnails, help, close buttons
+
+	Each job starts from New Map (T.editor.editmap) and puts what it
+	tests there (see tests/common.lua)
+--]]
+
+local E = T.editor
+local editmap, choose, point, count = E.editmap, E.choose, E.point, E.count
+
+
+-- "New Map" makes a spawn on one platform, without reading a file
+T.job("new map", {
+	frames = 30,
+	setup = function()
+		T.check(T.loadmap(mapio.newmap, "editing"), "new map did not load in the editor")
+		T.check(#world.entities.platform == 1, "%d platforms, want 1", #world.entities.platform)
+		local spawn = world.entities.portal[1]
+		T.check(spawn and spawn.type == "spawn", "no spawn")
+		local p = world.entities.platform[1]
+		T.check(spawn and spawn.y + spawn.h == p.y, "spawn is not on the platform")
+		T.check(not mapio:savemap(mapio.newmap), "saved a new map without a name")
+		T.check(not love.filesystem.getInfo("maps/" .. mapio.newmap), "a file was written for the unnamed map")
+	end,
+})
+
+
+-- F3 asks for a name, filled in; keys and typing go to the prompt only
+T.job("save prompt", {
+	frames = 30,
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		love.keypressed(editor.binds.savemap)
+		T.check(editor.prompt, "F3 did not open the save prompt")
+		if not editor.prompt then return end
+		T.check(editor.prompt.name == "map1", "suggested %q, want map1", editor.prompt.name)
+		T.check(input.override ~= nil, "the player's actions are not held off")
+		T.check(love.keyboard.hasTextInput(), "text input is off, so typing does nothing")
+
+		-- the pointer does not hover or select in the world under the prompt
+		editor:clearsel()
+		local p = world.entities.platform[1]
+		local sx, sy = camera:toCameraCoords(p.x + p.w / 2, p.y + p.h / 2)
+		editor:mousemoved(sx, sy, 1, 1)
+		point(p.x + p.w / 2, p.y + p.h / 2)
+		editor:update(1 / 60)
+		T.check(not editor.is_selected, "the platform under the prompt was hovered")
+
+		-- typing: only plain file name characters, backspace
+		love.textinput("_a b/c.d")
+		T.check(editor.prompt.name == "map1_abcd", "typed name %q", editor.prompt.name)
+		love.keypressed("backspace")
+		T.check(editor.prompt.name == "map1_abc", "after backspace %q", editor.prompt.name)
+
+		-- editor keys and clicks don't reach the editor
+		local count = #world.entities.platform
+		love.keypressed(editor.binds.delete)
+		editor:mousepressed(400, 300, 1)
+		editor:mousereleased(400, 300, 1)
+		editor.entsel = 1
+		T.check(#world.entities.platform == count, "editor input went through the prompt")
+
+		-- Esc cancels, and stays in the editor
+		love.keypressed("escape")
+		T.check(not editor.prompt and mode == "editing", "Esc: prompt %s, mode %s", tostring(editor.prompt), mode)
+		T.check(input.override == nil, "input override left on after cancelling")
+		T.check(not love.keyboard.hasTextInput(), "text input left on after cancelling")
+		T.check(world.map == mapio.newmap, "cancelling renamed the map: %s", world.map)
+
+		-- Enter saves under the typed name, and goes on with that file
+		love.keypressed(editor.binds.savemap)
+		editor.prompt.name = ""
+		love.textinput("test_saved")
+		love.keypressed("return")
+		T.check(not editor.prompt, "Enter did not close the prompt")
+		T.check(world.map == "test_saved.lua", "map is now %s", world.map)
+		T.check(mapio:issaved("test_saved.lua"), "test_saved.lua was not saved")
+		T.check(editor.saved, "no saved toast")
+
+		-- F3 again: the current name, no warning for saving over itself
+		love.keypressed(editor.binds.savemap)
+		T.check(editor.prompt.name == "test_saved", "second save suggested %q", editor.prompt.name)
+		T.check(editor:promptwarning() == nil, "warning when saving over itself: %s", tostring(editor:promptwarning()))
+		editor.prompt.name = "tutorial"
+		T.check(editor:promptwarning(), "no warning for a built-in map's name")
+		love.filesystem.write("maps/test_other.lua", love.filesystem.read("maps/test_saved.lua"))
+		editor.prompt.name = "test_other"
+		T.check(editor:promptwarning(), "no warning for another saved map's name")
+		-- an empty name is not saved
+		editor.prompt.name = ""
+		love.keypressed("return")
+		T.check(editor.prompt, "Enter with no name closed the prompt")
+		love.keypressed("escape")
+		love.filesystem.remove("maps/test_other.lua")
+		love.filesystem.remove("maps/test_saved.lua")
+	end,
+})
+
+
+-- the map settings form (F2): fields change the map at once, Esc or Cancel
+-- puts back what it had, Save keeps it, and the map file keeps it too
+T.job("map settings", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local function focus(id)
+			for i, f in ipairs(editor.settingsfields) do
+				if f.id == id then editor.settings.focus = i end
+			end
+		end
+		local function click(r)
+			local x, y = r.x + r.w / 2, r.y + r.h / 2
+			editor:mousepressed(x, y, 1)
+			editor:mousereleased(x, y, 1)
+		end
+		local before = {
+			title = world.maptitle, description = world.mapdescription, theme = world.theme,
+			background = world.background, music = world.mapmusic, sky = { sky_r, sky_g, sky_b },
+		}
+
+		love.keypressed(editor.binds.mapsettings)
+		T.check(editor.settings, "F2 did not open the map settings")
+		if not editor.settings then return end
+		T.check(input.override ~= nil, "the player's actions are not held off")
+		T.check(love.keyboard.hasTextInput(), "text input is off, so typing does nothing")
+		local entities = count()
+
+		-- text: typed into the focused field, backspace, Tab to the next
+		love.keypressed("backspace")
+		love.textinput("!")
+		T.check(world.maptitle == before.title:sub(1, -2) .. "!", "title %q", world.maptitle)
+		love.keypressed("tab")
+		love.textinput("Héllo")
+		love.keypressed("backspace")
+		T.check(world.mapdescription == before.description .. "Héll", "description %q", world.mapdescription)
+
+		-- choices: arrows and clicks on the arrows step them, and show at once
+		love.keypressed("tab")
+		love.keypressed("right")
+		T.check(world.theme ~= before.theme, "theme did not change")
+		love.keypressed("down")
+		love.keypressed("right")
+		T.check(world.background ~= before.background and #world.parallax.layers > 0 or world.background == "none",
+			"background %s, %d layers", world.background, #world.parallax.layers)
+		local l = editor:settingslayout()
+		local m = l.rows.music
+		editor:mousepressed(m.x + m.w - 4, m.y + m.h / 2, 1)
+		editor:mousereleased(m.x + m.w - 4, m.y + m.h / 2, 1)
+		T.check(world.mapmusic == sound:stepmusic(before.music, 1) and editor:settingschoice("music") == world.mapmusic,
+			"music %s after clicking >", tostring(world.mapmusic))
+
+		-- the grid: a drag sets the slot's colour (slot 1, the sky)
+		local g = l.grid
+		editor:mousepressed(g.x + 2, g.y + g.h / 2, 1)
+		editor:mousemoved(g.x + g.w * 2 / 3, g.y + g.h / 2, 1, 1)
+		editor:mousereleased(g.x + g.w * 2 / 3, g.y + g.h / 2, 1)
+		local r, gg, b = sky_r, sky_g, sky_b
+		T.check(world.colours.sky and b > r and b > gg, "the middle of the grid at 2/3 is not blue: %s", tostring(world.colours.sky))
+
+		-- the hex box: a whole colour applies, a partial one does not
+		focus("hex")
+		for _ = 1, 7 do love.keypressed("backspace") end
+		love.textinput("#12zz34")
+		T.check(editor.settings.hex == "#1234", "hex box %q", editor.settings.hex)
+		T.check(world.colours.sky ~= "#1234", "a partial colour was applied")
+		love.textinput("56")
+		T.check(world.colours.sky == "#123456" and math.abs(sky_r - 0x12 / 255) < 1e-6, "typed #123456: %s, sky_r %s",
+			tostring(world.colours.sky), sky_r)
+		T.check(count() == entities, "the form's clicks reached the world: %d entities, was %d", count(), entities)
+
+		-- Esc puts everything back
+		love.keypressed("escape")
+		T.check(not editor.settings and input.override == nil and not love.keyboard.hasTextInput(),
+			"Esc did not close the form cleanly")
+		T.check(world.maptitle == before.title and world.mapdescription == before.description, "text not put back")
+		T.check(world.theme == before.theme and world.background == before.background and world.mapmusic == before.music,
+			"theme %s, background %s, music %s not put back", world.theme, world.background, tostring(world.mapmusic))
+		T.check(next(world.colours) == nil and sky_r == before.sky[1] and sky_b == before.sky[3], "colours not put back")
+
+		-- Save (clicked) keeps them, without the click placing anything
+		love.keypressed(editor.binds.mapsettings)
+		world.mapdescription = ""
+		love.keypressed("tab")
+		love.textinput("A \"quoted\"\ndescription")
+		focus("colour")
+		love.keypressed("right")
+		focus("hex")
+		for _ = 1, 7 do love.keypressed("backspace") end
+		love.textinput("#abcdef")
+		editor:settingsstep("background", 1)
+		local background = world.background
+		world.mapmusic = "sounds/music/happy.ogg"
+		click(editor:settingslayout().rows.save)
+		T.check(not editor.settings, "Save did not close the form")
+		T.check(count() == entities, "clicking Save placed something: %d entities, was %d", count(), entities)
+		T.check(world.colours.accent == "#abcdef", "accent %s", tostring(world.colours.accent))
+
+		-- and the map keeps them through save and reload
+		T.check(mapio:savemap("test_settings.lua"), "could not save")
+		world.map = "test_settings.lua"
+		world:init("editing")
+		T.check(world.mapdescription == "A \"quoted\"\ndescription", "description after reload %q", world.mapdescription)
+		T.check(world.background == background, "background after reload %s, want %s", world.background, background)
+		T.check(world.mapmusic == "sounds/music/happy.ogg", "music after reload %s", tostring(world.mapmusic))
+		T.check(world.colours.accent == "#abcdef" and math.abs(accent_g - 0xcd / 255) < 1e-6,
+			"accent after reload %s", tostring(world.colours.accent))
+		love.filesystem.remove("maps/test_settings.lua")
+	end,
+})
+
+
+-- every palette entry gets a thumbnail drawn by its own draw function
+-- (not the name in a box), and drawing them leaves the map as it was
+T.job("thumbnails", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local counts = {}
+		for name, list in pairs(world.entities) do counts[name] = #list end
+		local theme, sky = world.theme, sky_r
+		local labelled = {}
+		for n, entry in ipairs(editor.entities) do
+			editor.thumbs[n] = nil
+			local drew
+			local ok = T.try("thumbnail " .. entry[1], function() drew = select(2, editor:thumbnail(n)) end)
+			if ok and not drew then labelled[#labelled + 1] = entry[1] end
+		end
+		T.check(#labelled == 0, "drawn as a name only: %s", T.join(labelled, ", "))
+		for name, list in pairs(world.entities) do
+			T.check(#list == (counts[name] or 0), "%s: %d entities, was %d", name, #list, counts[name] or 0)
+		end
+		T.check(world.theme == theme and sky_r == sky, "theme now %s, was %s", world.theme, theme)
+		T.check(editor.entsel == 1, "entsel changed to %d", editor.entsel)
+	end,
+})
+
+
+-- the entity browser (E): opens at the chosen entry, tabs hold every
+-- entry once, a click or Enter picks, Esc leaves the choice alone, and
+-- its clicks don't reach the world
+T.job("entity browser", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local entities = count()
+
+		-- every palette entry in exactly one tab
+		local seen = {}
+		for _, tab in ipairs(editor:browsertablist()) do
+			for _, n in ipairs(tab.items) do seen[n] = (seen[n] or 0) + 1 end
+		end
+		for n, entry in ipairs(editor.entities) do
+			T.check(seen[n] == 1, "%s is in %d tabs", entry[1], seen[n] or 0)
+		end
+
+		-- opens at the chosen entry's tab and tile
+		local want
+		for n, entry in ipairs(editor.entities) do
+			if entry[1] == "spring_m" then want = n end
+		end
+		editor.entsel = want
+		love.keypressed(editor.binds.entbrowser)
+		local b = editor.browser
+		T.check(b, "E did not open the browser")
+		if not b then return end
+		T.check(input.override ~= nil, "the player's actions are not held off")
+		T.check(b.tabs[b.tab].name == "Bouncy" and b.tabs[b.tab].items[b.grid.selected] == want,
+			"opened at %s tile %d", b.tabs[b.tab].name, b.grid.selected)
+
+		-- arrows move, Esc closes without changing the choice
+		love.keypressed("right")
+		love.keypressed("escape")
+		T.check(not editor.browser and input.override == nil, "Esc did not close the browser")
+		T.check(editor.entsel == want, "Esc changed the choice to %s", editor.entities[editor.entsel][1])
+
+		-- Tab to the next tab, Enter picks its first entry
+		love.keypressed(editor.binds.entbrowser)
+		b = editor.browser
+		local tab = b.tab
+		love.keypressed("tab")
+		T.check(b.tab == tab % #b.tabs + 1 and b.grid.selected == 1, "Tab: tab %d tile %d", b.tab, b.grid.selected)
+		local first = b.tabs[b.tab].items[1]
+		love.keypressed("return")
+		T.check(not editor.browser and editor.entsel == first, "Enter picked %s, want %s",
+			editor.entities[editor.entsel][1], editor.entities[first][1])
+
+		-- a click on a tab, then on a tile, picks that tile
+		love.keypressed(editor.binds.entbrowser)
+		b = editor.browser
+		local l = editor:browserlayout()
+		local props
+		for i, t in ipairs(b.tabs) do
+			if t.name == "Props" then props = i end
+		end
+		local box = l.tabs[props]
+		editor:mousepressed(box.x + 5, box.y + 5, 1)
+		editor:mousereleased(box.x + 5, box.y + 5, 1)
+		T.check(b.tab == props, "clicking the Props tab: tab %s", b.tabs[b.tab].name)
+		editor:update(1 / 60)
+		local x, y, w, h = b.grid:tilebounds(3)
+		editor:mousemoved(x + w / 2, y + h / 2, 1, 1)
+		T.check(b.grid.hover == 3, "hover on tile 3: %d", b.grid.hover)
+		local third = b.tabs[props].items[3]
+		editor:mousepressed(x + w / 2, y + h / 2, 1)
+		editor:mousereleased(x + w / 2, y + h / 2, 1)
+		T.check(not editor.browser and editor.entsel == third, "clicked %s, want %s",
+			editor.entities[editor.entsel][1], editor.entities[third][1])
+		T.check(count() == entities, "the browser's clicks reached the world: %d entities, was %d", count(), entities)
+
+		-- the close button, and E, close it and leave the choice alone
+		local chosen = editor.entsel
+		love.keypressed(editor.binds.entbrowser)
+		local close = editor:browserlayout().close
+		editor:mousemoved(close.x + close.w / 2, close.y + close.h / 2, 1, 1)
+		T.check(editor.browser.closehover, "the close button is not lit under the pointer")
+		editor:mousepressed(close.x + close.w / 2, close.y + close.h / 2, 1)
+		editor:mousereleased(close.x + close.w / 2, close.y + close.h / 2, 1)
+		T.check(not editor.browser and editor.entsel == chosen, "the close button: browser %s, choice %s",
+			tostring(editor.browser), editor.entities[editor.entsel][1])
+		T.check(count() == entities, "clicking close reached the world")
+		love.keypressed(editor.binds.entbrowser)
+		love.keypressed(editor.binds.entbrowser)
+		T.check(not editor.browser and editor.entsel == chosen, "E did not close the browser")
+
+		-- the wheel scrolls a tab longer than the window
+		love.keypressed(editor.binds.entbrowser)
+		b = editor.browser
+		editor:browsertab(props)
+		editor:wheelmoved(0, -3)
+		for _ = 1, 60 do editor:update(1 / 60) end
+		T.check(b.grid.scroll > 0 or b.grid:maxscroll() == 0, "the wheel did not scroll (max %d)", b.grid:maxscroll())
+		love.keypressed("escape")
+		editor.entsel = 1
+	end,
+})
+
+
+-- the close buttons: map settings and the save prompt cancel, help
+-- closes; none of the clicks reach the world
+T.job("close buttons", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local entities = count()
+		local function click(box)
+			local x, y = box.x + box.w / 2, box.y + box.h / 2
+			editor:mousepressed(x, y, 1)
+			editor:mousereleased(x, y, 1)
+		end
+
+		-- map settings: a change, then close puts it back
+		local title = world.maptitle
+		love.keypressed(editor.binds.mapsettings)
+		love.textinput("!")
+		click(editor:settingslayout().close)
+		T.check(not editor.settings and world.maptitle == title, "map settings close: open %s, title %q",
+			tostring(editor.settings), world.maptitle)
+
+		-- the save prompt (its box is kept when it draws)
+		love.keypressed(editor.binds.savemap)
+		editor:drawsaveprompt()
+		click(editor.promptclose)
+		T.check(not editor.prompt and input.override == nil, "save prompt close: prompt %s", tostring(editor.prompt))
+
+		-- help
+		editor.showhelpmenu = true
+		editor:drawhelpmenu()
+		click(editor.helpclose)
+		T.check(not editor.showhelpmenu, "help close did not close it")
+
+		T.check(count() == entities, "a close button's click reached the world: %d entities, was %d", count(), entities)
+	end,
+})
+
+
+-- the help window holds the mouse and keys like the other windows: a
+-- click or key under it doesn't reach the map, the pointer is drawn above
+-- it, and H or Escape close it
+T.job("help window", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local entities = count()
+		choose("coin")
+
+		love.keypressed(editor.binds.helptoggle)
+		T.check(editor.showhelpmenu and editor:modal(), "H did not open help as a window")
+
+		-- a click in an empty spot would place a coin
+		local cx, cy = love.graphics.getWidth() / 2, love.graphics.getHeight() / 2
+		editor:mousemoved(cx, cy, 1, 1)
+		editor:mousepressed(cx, cy, 1)
+		editor:mousereleased(cx, cy, 1)
+		editor:mousepressed(cx, cy, 2)
+		editor:mousereleased(cx, cy, 2)
+		T.check(count() == entities, "a click under help reached the map: %d entities, was %d", count(), entities)
+
+		-- the pointer is drawn once, after the window (above it)
+		local above, below = 0, 0
+		local helpdrawn = false
+		local draw, drawhelp = love.graphics.draw, editor.drawhelpmenu
+		editor.drawhelpmenu = function(...) helpdrawn = true return drawhelp(...) end
+		love.graphics.draw = function(img, ...)
+			for _, cursor in pairs(editor.mouse.cursors) do
+				if img == cursor then
+					if helpdrawn then above = above + 1 else below = below + 1 end
+				end
+			end
+			return draw(img, ...)
+		end
+		local ok, err = pcall(editor.draw, editor)
+		love.graphics.draw, editor.drawhelpmenu = draw, drawhelp
+		T.check(ok, "drawing the editor with help open: %s", tostring(err))
+		T.check(above == 1 and below == 0, "the pointer was drawn %d times above help and %d under it", above, below)
+
+		-- keys: none of the editor's act, and none reach the player
+		local sel = editor.entsel
+		love.keypressed(editor.binds.entselup)
+		love.keypressed(editor.binds.entbrowser)
+		T.check(editor.entsel == sel and not editor.browser, "a key under help reached the editor")
+		love.keypressed(editor.binds.helptoggle)
+		T.check(not editor.showhelpmenu and not editor:modal(), "H did not close help")
+		love.keypressed(editor.binds.helptoggle)
+		love.keypressed("escape")
+		T.check(not editor.showhelpmenu and mode == "editing", "Escape: help %s, mode %s",
+			tostring(editor.showhelpmenu), mode)
+		editor.entsel = 1
+	end,
+})

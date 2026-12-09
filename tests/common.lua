@@ -126,6 +126,129 @@ function T.enemysummary()
 end
 
 
+--[[
+	editor helpers, for the editor_*.lua tests: each job starts from
+	T.editor.editmap(), the title's New Map (one platform, x -300 to 300
+	and y 0 to 80, with the spawn on it), and puts what it tests there
+--]]
+local E = {}
+T.editor = E
+
+-- New Map in the editor, grid 1, nothing dragged or being placed
+function E.editmap()
+	T.loadmap(mapio.newmap, "editing")
+	editor.dragging = false
+	editor.placing = false
+	editor.entsel = 1
+	editor.gridscale = 1
+end
+
+-- choose palette entry name for placing
+function E.choose(name)
+	for i, ent in ipairs(editor.entities) do
+		if ent[1] == name then editor.entsel = i return end
+	end
+	T.fail("no palette entry %s", name)
+end
+
+-- place palette entry name at world x, y as the editor does (a dragged
+-- out type w x h, by default 100 x 40), keeping the chosen entry; the
+-- entity placed, and its list
+function E.put(name, x, y, w, h)
+	local old = {}
+	for _, list in pairs(world.entities) do
+		for _, e in ipairs(list) do old[e] = true end
+	end
+	local sel = editor.entsel
+	editor:clearsel()
+	E.choose(name)
+	if editor:isdraggable() then
+		editor:placedraggable(x, y, x + (w or 100), y + (h or 40))
+	else
+		editor:place(x, y)
+	end
+	editor.entsel = sel
+	for list, l in pairs(world.entities) do
+		for _, e in ipairs(l) do
+			if not old[e] then return e, list end
+		end
+	end
+	T.fail("placing %s added nothing", name)
+end
+
+-- put the editor's pointer at world x, y, as moving the mouse there
+-- would: the cursor snapped, the pointer itself not
+function E.point(x, y)
+	editor:pointat(camera:toCameraCoords(x, y))
+end
+
+-- make e the editor's selection, as selection() would (for made-up
+-- entities in made-up lists, eg; world.entities.probe)
+function E.pick(e)
+	editor:clearsel()
+	for name, list in pairs(world.entities) do
+		for _, other in ipairs(list) do
+			if other == e then editor.selectedlist = name end
+		end
+	end
+	e.selected = true
+	editor.is_selected, editor.entity_selected = true, e
+end
+
+-- select e by putting the editor's pointer on it
+function E.hover(e)
+	local bx, by, bw, bh = editor:bounds(e)
+	E.point(bx + bw / 2, by + bh / 2)
+	editor:selection()
+	return editor.entity_selected == e
+end
+
+-- press on e, run action while the button is held, then move the mouse
+function E.dragthen(e, action)
+	T.check(E.hover(e), "could not select %s", tostring(e and e.group))
+	local sx, sy = camera:toCameraCoords(editor.mouse.x, editor.mouse.y)
+	editor:mousepressed(sx, sy, 1)
+	T.check(editor.dragging, "pressing on %s did not start a drag", e.group)
+	action()
+	local isdown = love.mouse.isDown
+	love.mouse.isDown = function() return true end
+	local ok, err = pcall(function() editor:mousemoved(sx + 30, sy + 30, 30, 30) end)
+	love.mouse.isDown = isdown
+	editor.dragging = false
+	return ok, err
+end
+
+-- click (press and release without moving) on entity e; returns how many
+-- entities list gained
+function E.clickon(e, list)
+	T.check(E.hover(e), "could not select %s (selected %s)", tostring(e and e.group), tostring(editor.selectedlist))
+	local before = #world.entities[list]
+	local sx, sy = camera:toCameraCoords(editor.mouse.x, editor.mouse.y)
+	editor:mousepressed(sx, sy, 1)
+	editor:mousereleased(sx, sy, 1)
+	editor.dragging = false
+	return #world.entities[list] - before
+end
+
+-- drag from world x1, y1 to x2, y2 with the chosen type; returns the
+-- entity placed in list, if any
+function E.dragplace(list, x1, y1, x2, y2)
+	editor:clearsel()
+	local before = #world.entities[list]
+	editor.mouse.pressed.x, editor.mouse.pressed.y = x1, y1
+	local sx, sy = camera:toCameraCoords(x2, y2)
+	editor:mousereleased(sx, sy, 1)
+	if #world.entities[list] > before then return world.entities[list][#world.entities[list]] end
+end
+
+-- every entity in the map, counted
+function E.count()
+	local n = 0
+	for _, list in pairs(world.entities) do n = n + #list end
+	return n
+end
+
+
 -- the game pauses when its window loses focus (love.focus); a test must
 -- not depend on which window has focus, so ignore it (T.focus is the
 -- game's own, for tests of it)

@@ -45,7 +45,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 
 ## Verification
 
-`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A pushed tag drafts its release (`release.yml`, see `docs/release.md`). Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
+`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A pushed tag drafts its release (`release.yml`, see `docs/release.md`). The editor tests (`editor_select`, `editor_adjust`, `editor_shape`, `editor_view`, `editor_forms`, `editor_undo`) start from New Map and put what they test there (`T.editor` in `tests/common.lua`); run the one for the area changed, all six for a change across the editor. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
 
 1. Syntax-check every changed Lua file.
 2. Run only the tests needed to confirm the change: the one for what it changes (below), or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
@@ -55,7 +55,12 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor, palette enemies, save and reload, broken maps; `docs/codemap.md` names every file in `src/` | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor` | input, selection, placement, save prompt, map settings, browser, help, spikeball angle, zoom while play testing, toolbar clicks ignored, a new entity type from registration alone, shape mode, undo and redo, platforms solid or one-way (B), snapping (N) and grid steps, the camera at any frame rate | `src/editor/`, undo hooks in `input.lua`, `mapio:maptext` |
+| `editor_select` | selection under the pointer, placing by click and drag, the placement outline, toolbar clicks ignored, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
+| `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
+| `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |
+| `editor_view` | grid fade, zoom, zoom while play testing, the camera at any frame rate | the editor's camera, zoom, grid |
+| `editor_forms` | New Map, save prompt, map settings, entity browser and thumbnails, help, close buttons | `editor/mapsettings.lua`, `browser.lua`, `help.lua`, `saveprompt.lua`, `toolbar.lua` |
+| `editor_undo` | undo and redo | `editor/undo.lua`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |

@@ -26,7 +26,7 @@ T.job("what it checks", {
 - Jobs run one after another inside the real game loop, so the game updates and draws between frames.
 - A job with no `frames` or `seconds` ends after one frame. Put state on `job` (`job.x = ...`) to carry it between `each` calls.
 - An error in any part of a job is a failure, and the run moves on to the next job.
-- **Frame-rate checks:** run the same job at 30, 60, 144 or 165 fps through `dt`. A rate-dependent bug shows as a difference between them. See `fall`, `slopes` and `editor` ("the camera trails...").
+- **Frame-rate checks:** run the same job at 30, 60, 144 or 165 fps through `dt`. A rate-dependent bug shows as a difference between them. See `fall`, `slopes` and `editor_view` ("the camera trails...").
 
 ## The harness (`common.lua`)
 
@@ -54,16 +54,19 @@ T.job("what it checks", {
 - **The mouse button:** `love.mouse.isDown` is always false. Replace it for a drag and put it back:
   `local d = love.mouse.isDown; love.mouse.isDown = function() return true end ... love.mouse.isDown = d`
 
+## Editor helpers (`T.editor`, in `common.lua`)
+
+The editor tests (`editor_select`, `_adjust`, `_shape`, `_view`, `_forms`, `_undo`) start each job from New Map and put what they test there, so they don't depend on a real map. Each file takes the ones it uses as locals (`local E = T.editor`).
+
+- `editmap()`: New Map (one platform, x -300 to 300, y 0 to 80, the spawn on it), editing, grid 1.
+- `put(name, x, y[, w, h])`: place palette entry `name` as the editor does (dragged types `w` x `h`, default 100 x 40); returns the entity and its list. Keeps the chosen entry. Put things in the air above the ground (eg; y -200) unless the test wants them on it.
+- `point(x, y)`: the pointer, in world units, as a mouse move would (the cursor snapped, the pointer not).
+- `pick(e)`: select `e`, even a made-up one.
+- `hover(e)`: select by pointing at its middle.
+- `dragthen(e, fn)`, `clickon(e, list)`, `choose(name)`, `dragplace(list, x1, y1, x2, y2)`, `count()` (every entity).
+
 ## Helpers inside test files
 
-- **`editor.lua`:**
-  - `editmap()`: act 1, editing, grid 1.
-  - `point(x, y)`: the pointer, in world units.
-  - `pick(e)`: select `e`, even a made-up one.
-  - `hover(e)`: select by pointing.
-  - `firstinview(group or fn)`.
-  - `dragthen(e, fn)`.
-  - `clickon`, `choose`, `dragplace`.
 - **`title.lua`:**
   - `start()`: title, no splash or fade.
   - `press(key)`.
