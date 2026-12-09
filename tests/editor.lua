@@ -47,10 +47,10 @@ T.job("entity type keys", {
 })
 
 
--- put the editor's pointer at world x, y (snapped, and unsnapped for hit tests)
+-- put the editor's pointer at world x, y, as moving the mouse there
+-- would: the cursor snapped, the pointer itself not
 local function point(x, y)
-	editor.mouse.x, editor.mouse.y = x, y
-	editor.mouse.rawx, editor.mouse.rawy = x, y
+	editor:pointat(camera:toCameraCoords(x, y))
 end
 
 -- make e the editor's selection, as selection() would (for made-up
@@ -216,7 +216,7 @@ T.job("placed pickup drops", {
 	each = function(job)
 		-- keep the pointer on the gem, as if the mouse did not move
 		if job.frame <= 10 then
-			point(job.gem.x + 1, job.gem.y + 1)
+			point(job.gem.x + job.gem.w / 2, job.gem.y + job.gem.h / 2)
 		end
 		-- (from frame 2: the selection only catches it after its first frame)
 		if job.frame == 2 then job.y = job.gem.y end
@@ -225,7 +225,7 @@ T.job("placed pickup drops", {
 		end
 		-- dragged: held in place
 		if job.frame == 20 then
-			point(job.gem.x + 1, job.gem.y + 1)
+			point(job.gem.x + job.gem.w / 2, job.gem.y + job.gem.h / 2)
 			editor:selection()
 			T.check(editor.entity_selected == job.gem, "could not select the gem")
 			editor.dragging = true
@@ -1553,6 +1553,157 @@ T.job("shape a platform", {
 		local back = world.entities.platform[#world.entities.platform]
 		T.check(back.x == cx and back.y == cy and back.w == 200 and back.h == 100 and not back.points,
 			"undone to %d,%d %dx%d, points %s", back.x - cx, back.y - cy, back.w, back.h, tostring(back.points))
+	end,
+})
+
+
+-- zoomed in, a grid step is many px on screen and the cursor is drawn
+-- snapped: a handle in the cursor's grid cell is found, even with the
+-- pointer itself well off it, on the grid or between grid points
+T.job("shape handles under the snapped cursor", {
+	frames = 2,
+	setup = function()
+		editmap()
+		-- far from the map, where nothing else is
+		camera.x, camera.y = -100000, -100000
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
+		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
+		platforms:add({ x = cx, y = cy, w = 230, h = 100, clip = true })
+		local p = world.entities.platform[#world.entities.platform]
+		T.check(hover(p), "could not point at the platform")
+		love.keypressed(editor.binds.shape)
+		T.check(editor.shaping == p, "Q didn't start shaping")
+		-- a handle every 115px along the top: one at x 115, off the grid
+		love.keypressed(editor.binds.incmovedist)
+		local scale = camera.scale
+		camera.scale = editor.maxcamerascale
+
+		local function at(x, y)
+			editor:mousemoved(camera:toCameraCoords(x, y))
+			return editor.shapehover
+		end
+		local function handle(x, y)
+			for i = 1, #p.points, 2 do
+				if p.points[i] == x and p.points[i + 1] == y then return i end
+			end
+		end
+
+		local corner, between = handle(0, 0), handle(115, 0)
+		T.check(corner and between, "no handles at 0,0 and 115,0")
+		-- 4 units off each way: snapped onto the corner, 34px from it on screen
+		local got = at(cx + 4, cy + 4)
+		T.check(got == corner, "pointer 4,4 off the corner (cursor %d,%d): found %s, want %s",
+			editor.mouse.x - cx, editor.mouse.y - cy, tostring(got), tostring(corner))
+		-- snapped to 120, its cell reaching back to 115
+		got = at(cx + 119, cy + 3)
+		T.check(got == between, "pointer at 119,3 (cursor %d,%d): found %s, want the handle at 115 (%s)",
+			editor.mouse.x - cx, editor.mouse.y - cy, tostring(got), tostring(between))
+		-- and pressed there, it's the one dragged
+		local sx, sy = camera:toCameraCoords(cx + 119, cy + 3)
+		editor:mousepressed(sx, sy, 1)
+		T.check(editor.shapedrag == between, "pressed at 119,3: dragging %s, want %s",
+			tostring(editor.shapedrag), tostring(between))
+		editor:mousereleased(sx, sy, 1)
+
+		camera.scale = scale
+		love.keypressed(binds.exit)
+	end,
+})
+
+
+-- the cursor is drawn snapped: an entity in its grid cell is selected,
+-- though neither the cursor nor the pointer itself is on it
+T.job("select in the cursor's grid cell", {
+	frames = 2,
+	setup = function()
+		editmap()
+		camera.x, camera.y = -100000, -100000
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
+		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
+		-- 6 across, between grid lines: the cursor can never be on it
+		platforms:add({ x = cx + 2, y = cy + 2, w = 6, h = 6, clip = true })
+		local p = world.entities.platform[#world.entities.platform]
+		editor:mousemoved(camera:toCameraCoords(cx - 4, cy - 4))
+		editor:selection()
+		T.check(editor.mouse.x == cx and editor.mouse.y == cy, "cursor at %d,%d, not 0,0",
+			editor.mouse.x - cx, editor.mouse.y - cy)
+		T.check(editor.entity_selected == p, "platform 2,2 from the cursor not selected (got %s)",
+			tostring(editor.selname))
+
+		-- one a grid point is inside isn't picked from the cell: the cursor
+		-- can be on it (here, one step right and down)
+		p.x, p.y, p.w, p.h = cx + 3, cy + 3, 20, 20
+		editor:selection()
+		T.check(not editor.is_selected, "platform 3,3 from the cursor selected from its cell")
+
+		-- the cursor on a platform, the pointer on a coin on it: the platform
+		p.x, p.y, p.w, p.h = cx - 100, cy - 100, 200, 200
+		coins:add(cx + 1, cy - 6)
+		local coin = world.entities.coin[#world.entities.coin]
+		local bx, by, bw, bh = editor:bounds(coin)
+		editor:mousemoved(camera:toCameraCoords(cx + 1, cy - 4))
+		editor:selection()
+		T.check(editor:onentity(coin, cx + 1, cy - 4) and not editor:onentity(coin, cx, cy),
+			"the coin %d,%d %dx%d: pointer not on it, or the cursor is", bx - cx, by - cy, bw, bh)
+		T.check(editor.entity_selected == p, "cursor on the platform, pointer on a coin: selected %s",
+			tostring(editor.selname))
+	end,
+})
+
+
+-- the cursor on a coin's right edge isn't on it: a click there places the
+-- next coin touching it
+T.job("place coins touching", {
+	frames = 2,
+	setup = function()
+		editmap()
+		camera.x, camera.y = -100000, -100000
+		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
+		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
+		choose("coin")
+		local before = #world.entities.coin
+		local function click(x, y)
+			editor:mousemoved(camera:toCameraCoords(x, y))
+			editor:selection()
+			local sx, sy = camera:toCameraCoords(x, y)
+			editor:mousepressed(sx, sy, 1)
+			editor:mousereleased(sx, sy, 1)
+			editor.dragging = false
+		end
+		click(cx, cy)
+		local first = world.entities.coin[#world.entities.coin]
+		T.check(#world.entities.coin == before + 1, "no coin placed")
+		local bx, by, bw = editor:bounds(first)
+		click(bx + bw, by)
+		T.check(#world.entities.coin == before + 2, "a click on a coin's right edge (%d,%d) placed no coin",
+			bx + bw - cx, by - cy)
+	end,
+})
+
+
+-- panning with the keys moves the camera under a still mouse: the
+-- pointer follows, to what's under the mouse now
+T.job("pointer follows the camera", {
+	frames = 10,
+	setup = function(job)
+		editmap()
+		local sx, sy = love.mouse.getPosition()
+		editor:mousemoved(sx, sy, 0, 0)
+		job.x, job.camera = editor.mouse.rawx, camera.x
+		-- as the arrow keys do: the camera follows the editor's player
+		player.x = player.x + 500
+		editor:syncentity(player)
+	end,
+	each = function(job)
+		if job.frame == 9 then
+			local sx, sy = love.mouse.getPosition()
+			local wx, wy = camera:toWorldCoords(sx, sy)
+			T.check(camera.x ~= job.camera, "the camera didn't move")
+			T.check(math.abs(editor.mouse.rawx - wx) < 1e-6 and math.abs(editor.mouse.rawy - wy) < 1e-6,
+				"camera moved %.1f: pointer at %.1f, want %.1f", camera.x - job.camera,
+				editor.mouse.rawx - job.x, wx - job.x)
+			T.check(editor.mouse.x == editor:snap(wx), "cursor at %s, want %s", editor.mouse.x, editor:snap(wx))
+		end
 	end,
 })
 

@@ -83,39 +83,73 @@ function editor:selection()
 
 	self:clearsel()
 
-	-- the pointer itself, not its snapped position
-	local px = self.mouse.rawx or self.mouse.x
-	local py = self.mouse.rawy or self.mouse.y
+	-- the cursor (drawn snapped), its grid cell and the pointer itself
+	local cx, cy, half, mx, my = self:pointer()
 
-	-- nothing selected until an entity under the pointer is found
+	-- nothing selected until an entity under the cursor is found
 	self.selbox = nil
 	self.selname = "null"
 	self.mouse.cur = 1
 
+	-- the entity drawn on top of those the cursor is on; else of those
+	-- the pointer is on; else the nearest the cursor of those it can't be
+	-- on (no grid point inside) in its cell
+	local best, bestlist, bestrank, bestd
 	for _, list in ipairs(self.entorder) do
-		-- reverse: the entity drawn last (on top) wins
+		-- reverse: the entity drawn last (on top) comes first
 		for _, e in ripairs(world.entities[list]) do
 			if world:inview(e) then
-				local bx, by, bw, bh = self:bounds(e)
-				-- a shaped platform by its outline, so a click in an empty
-				-- corner of its box finds what's behind
-				if collision:check(px,py,1,1,bx,by,bw,bh)
-				and not (e.points and not collision.inpoly(e, px, py)) then
-					e.selected = true
-					self.is_selected = true
-					self.entity_selected = e
-					self.selectedlist = list
-					self.selname = self:entname(e)
-					self.selbox = { x = bx, y = by, w = bw, h = bh }
-					self.mouse.cur = 2 -- selection cursor
-
-					local def = entities.lists[list]
-					if def and def.select then def.select(e) end
-					return
+				local rank, d = self:pointerrank(e, cx, cy, half, mx, my)
+				if rank and (not bestrank or rank < bestrank or (rank == 3 and bestrank == 3 and d < bestd)) then
+					best, bestlist, bestrank, bestd = e, list, rank, d
 				end
 			end
 		end
 	end
+	if not best then return end
+
+	local bx, by, bw, bh = self:bounds(best)
+	best.selected = true
+	self.is_selected = true
+	self.entity_selected = best
+	self.selectedlist = bestlist
+	self.selname = self:entname(best)
+	self.selbox = { x = bx, y = by, w = bw, h = bh }
+	self.mouse.cur = 2 -- selection cursor
+
+	local def = entities.lists[bestlist]
+	if def and def.select then def.select(best) end
+end
+
+
+-- true if world x, y is on entity e: in its selectable area, its right
+-- and bottom edges not (so the cursor on them can place the next thing
+-- alongside); a shaped platform by its outline, so the empty corners of
+-- its box find what's behind
+function editor:onentity(e, x, y)
+	if e.points then return collision.inpoly(e, x, y) end
+	local bx, by, bw, bh = self:bounds(e)
+	return x >= bx and x < bx + bw and y >= by and y < by + bh
+end
+
+
+-- how entity e stands to the cursor at cx, cy (half: half its grid
+-- cell) and the pointer mx, my: 1, the cursor's on it; 2, the pointer
+-- is; 3, no grid point is inside it (so the cursor can never be on it)
+-- and it meets the cursor's cell, and how far it is from the cursor;
+-- nothing otherwise
+function editor:pointerrank(e, cx, cy, half, mx, my)
+	if self:onentity(e, cx, cy) then return 1 end
+	if self:onentity(e, mx, my) then return 2 end
+	local step = half * 2
+	if step <= 0 then return end
+	local bx, by, bw, bh = self:bounds(e)
+	-- (a shaped platform by its box: they're bigger than a grid step)
+	if math.ceil(bx / step) * step < bx + bw and math.ceil(by / step) * step < by + bh then return end
+	local nx = math.max(bx, math.min(bx + bw, cx))
+	local ny = math.max(by, math.min(by + bh, cy))
+	if not self:incell(nx, ny, cx, cy, half) then return end
+	return 3, (nx - cx) ^ 2 + (ny - cy) ^ 2
 end
 
 

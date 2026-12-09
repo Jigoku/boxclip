@@ -171,6 +171,14 @@ function editor:update(dt)
 
 	self:updatesave(dt)
 
+	-- the camera moved under a still mouse: the pointer is elsewhere now
+	local c = self.mouse.camera
+	if editing and not self:modal() and c
+	and (c[1] ~= camera.x or c[2] ~= camera.y or c[3] ~= camera.scale) then
+		self:pointat(self.mouse.screen[1], self.mouse.screen[2])
+		if self.shaping then self:shapemoved() end
+	end
+
 	--update active entity selection (not under the save prompt or settings)
 	if not self:modal() then self:selection() end
 	self:updateshape(dt)
@@ -244,6 +252,7 @@ function editor:nudgepointer(dx, dy)
 	if m.rawx then m.rawx, m.rawy = m.rawx + dx, m.rawy + dy end
 	local sx, sy = love.mouse.getPosition()
 	love.mouse.setPosition(sx + dx * camera.scale, sy + dy * camera.scale)
+	if m.screen then m.screen = { m.screen[1] + dx * camera.scale, m.screen[2] + dy * camera.scale } end
 end
 
 
@@ -859,6 +868,19 @@ function editor:mouse_move_entity()
 	self.mouse.old_pos.y = self.mouse.y
 end
 
+-- the pointer's world position from screen x, y: snapped (where the
+-- cursor is drawn) and not (rawx, rawy); and where on screen, with what
+-- camera, so a camera that moves under a still mouse (eg; panning with
+-- the keys) has it taken again (editor:update)
+function editor:pointat(x, y)
+	local world_x, world_y = self:mouseworld(x, y)
+	self.mouse.x, self.mouse.y = self:snap(world_x), self:snap(world_y)
+	self.mouse.rawx, self.mouse.rawy = world_x, world_y
+	self.mouse.screen = { x, y }
+	self.mouse.camera = { camera.x, camera.y, camera.scale }
+end
+
+
 function editor:mousemoved(x,y,dx,dy)
 	if self.settings then self:settingsdrag(x, y) end
 	if self.browser then self:browserhover(x, y) end
@@ -867,12 +889,7 @@ function editor:mousemoved(x,y,dx,dy)
 	self.mouse.old_pos.x = self.mouse.x
 	self.mouse.old_pos.y = self.mouse.y
 
-	local world_x, world_y = self:mouseworld(x, y)
-	self.mouse.x = self:snap(world_x)
-	self.mouse.y = self:snap(world_y)
-	-- unsnapped, for hit testing: on a coarse grid the snapped point can
-	-- miss a small entity under the pointer
-	self.mouse.rawx, self.mouse.rawy = world_x, world_y
+	self:pointat(x, y)
 
 	if self.shaping then
 		self:shapemoved()

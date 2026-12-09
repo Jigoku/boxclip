@@ -56,3 +56,32 @@ function editor:stepfrom(a, dir, size)
 	on = dir > 0 and math.floor(on + 1e-9) or math.ceil(on - 1e-9)
 	return (on + dir) * step
 end
+
+
+-- the pointer as hit tests see it, from world x, y (the mouse, by
+-- default): the cursor (snapped, where it's drawn), half a snap step
+-- (the cursor stands for the cell of points that snap to it), and the
+-- pointer itself. With snapping off the cell is just the pointer
+function editor:pointer(x, y)
+	x = x or self.mouse.rawx or self.mouse.x
+	y = y or self.mouse.rawy or self.mouse.y
+	return self:snap(x), self:snap(y), self:snapstep() / 2, x, y
+end
+
+
+-- true if world x, y is in the cell of a cursor at cx, cy (half: half
+-- its size), or within reach of the cursor
+function editor:incell(x, y, cx, cy, half, reach)
+	if math.abs(x - cx) <= half and math.abs(y - cy) <= half then return true end
+	return reach and (x - cx) ^ 2 + (y - cy) ^ 2 <= reach ^ 2 or false
+end
+
+
+-- the point nearest x, y on the line from ax, ay to bx, by
+function editor:nearestonline(x, y, ax, ay, bx, by)
+	local dx, dy = bx - ax, by - ay
+	local len = dx * dx + dy * dy
+	if len == 0 then return ax, ay end
+	local t = math.max(0, math.min(1, ((x - ax) * dx + (y - ay) * dy) / len))
+	return ax + dx * t, ay + dy * t
+end
