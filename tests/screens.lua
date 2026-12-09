@@ -106,6 +106,22 @@ end
 
 scene("title_main", { setup = function() titlescreen() end })
 
+-- the "made with LÖVE" intro: the colours filling the screen, and the
+-- logo once it has settled
+for _, v in ipairs({ { "fill", 1.6 }, { "logo", 5 } }) do
+	scene("title_intro_" .. v[1], {
+		frames = 2,
+		setup = function()
+			titlescreen()
+			title:startsplash()
+			title.intro:update(v[2])
+			-- without title:init's fade from black
+			transitions.active, transitions.state_fadein, transitions.fade = false, false, 0
+		end,
+		finish = function() title.splash = false end,
+	})
+end
+
 scene("title_main_item3", {
 	setup = function()
 		titlescreen()

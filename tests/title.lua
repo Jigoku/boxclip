@@ -752,3 +752,39 @@ T.job("title review fixes", {
 			"a click on a too-short scroll bar scrolled to %s", tostring(short.scroll_target))
 	end,
 })
+
+-- the "made with LÖVE" intro: any key, click or gamepad button skips it,
+-- and it ends on its own after 6 s; either way once, fading the title in
+T.job("intro splash", {
+	frames = 10,
+	setup = function()
+		local function ended(how)
+			T.check(not title.splash, "%s: the intro still shows", how)
+			T.check(transitions.state_fadein, "%s: the title doesn't fade in", how)
+			transitions.active, transitions.state_fadein, transitions.fade = false, false, 0
+		end
+
+		title:startsplash()
+		title:keypressed("a")
+		ended("a letter key")
+
+		title:startsplash()
+		title:mousepressed(10, 10, 1)
+		ended("a click")
+
+		title:startsplash()
+		title:gamepadpressed("x")
+		ended("a gamepad button")
+
+		title:startsplash()
+		local done = 0
+		title.intro.onDone = function() done = done + 1 title:endsplash() end
+		title:update(5.9)
+		T.check(title.splash, "the intro ended before 6 s")
+		title:update(0.2)
+		ended("6 s")
+		title.intro:update(1)
+		title.intro:skip()
+		T.check(done == 1, "onDone ran %d times, want once", done)
+	end,
+})

@@ -9,11 +9,26 @@ title.key_delay_timer = 0
 title.key_delay = 0.15
 title.key_repeat_delay = 0.38
 
-title.splash = true -- disable this for debugging
-title.splash_logo = love.graphics.newImage("data/artsoftware.png")
-title.splashDelay = 1.5
-title.splashCycle = 1.5
-title.splashOpacity = 1
+-- the "made with LÖVE" intro at startup (menus/splash), shown while
+-- title.splash; any key, click or gamepad button skips it. Tests turn it
+-- off with title.splash = false
+
+-- (re)start the intro
+function title:startsplash()
+	self.splash = true
+	self.intro = require("menus/splash")()
+	self.intro.onDone = function() self:endsplash() end
+end
+
+
+-- the intro is over (or skipped): the title fades in
+function title:endsplash()
+	if not self.splash then return end
+	self.splash = false
+	transitions:fadein()
+end
+
+title:startsplash()
 
 title.opacity = 1
 title.opacitystep = 1
@@ -425,11 +440,7 @@ function title:keypressed(key)
 	self.pointer.active = false
 
 	if self.splash then
-		if key == "space" or key == "return" or key == "escape" then
-			self.splash = false
-			self.splashOpacity = 0
-			transitions:fadein()
-		end
+		self.intro:skip()
 		return
 	end
 
@@ -458,9 +469,7 @@ end
 function title:gamepadpressed(button)
 	self.pointer.active = false
 	if self.splash then
-		self.splash = false
-		self.splashOpacity = 0
-		transitions:fadein()
+		self.intro:skip()
 		return
 	end
 	if transitions.active or console.active or self.entering then return end
@@ -489,9 +498,7 @@ function title:mousepressed(x, y, button)
 	self.pointer.x, self.pointer.y = x, y
 	self.pointer.active = true
 	if self.splash then
-		self.splash = false
-		self.splashOpacity = 0
-		transitions:fadein()
+		self.intro:skip()
 		return
 	end
 	if button ~= 1 or transitions.active or console.active or self.entering then return end
@@ -560,14 +567,13 @@ end
 function title:draw()
 
 	if self.splash then
-		love.graphics.setColor(0.05, 0.06, 0.08, 1)
-		love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
-		love.graphics.setColor(1, 1, 1, self.splashOpacity)
-		love.graphics.draw(self.splash_logo, love.graphics.getWidth() / 2 - self.splash_logo:getWidth() / 2, love.graphics.getHeight() / 2 - self.splash_logo:getHeight() / 2)
+		love.graphics.push("all")
+		self.intro:draw()
+		love.graphics.pop()
 		local press = { "Press", { key = "any key" } }
 		local pw = ui.keyline(press, nil, 0, ui.theme.fonts.body)
 		ui.keyline(press, math.floor((love.graphics.getWidth() - pw) / 2), love.graphics.getHeight() - 84,
-			ui.theme.fonts.body, 0.7 * self.splashOpacity)
+			ui.theme.fonts.body, 0.7)
 		return
 	end
 
@@ -607,20 +613,8 @@ end
 function title:update(dt)
 
 	if title.splash then
-		title.splashCycle = math.max(0, title.splashCycle - dt)
-
-		if title.splashCycle <= 0 then
-			if title.splashOpacity > 0 then
-				title.splashOpacity = title.splashOpacity - 1 *dt
-			else
-				title.splashCycle = title.splashDelay
-				title.splash = false
-				transitions:fadein()
-			end
-		end
-
+		title.intro:update(dt)
 		return
-
 	end
 
 	--main title sequence

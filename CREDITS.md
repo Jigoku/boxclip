@@ -17,6 +17,7 @@ Graphics and sounds not listed are the project's own, under CC-BY-SA 4.0.
 
 - **Matthias Richter**: [HC, collision detection](https://github.com/vrld/HC) (MIT)
 - **SSYGEN**: [STALKER-X, the camera](https://github.com/a327ex/STALKER-X) (MIT)
+- **zomebody**: [the "made with LÖVE" intro splash](https://github.com/love2d-community/splashes) (zlib; altered, see `src/menus/splash/init.lua`). The logo's lettering is the honchokomono font (OFL)
 
 ## Graphics
 
