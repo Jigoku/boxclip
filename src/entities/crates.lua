@@ -9,7 +9,7 @@ crates.textures = textures:load("data/images/crates/")
 entities:register("crate", crates, {
 	draworder = 70, updateorder = 90, saveorder = 50,
 	tab = "Pickups",
-	mmap = {0, 1, 1, 1},
+	mmap = {0.8, 0.5, 0.25, 1},  -- wooden: brown
 	-- a broken crate's pieces go with the map
 	reset = function() crates:cleardebris() end,
 	save = function(e)

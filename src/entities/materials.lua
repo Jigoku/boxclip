@@ -11,9 +11,14 @@ materials.flow = { 12, 5 }  -- px a second the lava's texture drifts
 materials.time = 0
 
 
+materials.mmap = { lava = {1, 0.35, 0.05, 0.8}, death = {0.6, 0.05, 0.1, 0.6} }
+
 entities:register("material", materials, {
 	draworder = 130, updateorder = 30, saveorder = 130,
 	tab = "Hazards",
+	-- danger: lava orange-red, a death zone dark red (see-through: they
+	-- can be large)
+	mmap = function(e) return materials.mmap[e.type] or materials.mmap.death end,
 	save = function(e)
 		return "materials:add("..math.round(e.x)..","..math.round(e.y)..","..e.w..","..e.h..","..mapio.quote(e.type)..")"
 	end,

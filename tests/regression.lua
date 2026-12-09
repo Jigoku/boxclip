@@ -404,6 +404,19 @@ T.job("tips show the version", {
 })
 
 
+-- coins show on the editor's minimap, and not once collected
+T.job("coins on the minimap", {
+	setup = function()
+		local mmap = entities.lists.coin.mmap
+		T.check(type(mmap) == "function", "coins have no minimap colour")
+		if type(mmap) ~= "function" then return end
+		local shown, gone = mmap({ collected = false }), mmap({ collected = true })
+		T.check(shown[4] > 0, "an uncollected coin is invisible on the minimap")
+		T.check(gone[4] == 0, "a collected coin still shows on the minimap")
+	end,
+})
+
+
 -- console backspace deletes a whole character on the press, nothing more
 -- until held 0.4 s, then repeats
 T.job("console backspace", {

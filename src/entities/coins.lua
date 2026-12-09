@@ -10,10 +10,15 @@ coins.textures = {
 	["shine" ] = textures:load("data/images/coin/shine/" ),
 }
 
+coins.mmapcolour = {1, 1, 0, 1}
+coins.mmapnone = {0, 0, 0, 0}
+
 entities:register("coin", coins, {
 	group = "coins",
 	draworder = 90, updateorder = 70, saveorder = 40,
 	tab = "Pickups",
+	-- treasure: yellow; none once collected (while play testing)
+	mmap = function(e) return e.collected and coins.mmapnone or coins.mmapcolour end,
 	save = function(e)
 		return "coins:add("..math.round(e.x)..","..math.round(e.y)..")"
 	end,

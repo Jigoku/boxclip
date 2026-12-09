@@ -8,7 +8,7 @@ checkpoints.texture = love.graphics.newImage("data/images/checkpoints/crystal.pn
 entities:register("checkpoint", checkpoints, {
 	draworder = 60, updateorder = 50, saveorder = 60,
 	tab = "Markers",
-	mmap = {0, 1, 1, 1},
+	mmap = {0, 1, 1, 1},         -- progress: cyan
 	save = function(e)
 		return "checkpoints:add("..math.round(e.x)..","..math.round(e.y)..")"
 	end,

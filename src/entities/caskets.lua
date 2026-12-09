@@ -40,7 +40,7 @@ for i, images in ipairs(caskets.images) do caskets.wholes[i] = images.whole end
 entities:register("casket", caskets, {
 	draworder = 72, updateorder = 92, saveorder = 52,
 	tab = "Pickups",
-	mmap = {1, 0.78, 0.2, 1},
+	mmap = {1, 0.6, 0.1, 1},     -- treasure: amber
 	save = function(e)
 		local style = e.style ~= 1 and ","..e.style or ""
 		return "caskets:add("..math.round(e.x)..","..math.round(e.y)..style..")"

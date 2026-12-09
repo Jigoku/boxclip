@@ -12,16 +12,17 @@ for _,texture in pairs(platforms.textures) do
 	texture:setWrap("repeat", "repeat")
 end
 
+platforms.mmapsolid = {0.55, 0.58, 0.64, 1}
+platforms.mmapbehind = {0.32, 0.34, 0.40, 1}
+
 entities:register("platform", platforms, {
 	draworder = 30, updateorder = 10, beforeplayer = true, saveorder = 10,
 	tab = "Platforms",
 	-- shape mode (Q) shapes it
 	shape = platforms,
-	-- the theme's colours for those in front of the player, and behind
-	mmap = function(e)
-		if e.clip then return platform_r, platform_g, platform_b, 1 end
-		return platform_behind_r, platform_behind_g, platform_behind_b, 1
-	end,
+	-- on the minimap, grey (whatever the theme), so what's on them stands
+	-- out: lighter if solid, darker if one-way (behind)
+	mmap = function(e) return e.clip and platforms.mmapsolid or platforms.mmapbehind end,
 	save = function(e) return platforms:savetext(e) end,
 	-- a pasted shaped platform gets its own outline, and mesh
 	paste = function(e)

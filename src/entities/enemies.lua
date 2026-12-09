@@ -13,7 +13,7 @@ enemies.textures = {}
 entities:register("enemy", enemies, {
 	draworder = 110, updateorder = 110, saveorder = 70,
 	tab = "Enemies",
-	mmap = {1, 0.19, 0.19, 1},
+	mmap = {1, 0.2, 0.2, 1},     -- danger: red
 	-- a start angle (eg; a spikeball's) only when it has one; the speed and
 	-- direction it was added with, not the way it's going now
 	save = function(e)

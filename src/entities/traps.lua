@@ -37,7 +37,7 @@ end
 entities:register("trap", traps, {
 	draworder = 120, saveorder = 140,
 	tab = "Hazards",
-	mmap = {1, 1, 1, 1},
+	mmap = {0.92, 0.82, 0.6, 1}, -- wooden: light tan
 	save = function(e)
 		return "traps:add("..math.round(e.x)..","..math.round(e.y)..","..mapio.quote(e.type)..(e.variant and ","..e.variant or "")..")"
 	end,

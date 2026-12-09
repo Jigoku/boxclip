@@ -11,7 +11,7 @@ bumpers.textures = textures:load("data/images/bumpers/")
 entities:register("bumper", bumpers, {
 	draworder = 50, updateorder = 100, saveorder = 120,
 	tab = "Bouncy",
-	mmap = {1, 0.58, 0, 1},
+	mmap = {1, 0.6, 0.8, 1},     -- bouncy: pink
 	save = function(e)
 		return "bumpers:add("..math.round(e.x)..","..math.round(e.y)..")"
 	end,

@@ -8,9 +8,14 @@ portals.textures = {
 	["goal_activated"] = love.graphics.newImage("data/images/portals/goal_activated.png"),
 }
 
+portals.mmap = {0.4, 0.65, 1, 1}
+portals.mmapgoal = {1, 1, 1, 1}
+
 entities:register("portal", portals, {
 	draworder = 80, updateorder = 40, saveorder = 100,
 	tab = "Markers",
+	-- progress: the spawn and doorways blue, the goal white
+	mmap = function(e) return e.type == "goal" and portals.mmapgoal or portals.mmap end,
 	save = function(e)
 		local target = e.target and ","..mapio.quote(e.target) or ""
 		return "portals:add("..math.round(e.x)..","..math.round(e.y)..","..mapio.quote(e.type)..target..")"

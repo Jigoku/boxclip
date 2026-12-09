@@ -45,7 +45,7 @@ end
 entities:register("spring", springs, {
 	draworder = 40, updateorder = 60, saveorder = 90,
 	tab = "Bouncy",
-	mmap = {1, 0.11, 1, 1},
+	mmap = {1, 0.25, 1, 1},      -- bouncy: magenta
 	save = function(e)
 		return "springs:add("..math.round(e.x)..","..math.round(e.y)..","..e.dir.. ","..mapio.quote(e.type)..")"
 	end,

@@ -9,7 +9,7 @@ pickups.path = "data/images/pickups/"
 entities:register("pickup", pickups, {
 	draworder = 100, updateorder = 80, saveorder = 30,
 	tab = "Pickups",
-	mmap = {0.58, 1, 0.58, 1},
+	mmap = {0.35, 1, 0.45, 1},   -- treasure: green
 	-- one dropped in play (out of a crate or casket) isn't part of the map
 	save = function(e)
 		if e.dropped then return nil end
