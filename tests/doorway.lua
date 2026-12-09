@@ -24,12 +24,20 @@ local function pressup(job)
 	if job.frame >= 20 then input.override.up = true end
 end
 
+-- the first map: New Map, given coins and its own theme (the room,
+-- debug_goal.lua, is sunny), saved, as a doorway leads to a map file
+local first = "test_doorway_a.lua"
 local parent = {}
 
-T.job("start on newmap", {
+T.job("start on the first map", {
 	seconds = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
+		world:settheme("frost")
+		coins:add(100, -100)
+		coins:add(150, -100)
+		T.check(mapio:savemap(first), "could not save %s", first)
+		T.check(T.loadmap(first, "game"), "%s did not load", first)
 		input.override = {}
 	end,
 	finish = function()
@@ -66,12 +74,12 @@ T.job("come back through a doorway", {
 	end,
 	each = pressup,
 	finish = function()
-		T.check(world.map == "newmap.lua", "map is %s, not newmap.lua", world.map)
+		T.check(world.map == first, "map is %s, not %s", world.map, first)
 		T.check(#world.stack == 0, "%d maps left, not 0", #world.stack)
 		T.check(world.entities.coin == parent.entities.coin, "the map was not kept as it was")
 		T.check(#world.entities.coin == parent.coins - 1, "%d coins, not %d", #world.entities.coin, parent.coins - 1)
 		T.check(player.score == 1300, "score %d did not carry back", player.score)
-		T.check(world.theme == "dust", "theme %s, not newmap's", world.theme)
+		T.check(world.theme == "frost", "theme %s, not the first map's", world.theme)
 		local d = parent.door
 		T.check(math.abs(player.x + player.w/2 - (d.x + d.w/2)) < 2, "player at x %d, not at the doorway", player.x)
 		T.check(math.abs(player.y - parent.y) < 2, "player at y %d, not %d", player.y, parent.y)
@@ -84,7 +92,7 @@ T.job("holding up does not go back in", {
 		input.override = { up = true }
 	end,
 	finish = function()
-		T.check(world.map == "newmap.lua", "went through again while up was held: %s", world.map)
+		T.check(world.map == first, "went through again while up was held: %s", world.map)
 	end,
 })
 
@@ -99,13 +107,13 @@ T.job("in again", {
 T.job("a doorway to the map left goes back to it", {
 	frames = 40,
 	setup = function()
-		doorhere("newmap.lua")
+		doorhere(first)
 	end,
 	each = pressup,
 	finish = function()
-		T.check(world.map == "newmap.lua", "map is %s, not newmap.lua", world.map)
+		T.check(world.map == first, "map is %s, not %s", world.map, first)
 		T.check(#world.stack == 0, "%d maps left, not 0", #world.stack)
-		T.check(world.entities.coin == parent.entities.coin, "newmap was loaded afresh, not kept")
+		T.check(world.entities.coin == parent.entities.coin, "the first map was loaded afresh, not kept")
 	end,
 })
 
@@ -123,9 +131,9 @@ T.job("in for the goal", {
 T.job("the room's goal goes back", {
 	frames = 30,
 	finish = function()
-		T.check(world.map == "newmap.lua", "map is %s, not newmap.lua", world.map)
-		T.check(not world.complete, "newmap is complete")
-		T.check(world.entities.coin == parent.entities.coin, "newmap was loaded afresh, not kept")
+		T.check(world.map == first, "map is %s, not %s", world.map, first)
+		T.check(not world.complete, "the first map is complete")
+		T.check(world.entities.coin == parent.entities.coin, "the first map was loaded afresh, not kept")
 	end,
 })
 
@@ -170,8 +178,8 @@ T.job("doorway in the editor", {
 		local targets = portals:targets()
 		T.check(targets[1] == portals.back, "the first target is not back")
 		local found
-		for _, t in ipairs(targets) do if t == "newmap.lua" then found = true end end
-		T.check(found, "newmap.lua is not a target")
+		for _, t in ipairs(targets) do if t == first then found = true end end
+		T.check(found, "%s is not a target", first)
 
 		T.hold(editor.binds.texturesel)
 		editor:wheelmoved(0, -1)
@@ -184,7 +192,7 @@ T.job("doorway in the editor", {
 		portals:steptarget(d, 1)
 		T.check(d.target == targets[#targets], "target did not wrap round: %s", tostring(d.target))
 
-		d.target = "newmap.lua"
+		d.target = first
 		T.check(mapio:savemap("test_doorway.lua"), "did not save")
 	end,
 })
@@ -198,7 +206,9 @@ T.job("doorway saved and reloaded", {
 			if p.type == "doorway" then doors[#doors+1] = p end
 		end
 		T.check(#doors == 1, "%d doorways, not 1", #doors)
-		T.check(doors[1] and doors[1].target == "newmap.lua", "target %s", tostring(doors[1] and doors[1].target))
+		T.check(doors[1] and doors[1].target == first, "target %s", tostring(doors[1] and doors[1].target))
 		T.check(doors[1] and doors[1].x == 100 and doors[1].y == -1600, "doorway moved")
+		love.filesystem.remove("maps/" .. first)
+		love.filesystem.remove("maps/test_doorway.lua")
 	end,
 })

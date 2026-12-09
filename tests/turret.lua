@@ -35,7 +35,7 @@ local function watch(label, fps, setup, check, editing)
 		seconds = 3,
 		dt = function() return 1 / fps end,
 		setup = function(job)
-			T.loadmap("newmap.lua", editing and "editing" or "game")
+			T.loadmap(mapio.newmap, editing and "editing" or "game")
 			world.splash.opacity = 0
 			job.turret = setup(job)
 			job.x, job.y = job.turret.x, job.turret.y
@@ -125,7 +125,7 @@ end, true)
 T.job("a jump on a turret breaks it", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		local t = place(300)
 		player.x, player.y = t.x + 6, t.y - player.h - 2
 		player.newX, player.newY = player.x, t.y - player.h + 6
@@ -141,7 +141,7 @@ T.job("a jump on a turret breaks it", {
 T.job("a turret's direction kept on save and reload", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		for dir = 0, 3 do enemies:add(100 + dir * 100, 100, 0, 0, dir, "turret") end
 		mapio:savemap("test_turret.lua")
 		T.check(T.loadmap("test_turret.lua", "game"), "saved map did not load")

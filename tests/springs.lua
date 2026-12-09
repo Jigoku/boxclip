@@ -11,7 +11,7 @@
 -- a spring of kind facing dir, with the player overlapping it, updated
 -- once; returns it
 local function touch(kind, dir)
-	T.loadmap("newmap.lua", "game")
+	T.loadmap(mapio.newmap, "game")
 	world.splash.opacity = 0
 	springs:add(player.x, player.y - 400, dir, kind)
 	local s = world.entities.spring[#world.entities.spring]
@@ -154,7 +154,7 @@ T.job("a gem thrown sideways slows to a stop", {
 T.job("springs stay still in the editor, kinds in palette order", {
 	frames = 10,
 	setup = function(job)
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		springs:add(player.x, player.y, 0, "spring_m")
 		job.s = world.entities.spring[#world.entities.spring]
 		player.x, player.y = job.s.x, job.s.y

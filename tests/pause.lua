@@ -15,7 +15,7 @@ end
 T.job("pause without music", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		sound:playbgm(nil)
 		sound:playambient(0)
 		press()
@@ -30,7 +30,7 @@ T.job("pause without music", {
 T.job("pause by gamepad", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		local active, pad = joystick.active, {}
 		joystick.active = pad
 		local ok, err = pcall(love.gamepadpressed, pad, binds.joystick.pause)
@@ -45,7 +45,7 @@ T.job("pause by gamepad", {
 T.job("pause with music and ambient sound", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		sound:playbgm(sound.musiclist[1])
 		sound:playambient(1)
 		press()
@@ -72,7 +72,7 @@ T.job("music out of focus", {
 		local enabled = sound.enabled
 		sound.enabled = true
 		for _, m in ipairs({ "title", "game" }) do
-			if m == "title" then title:init() else T.loadmap("newmap.lua", "game") end
+			if m == "title" then title:init() else T.loadmap(mapio.newmap, "game") end
 			sound:playbgm(sound.musiclist[1])
 			T.focus(false)
 			T.check(sound.bgm:isPlaying() == (m == "title"), "%s: the music %s out of focus", m,
@@ -110,7 +110,7 @@ T.job("the slide sound loops for a slide", {
 	frames = 200,
 	dt = function() return 1 / 60 end,
 	setup = function(job)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		world.splash.opacity = 0
 		job.real = sound.effects["slide"]
 		job.fx = fakeslide()

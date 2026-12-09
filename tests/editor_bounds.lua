@@ -61,7 +61,7 @@ for _, h in ipairs(hovertypes) do
 	T.job("hover " .. h[1], {
 		frames = 120,
 		setup = function(job)
-			T.loadmap("newmap.lua", "editing")
+			T.loadmap(mapio.newmap, "editing")
 			-- no gravity: only animation is tested here (a hovered coin
 			-- falls; see "placed pickup drops" in tests/editor.lua).
 			-- the next map load sets gravity again

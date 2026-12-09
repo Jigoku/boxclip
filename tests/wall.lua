@@ -22,7 +22,7 @@ local known = {
 }
 
 local function build(wall)
-	T.loadmap("newmap.lua", "game")
+	T.loadmap(mapio.newmap, "game")
 	world.entities.enemy = {}
 
 	-- a floor under the player, and a wall either side

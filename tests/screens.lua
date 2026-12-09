@@ -445,8 +445,8 @@ end
 scene("game_holes", {
 	setup = function()
 		titlescreen()
-		T.loadmap("newmap.lua", "game")
-		-- above the spawn, clear of the map
+		T.loadmap(mapio.newmap, "game")
+		-- above the spawn, clear of the ground
 		local x, y = math.round(player.spawnX) - 400, math.round(player.spawnY) - 700
 		platforms:add({ x = x, y = y, w = 400, h = 240, clip = true, texture = 4, surface = 0 })
 		holes:add(x + 60, y + 40, 120, 160, { 0, 60, 30, 10, 60, 0, 90, 10, 120, 60, 120, 160, 0, 160 })

@@ -10,7 +10,7 @@
 T.job("copy/paste a shaped platform", {
 	frames = 10,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		platforms:add({ x = 820, y = -400, w = 200, h = 100, clip = true, points = { 0, 100, 100, 0, 200, 100 } })
 		local list = world.entities.platform
 		local e = list[#list]
@@ -36,7 +36,7 @@ T.job("copy/paste a shaped platform", {
 T.job("place one of each entity", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		coins:add(0, -400)
 		crates:add(60, -400, "gem")
 		checkpoints:add(120, -400)

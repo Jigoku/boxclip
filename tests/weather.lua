@@ -35,7 +35,7 @@ local function falling(kind, fps, set)
 		seconds = 3,
 		dt = function() return 1 / fps end,
 		setup = function(job)
-			T.loadmap("newmap.lua", "game")
+			T.loadmap(mapio.newmap, "game")
 			set()
 			job.first, job.splashed = nil, 0
 		end,
@@ -98,7 +98,7 @@ local function stacked(label, place, check)
 		seconds = 4,
 		dt = function() return 1 / 15 end,
 		setup = function(job)
-			T.loadmap("newmap.lua", "game")
+			T.loadmap(mapio.newmap, "game")
 			world.weather = "rain"
 			weather:update(1 / 60)
 			local boxes = place(weather:view())
@@ -179,7 +179,7 @@ T.job("splashes on a shaped platform's outline", {
 	seconds = 4,
 	dt = function() return 1 / 30 end,
 	setup = function(job)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		world.weather = "rain"
 		weather:update(1 / 60)
 		local left, top, w, h = weather:view()
@@ -215,7 +215,7 @@ T.job("splashes on a shaped platform's outline", {
 T.job("no weather on other themes or in the editor", {
 	frames = 10,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		world:settheme("sunny")
 	end,
 	each = function(job)
@@ -230,7 +230,7 @@ T.job("no weather on other themes or in the editor", {
 		weather:update(1 / 60)
 		T.check(#weather.particles == 0, "%d particles with the weather set to none", #weather.particles)
 
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		world.weather = "rain"
 		weather:update(1 / 60)
 		T.check(#weather.particles == 0, "%d particles in the editor", #weather.particles)
@@ -240,7 +240,7 @@ T.job("no weather on other themes or in the editor", {
 T.job("weather in the map settings, saved", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		world:settheme("frost")
 		editor:opensettings()
 		weather:update(1 / 60)
@@ -271,7 +271,7 @@ T.job("weather kept on reload", {
 	setup = function()
 		T.check(T.loadmap("test_weather.lua", "game"), "saved map did not load")
 		T.check(world.weather == "wisps", "weather after reload: %s", tostring(world.weather))
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		T.check(world.weather == nil, "a new map kept the weather %s", tostring(world.weather))
 	end,
 })
@@ -281,7 +281,7 @@ T.job("weather kept on reload", {
 T.job("stars in a dark sky", {
 	frames = 10,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		world:settheme("sunny")
 		T.check(world:starlight() == 0, "stars in a day sky (%.2f)", world:starlight())
 		world:settheme("night")

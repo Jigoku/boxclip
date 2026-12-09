@@ -25,7 +25,7 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 		seconds = 3,
 		dt = function() return 1 / fps end,
 		setup = function(job)
-			T.loadmap("newmap.lua", "game")
+			T.loadmap(mapio.newmap, "game")
 			world.splash.opacity = 0
 			local p = ground()
 			if not p then
@@ -90,14 +90,18 @@ end
 T.job("crate debris on a shaped platform's outline", {
 	seconds = 2.2,
 	setup = function(job)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		world.splash.opacity = 0
 		local x, y = player.x + 3000, player.y - 2000
 		platforms:add({ x = x, y = y, w = 300, h = 150, clip = true, surface = 0, points = { 0, 150, 300, 0, 300, 150 } })
 		job.p = world.entities.platform[#world.entities.platform]
-		-- a crate inside the box, above the low end of the slope
+		-- a crate inside the box, above the low end of the slope, broken
+		-- (gone, as a jump into it leaves it, so pieces don't land on it)
 		crates:add(x + 40, y + 30, "gem")
-		crates:shatter(world.entities.crate[#world.entities.crate])
+		local crate = world.entities.crate[#world.entities.crate]
+		crate.destroyed = true
+		collision:removeShape(crate)
+		crates:shatter(crate)
 		T.check(#crates.debris > 0, "the crate left no debris")
 		job.rested, job.off, job.through = 0, 0, 0
 	end,
@@ -126,10 +130,10 @@ T.job("crate debris on a shaped platform's outline", {
 T.job("no debris in a new map", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		crates:add(player.x, player.y - 200, "gem")
 		crates:shatter(world.entities.crate[#world.entities.crate])
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		T.check(#crates.debris == 0, "%d pieces of debris carried into a new map", #crates.debris)
 	end,
 })
@@ -140,7 +144,7 @@ T.job("no debris in a new map", {
 T.job("crate colours vary by place", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		local seen, n = {}, 0
 		for i = 0, 11 do
 			crates:add(player.x + i * 50, player.y - 300, "gem")
@@ -184,7 +188,7 @@ T.job("slide dust", {
 	frames = 260,
 	dt = function() return 1 / 60 end,
 	setup = function(job)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		world.splash.opacity = 0
 	end,
 	each = function(job)
@@ -214,7 +218,7 @@ T.job("slide dust", {
 		local p = player.particles
 		player.sliding, player.carried, player.xvel = true, true, 300
 		p:slide(player.x, player.y, 300, player.speed, 0.2)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		T.check(p.dust:getCount() == 0 and p.grit:getCount() == 0, "dust carried into a new map")
 	end,
 })

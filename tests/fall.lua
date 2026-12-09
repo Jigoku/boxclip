@@ -13,7 +13,7 @@ local function drop(name, add, fps, height)
 		seconds = 30,
 		dt = function() return 1/fps end,
 		setup = function(job)
-			T.loadmap("newmap.lua", "game")
+			T.loadmap(mapio.newmap, "game")
 			for _, group in pairs(world.entities) do
 				for i = #group, 1, -1 do table.remove(group, i) end
 			end
@@ -83,7 +83,7 @@ local function offedge(fps, slide)
 		seconds = 3,
 		dt = function() return 1/fps end,
 		setup = function(job)
-			T.loadmap("newmap.lua", "game")
+			T.loadmap(mapio.newmap, "game")
 			for _, group in pairs(world.entities) do
 				for i = #group, 1, -1 do table.remove(group, i) end
 			end
@@ -121,7 +121,7 @@ T.job("motion lines on a fast fall", {
 	seconds = 3,
 	dt = function() return 1/60 end,
 	setup = function(job)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		for _, group in pairs(world.entities) do
 			for i = #group, 1, -1 do table.remove(group, i) end
 		end

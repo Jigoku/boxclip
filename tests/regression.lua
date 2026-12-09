@@ -68,7 +68,7 @@ local palette = {}
 T.job("place palette enemies", {
 	frames = 90,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		for _, ent in ipairs(editor.entities) do
 			if ent[2] == "enemy" then
 				palette[#palette+1] = ent[1]
@@ -88,7 +88,7 @@ T.job("place palette enemies", {
 T.job("place palette enemies in game, default movedist", {
 	frames = 90,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		for _, name in ipairs(palette) do
 			enemies:add(100, 100, 100, nil, 0, name)
 		end
@@ -168,7 +168,7 @@ T.job("missing theme in map", {
 T.job("inview follows the camera", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
 		local e = { x = cx - 5, y = cy - 5, w = 10, h = 10 }
 		T.check(world:inview(e), "entity at the screen centre is not in view")
@@ -191,7 +191,7 @@ T.job("inview follows the camera", {
 T.job("input override", {
 	frames = 90,
 	setup = function(job)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		job.x = player.x
 	end,
 	each = function(job)
@@ -216,7 +216,7 @@ T.job("input override", {
 T.job("pickup tints", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		local between = 0
 		for i = 1, 30 do
 			pickups:add(i * 40, -400, "gem")
@@ -235,7 +235,7 @@ T.job("pickup tints", {
 T.job("popups fade out together", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		for i = #popups, 1, -1 do popups[i] = nil end
 		for i = 1, 3 do
 			popups:add(i * 40, 0, "+1")

@@ -11,7 +11,7 @@
 --]]
 
 local function setup(kind)
-	T.loadmap("newmap.lua", "game")
+	T.loadmap(mapio.newmap, "game")
 	world.deadzone = 100000
 	local p = world.entities.platform[1]
 	traps:add(p.x + p.w + 40, p.y, kind)
@@ -66,7 +66,7 @@ end
 T.job("brick stays broken", {
 	seconds = 8,
 	setup = function(job)
-		T.loadmap("newmap.lua", "game")
+		T.loadmap(mapio.newmap, "game")
 		world.deadzone = 100000
 		local p = world.entities.platform[1]
 		traps:add(p.x + 40, p.y - 300, "brick")
@@ -105,7 +105,7 @@ T.job("send to front and back", {
 
 -- a map with only what a job adds; the player starts above x, y
 local function emptymap(x, y)
-	T.loadmap("newmap.lua", "game")
+	T.loadmap(mapio.newmap, "game")
 	for _, group in pairs(world.entities) do
 		for i = #group, 1, -1 do table.remove(group, i) end
 	end
@@ -310,7 +310,7 @@ end
 T.job("log variations on placing and pasting", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		chooselog()
 		-- placed in one spot: the variation can't come from where it is
 		local placed = {}

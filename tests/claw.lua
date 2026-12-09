@@ -25,7 +25,7 @@ local function watch(label, fps, place, check, opts)
 		seconds = opts and opts.seconds or 4,
 		dt = function() return 1 / fps end,
 		setup = function(job)
-			T.loadmap("newmap.lua", opts and opts.editing and "editing" or "game")
+			T.loadmap(mapio.newmap, opts and opts.editing and "editing" or "game")
 			world.splash.opacity = 0
 			job.ready = false
 			job.states, job.seen = {}, {}
@@ -172,7 +172,7 @@ end, { seconds = 1, editing = true })
 T.job("a claw's reach is set and kept", {
 	frames = 2,
 	setup = function()
-		T.loadmap("newmap.lua", "editing")
+		T.loadmap(mapio.newmap, "editing")
 		enemies:add(100, -2000, 0, 320, 0, "claw")
 		local s = world.entities.enemy[#world.entities.enemy]
 		local def = entities:owner(s)
