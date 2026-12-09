@@ -79,5 +79,4 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 - Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in.
 - A finished branch lands on `master` locally by fast-forward (`git switch master && git merge --ff-only <branch>`, rebasing the branch first if needed), then `git push origin master` when the user asks. No pull requests unless asked. On GitHub, `master` refuses force pushes, deletion and merge commits.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
-- A change players or map makers will notice gets a line under Unreleased in `CHANGELOG.md`, in the same commit. Releases: `docs/release.md`.
 - If a change adds, moves or renames something `docs/codemap.md` or a skill in `.claude/skills/` describes, update it in the same commit (`regression` fails on a file in `src/` the map doesn't name).
