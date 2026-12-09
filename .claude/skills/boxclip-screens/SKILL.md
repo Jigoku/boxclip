@@ -4,12 +4,34 @@ description: >
   Take Boxclip screenshots to look at or show a visual change: one-off scenes from a file
   (SHOTS=), crops, window sizes, before/after against older code, and contact sheets. Use
   when asked to see, check, compare or show how something looks (menus, editor, gameplay,
-  icons), or when a change is meant to look different and should be checked.
+  icons), or when a change is meant to look different and should be checked. Also before
+  viewing any image (screenshots, previews of generated art): it sets the token budget for
+  viewing them, and the tools for small copies and diffs.
 ---
 
 # Boxclip screenshots
 
 Screenshots come from the `screens` test: it runs the real game on a temporary copy of `src/` and saves PNGs. Look at shots only when the look is meant to change (AGENTS.md). To prove something looks the same, `cmp` the PNGs rather than viewing them.
+
+## Token budget
+
+Taking shots is cheap; viewing them isn't. An image costs about w×h/750 tokens (a 1024×768 shot about 1,050, a 480×360 copy about 230, a 300×200 crop about 80), and every image viewed stays in the conversation from then on. The full PNGs stay as written, for `cmp` and for the user: view small copies of them.
+
+- **Numbers first:** `cmp`, `tools/shotdiff.py`, or a Pillow pixel or colour check answer "did it change, and where" with no image. View one only when the look itself needs judging.
+- **Never view a full-window PNG.** Crop in the scene (`crop =`) to what the change touches, or view through `tools/view.py` (capped at 480 px on the long side). Above 480 only for fine detail, and then a 1:1 crop of that detail.
+- **Before and after:** `shotdiff.py a.png b.png -o d.png` writes only the changed area, before beside after.
+- **Many shots:** one contact sheet (`--width 320` or less, at most 8 cells), not one view each. Generated art: one sheet of every variant at 2–3×.
+- **Don't reopen** an image that hasn't changed: refer back to what you saw.
+- **About 5 views a task.** Past 10, stop and tell the user why more are needed.
+
+The tools print each output's size and estimated tokens:
+
+```sh
+python3 tools/view.py shot.png [--crop x,y,w,h] [--scale 3] [--max 480] [-o out.png]
+python3 tools/shotdiff.py before.png after.png [-o diff.png] [--pad 8] [--max 480]
+#   prints "identical" (exit 0), or the changed area, pixel count and largest change (exit 1)
+python3 tools/contactsheet.py sheet.png shots/*.png [--cols 2] [--width 320]
+```
 
 ## One-off shots: SHOTS=
 
@@ -81,8 +103,11 @@ The tests come from the working tree either way, so a test that needs new code c
 
 ## Looking at them
 
-- **Many shots:** put them on one sheet, scaled down and labelled:
-  `python3 tools/contactsheet.py $SCRATCH/sheet.png $SCRATCH/out/screens/*.png --cols 2 --width 560`
-- **Detail:** crop the area in the scene, or crop with Pillow afterwards. For sharpness, compare 1:1 crops side by side.
-- **Generated art** (icons and textures from `tools/*.py`): paste the images onto a dark canvas and scale them up 3× with `NEAREST`, to judge outlines and edges before putting them in the game.
-- **To show the user** a result, give the PNG's full path.
+Within the budget above:
+
+- **Many shots:** one sheet, scaled down and labelled:
+  `python3 tools/contactsheet.py $SCRATCH/sheet.png $SCRATCH/out/screens/*.png --cols 2`
+- **Before / after:** `shotdiff.py` first; view its `-o` output only if the change needs judging.
+- **Detail:** crop the area in the scene, or `view.py --crop` afterwards. For sharpness, compare 1:1 crops side by side (`view.py --crop ... --max 0`).
+- **Generated art** (icons and textures from `tools/*.py`): paste the images onto a dark canvas, one sheet, and scale it up 3× with `NEAREST` (`view.py --scale 3`), to judge outlines and edges before putting them in the game.
+- **To show the user** a result, give the full PNG's path (or open it with `code`): they see it at full size, and it costs no tokens.

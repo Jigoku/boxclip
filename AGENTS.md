@@ -75,7 +75,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | `springs`, `turret`, `claw`, `crusher`, `debris`, `weather` | their entity or system, at any frame rate (`springs`: coins and pickups bounce on them too; `debris`: crate debris and slide dust; `claw`: grabbing, holding and breaking free; `crusher`: killing beneath, pushing aside at its edges and side) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `enemies/crusher.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`; `SHOTS=<file>` for one-off scenes) | `src/ui/`, `console.lua`, title, other drawing |
 
-When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs. Look at screenshots only when the look is meant to change: few, cropped, or many scaled down on one sheet with `tools/contactsheet.py`. For one-off shots and before/after, use the `boxclip-screens` skill (`.claude/skills/boxclip-screens/SKILL.md`).
+When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs (or `tools/shotdiff.py`, which says where they differ). Look at screenshots only when the look is meant to change, within the skill's token budget: never a full-window PNG, only crops and small copies (`tools/view.py`), changed areas (`shotdiff.py -o`) or one sheet (`tools/contactsheet.py`). For one-off shots and before/after, use the `boxclip-screens` skill (`.claude/skills/boxclip-screens/SKILL.md`).
 
 ## Commits
 
