@@ -1,0 +1,2 @@
+# cmd mishandles labels (goto) in batch files with LF line endings
+*.bat text eol=crlf

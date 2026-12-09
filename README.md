@@ -27,7 +27,7 @@ A 2D platformer engine with a built-in map editor, made with [LÖVE](https://lov
 
    ```sh
    ./run.sh      # Linux / macOS
-   run.bat       # Windows (expects LÖVE in C:\Program Files\LOVE)
+   run.bat       # Windows (finds LÖVE on PATH or in Program Files)
    ```
 
    Add `-f` for fullscreen, `-m` to mute, or `-c` to open the console; `./run.sh -h` lists every option.
