@@ -5,8 +5,10 @@
 	casket: landing on one opens it, and it throws out its five gems one
 	by one, each within the cone either side of up, none collectable at
 	once; the player hops off and can stand on it, open. Walking into its
-	side or jumping into it from below doesn't open it. Saved and loaded
-	with its style. At any frame rate
+	side or jumping into it from below doesn't open it. It falls and lands
+	on the ground or a crate, dropping when the crate breaks, and tilts to
+	a slope it lands on, throwing along its tilt. Saved and loaded with
+	its style. At any frame rate
 --]]
 
 -- a casket on New Map's ground, a little right of the spawn
@@ -62,7 +64,7 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 			T.check(e.opened, "landing on the casket didn't open it")
 			T.check(#job.gems == caskets.gems, "%d gems thrown, not %d", #job.gems, caskets.gems)
 			for i, g in ipairs(job.gems) do
-				local deg = math.deg(math.atan2(g.xvel, g.yvel))
+				local deg = math.deg(math.atan2(g.xvel, g.yvel) - e.angle)
 				T.check(math.abs(deg) <= caskets.cone + 0.01, "gem %d thrown %.1f degrees from up", i, deg)
 				T.check(g.e.type == "gem" and g.e.gem, "thrown pickup %d isn't a gem", i)
 				if i > 1 then
@@ -107,8 +109,109 @@ T.job("jumping into a casket from below doesn't open it", {
 		player.x, player.y = e.x + e.w / 2 - player.w / 2, e.y + e.h + 20
 		player.yvel, player.jumping = player.jumpheight, true
 	end,
+	-- held in the air (they fall)
+	each = function(job) job.e.y, job.e.yvel = -300, 0 end,
 	finish = function(job)
 		T.check(not job.e.opened, "a jump into it from below opened it")
+	end,
+})
+
+for _, fps in ipairs({ 144, 60, 20 }) do
+	T.job(("a casket falls and lands on the ground, at %dfps"):format(fps), {
+		seconds = 1.5,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			job.e = setup()
+			job.e.y = -400
+		end,
+		each = function(job)
+			player.xvel = 0
+			if job.e.y + job.e.h > 0.5 then job.below = (job.below or 0) + 1 end
+		end,
+		finish = function(job)
+			local e = job.e
+			T.check(math.abs(e.y + e.h) < 1, "it came to rest with its bottom at %.2f, not on the ground (0)", e.y + e.h)
+			T.check(not job.below, "it was below the ground's top %d frames", job.below or 0)
+			T.check(e.yvel == 0, "it rests with yvel %.2f", e.yvel)
+			T.check(math.abs(e.angle) < 0.001, "on flat ground it's tilted %.2f degrees", math.deg(e.angle))
+			T.check(not e.opened, "falling opened it")
+		end,
+	})
+end
+
+-- a slope rising to the right, 30 degrees, in place of New Map's ground
+local function slope()
+	world.entities.platform = {}
+	platforms:add({ x = -400, y = -300, w = 800, h = 600, clip = true,
+		points = { 0, 600, 0, 461.9, 800, 0, 800, 600 } })
+	collision:rebuild()
+	return -math.atan(461.9 / 800)
+end
+
+for _, fps in ipairs({ 144, 60, 20 }) do
+	T.job(("a casket landing on a slope tilts to it, and throws along its tilt, at %dfps"):format(fps), {
+		seconds = 2.5,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			T.loadmap(mapio.newmap, "game")
+			world.splash.opacity = 0
+			job.angle = slope()
+			local e = caskets:add(-25, -600)
+			job.e = e
+			-- the player far off, out of the way
+			player.x, player.y, player.xvel, player.yvel = 600, -900, 0, 0
+			job.gems, job.throw = {}, caskets.throw
+			caskets.throw = function(self, c)
+				local before = #world.entities.pickup
+				job.throw(self, c)
+				local g = world.entities.pickup[#world.entities.pickup]
+				if #world.entities.pickup > before then table.insert(job.gems, { xvel = g.xvel, yvel = g.yvel }) end
+			end
+		end,
+		each = function(job)
+			player.x, player.y, player.xvel, player.yvel = 600, -900, 0, 0
+			if job.t >= 1.2 and not job.e.opened then caskets:open(job.e) end
+		end,
+		finish = function(job)
+			caskets.throw = job.throw
+			local e = job.e
+			T.check(math.abs(e.angle - job.angle) < math.rad(0.5), "on a %.1f degree slope it's at %.1f degrees",
+				math.deg(job.angle), math.deg(e.angle))
+			-- its bottom middle on the slope
+			local floor = collision.edgeat(world.entities.platform[1], "floor", e.x + e.w / 2, e.y)
+			T.check(floor and math.abs(e.y + e.h - floor) < 2, "its bottom middle isn't on the slope: %.1f, the slope %s",
+				e.y + e.h, tostring(floor))
+			T.check(#job.gems == caskets.gems, "%d gems thrown, not %d", #job.gems, caskets.gems)
+			for i, g in ipairs(job.gems) do
+				local off = math.deg(math.atan2(g.xvel, g.yvel) - e.angle)
+				T.check(math.abs(off) <= caskets.cone + 0.01, "gem %d thrown %.1f degrees from the casket's up", i, off)
+			end
+		end,
+	})
+end
+
+T.job("a casket on a crate drops when the crate breaks", {
+	seconds = 1.5,
+	setup = function(job)
+		local e = setup()
+		crates:add(e.x, -50, "gem")
+		job.crate = world.entities.crate[#world.entities.crate]
+		e.y = -50 - e.h
+		job.e = e
+	end,
+	each = function(job)
+		player.xvel = 0
+		if job.t >= 0.5 and not job.crate.destroyed then
+			T.check(math.abs(job.e.y + job.e.h + 50) < 1, "it isn't resting on the crate: bottom at %.2f", job.e.y + job.e.h)
+			local hit = { x = job.crate.x, y = job.crate.y + 10, w = 20, h = 20, jumping = true }
+			hit.newX, hit.newY = hit.x, hit.y
+			physics:crates(hit, 1 / 60)
+			T.check(job.crate.destroyed, "the crate didn't break")
+		end
+	end,
+	finish = function(job)
+		local e = job.e
+		T.check(math.abs(e.y + e.h) < 1, "it didn't drop to the ground: bottom at %.2f", e.y + e.h)
 	end,
 })
 

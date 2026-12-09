@@ -41,7 +41,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `entities/platforms.lua` | platforms: solid or one-way (`clip`, `platforms.placeclip`, B), moving and swinging, surfaces and textures, shaped outlines; `platforms:add` takes a table of fields (`platforms.fields`), `platforms:savetext` writes one |
 | `entities/holes.lua` | holes cut out of platforms |
 | `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type: a local table given to `enemies:register`. A type's `drawdebug` is optional: `enemies:debugbox` (bounds and hitbox) is drawn without one; `enemies:debugpath` draws a path |
-| `entities/caskets.lua` | caskets: solid through `physics:crates` (`caskets:solid`, the box only once open); landing on one opens it (`caskets:open`), and it throws gems a cone either side of up (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; three styles on the texture wheel |
+| `entities/caskets.lua` | caskets: fall and land as pickups do, tilting to a slope they rest on (`e.angle`, from `physics:shaped`'s `object.slope`); solid through `physics:crates` (`caskets:solid`, the box only once open); landing on one opens it (`caskets:open`), and it throws gems a cone either side of its up (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; three styles on the texture wheel |
 | others | one file per entity list: pickups, coins, crates, props, decals, springs, bumpers, traps, portals (doorways, `portals:targets`), checkpoints, materials (lava, death), tips, chainlink |
 
 A new entity type needs only its own file (see AGENTS.md).

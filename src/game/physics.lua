@@ -213,8 +213,8 @@ function physics:crates(object,dt)
 	-- caskets are solid too, and don't break: the player landing on a
 	-- closed one opens it, and hops off it
 	for _, casket in ipairs(world.entities.casket) do
-		local box = caskets:solid(casket)
-		if collision:swept(object, box) then
+		local box = casket ~= object and caskets:solid(casket)
+		if box and collision:swept(object, box) then
 			local opens = object == player and mode == "game" and not casket.opened
 				and not object.sliding and object.yvel <= 0 and collision:top(object, box)
 			self:solidbox(object, box, dt, true)

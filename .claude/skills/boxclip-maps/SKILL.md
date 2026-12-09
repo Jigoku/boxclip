@@ -62,7 +62,7 @@ usually around y 0.
 | `checkpoints:add(x,y)`, `coins:add(x,y)`, `bumpers:add(x,y)` | |
 | `pickups:add(x,y,type)` | `gem`, `life`, `magnet`, `shield`, `star` |
 | `crates:add(x,y,type)` | what it holds: `gem`, `life`, `shield`, ... |
-| `caskets:add(x,y,style)` | a chest (50x42) that opens when landed on and throws out five gems; `style` 1-3 (chest, jewel box, strongbox), left out at 1. Throws upwards within 45° of up, so leave room above |
+| `caskets:add(x,y,style)` | a chest (50x42) that opens when landed on and throws out five gems; `style` 1-3 (chest, jewel box, strongbox), left out at 1. Falls to what's under it, and tilts to a slope. Throws within 45° of its up, so leave room above |
 | `enemies:add(x,y,movespeed,movedist,dir,name,angle)` | walkers patrol `movedist` from x; `angle` only for a spikeball's start |
 | `springs:add(x,y,dir,type)` | `spring_s`/`_m`/`_l`; dir 0-3: up, right, down, left |
 | `traps:add(x,y,type,variant)` | `log` (variant 1-4), `bridge`, `brick` |

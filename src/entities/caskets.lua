@@ -2,8 +2,8 @@
 -- Copyright (C) 2026 Ricky Thomson and the Boxclip development team
 
 --[[
-	caskets: small chests, solid like crates (physics:crates), that don't
-	break: landing on one in game opens its lid, and it throws out its
+	caskets: small chests, solid like crates (physics:crates), that fall
+	and don't break: landing on one in game opens its lid, and it throws out its
 	gems one at a time, each within a cone either side of straight up.
 	Open, it stays solid and empty until the map is loaded again. Three
 	styles (tools/gencasket.py), chosen with the texture wheel
@@ -22,6 +22,7 @@ caskets.speed = { 520, 760 }  -- a gem's speed out of it, at random between
 caskets.wait = 0.35       -- seconds before a thrown gem can be collected
 caskets.score = 50
 caskets.style = 1         -- the style new caskets take: the last chosen
+caskets.settle = 14       -- how quickly it turns to the slope under it
 
 caskets.images = {}
 for i, name in ipairs(caskets.styles) do
@@ -70,6 +71,8 @@ function caskets:add(x, y, style)
 		group = "casket",
 		style = style,
 		opened = false,
+		xvel = 0, yvel = 0,  -- they fall (straight down), and land on what is solid
+		angle = 0,     -- radians, clockwise: the slope it rests on
 		time = 0,      -- seconds since it opened
 		thrown = 0,    -- gems thrown so far
 		box = {},      -- what is solid: all of it closed, the box open
@@ -105,9 +108,13 @@ end
 function caskets:throw(e)
 	local gem = pickups:add(0, 0, "gem")
 	if not gem then return end
-	gem.x = e.x + e.w / 2 - gem.w / 2
-	gem.y = e.y + self.lid - gem.h
-	local a = math.rad((love.math.random() * 2 - 1) * self.cone)
+	-- its mouth, turned with it about its bottom middle
+	local up = e.h - self.lid
+	local mx = e.x + e.w / 2 + math.sin(e.angle) * up
+	local my = e.y + e.h - math.cos(e.angle) * up
+	gem.x, gem.y = mx - gem.w / 2, my - gem.h
+	-- within the cone either side of its own up
+	local a = e.angle + math.rad((love.math.random() * 2 - 1) * self.cone)
 	local speed = self.speed[1] + love.math.random() * (self.speed[2] - self.speed[1])
 	-- yvel is upwards
 	gem.xvel, gem.yvel = math.sin(a) * speed, math.cos(a) * speed
@@ -118,6 +125,25 @@ end
 
 function caskets:update(dt)
 	for _, e in ipairs(world.entities.casket) do
+		-- falls as coins and pickups do, straight down
+		physics:applyGravity(e, dt)
+		e.newX = e.x
+		e.carried = false
+		physics:traps(e, dt)
+		physics:platforms(e, dt)
+		physics:crates(e, dt)
+		physics:update(e)
+		-- resting, it turns to lie along a slope (physics:shaped gives the
+		-- floor edge under it), or level on anything flat; in the air it
+		-- keeps its angle
+		if e.carried then
+			local target, edge = 0, e.ground and e.ground.points and e.slope
+			if edge and edge.bx ~= edge.ax then
+				target = math.atan((edge.by - edge.ay) / (edge.bx - edge.ax))
+			end
+			e.angle = e.angle + (target - e.angle) * math.min(1, self.settle * dt)
+		end
+
 		if e.opened then
 			e.time = e.time + dt
 			-- a gem every gap seconds once the lid is open
@@ -150,20 +176,26 @@ end
 function caskets:drawcasket(e)
 	local images = self.images[e.style]
 	love.graphics.setColor(1, 1, 1, 1)
+	-- turned about its bottom middle, which rests on the floor
+	love.graphics.push()
+	love.graphics.translate(e.x + e.w / 2, e.y + e.h)
+	love.graphics.rotate(e.angle)
+	local x, y = -e.w / 2, -e.h
 	if not e.opened then
-		love.graphics.draw(images.whole, e.x, e.y)
-		return
+		love.graphics.draw(images.whole, x, y)
+	else
+		local hinge = y + self.lid
+		local t = math.min(1, e.time / self.opentime)
+		local sy = math.cos(t * math.pi * 0.85)
+		love.graphics.draw(images.base, x, hinge)
+		if sy > 0 then
+			love.graphics.draw(images.lid, x, hinge, 0, 1, sy, 0, self.lid)
+		end
+		love.graphics.draw(images.mouth, x, hinge - 1)
+		if sy < 0 then
+			-- flipped: its bottom edge up, from the hinge
+			love.graphics.draw(images.inside, x, hinge - 1, 0, 1, sy, 0, 0)
+		end
 	end
-	local hinge = e.y + self.lid
-	local t = math.min(1, e.time / self.opentime)
-	local sy = math.cos(t * math.pi * 0.85)
-	love.graphics.draw(images.base, e.x, hinge)
-	if sy > 0 then
-		love.graphics.draw(images.lid, e.x, hinge, 0, 1, sy, 0, self.lid)
-	end
-	love.graphics.draw(images.mouth, e.x, hinge - 1)
-	if sy < 0 then
-		-- flipped: its bottom edge up, from the hinge
-		love.graphics.draw(images.inside, e.x, hinge - 1, 0, 1, sy, 0, 0)
-	end
+	love.graphics.pop()
 end
