@@ -3,6 +3,11 @@
 [![Checks](https://github.com/Jigoku/boxclip/actions/workflows/checks.yml/badge.svg)](https://github.com/Jigoku/boxclip/actions/workflows/checks.yml)
 [![Code: zlib](https://img.shields.io/badge/code-zlib-blue)](LICENSE.md)
 [![Content: CC BY-SA 4.0](https://img.shields.io/badge/content-CC%20BY--SA%204.0-lightgrey)](docs/all-licenses.txt)
+[![LÖVE 11.x](https://img.shields.io/badge/L%C3%96VE-11.x-E74A99?logo=love&logoColor=white)](https://love2d.org)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange)](#)
+[![Last commit](https://img.shields.io/github/last-commit/Jigoku/boxclip)](https://github.com/Jigoku/boxclip/commits/master)
+[![Issues](https://img.shields.io/github/issues/Jigoku/boxclip)](https://github.com/Jigoku/boxclip/issues)
+[![Stars](https://img.shields.io/github/stars/Jigoku/boxclip?style=social)](https://github.com/Jigoku/boxclip/stargazers)
 
 A 2D platformer engine with a built-in map editor, made with [LÖVE](https://love2d.org/). Build a level by placing platforms, enemies and pickups straight into the world, then play it.
 
