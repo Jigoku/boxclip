@@ -23,7 +23,10 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | File | What it holds |
 |---|---|
 | `game/init.lua` | `game` display settings: `game:setvsync`, `setfullscreen`, `setfpslimit`, `limitframe`, `fpschoices`, `loaddisplay`; the fps box |
-| `game/world.lua` | world, map, player, theme and camera state. `world:init(mode)`, `world:update`, `world:draw` / `drawscene`, `world:resetcamera`, `world:followrate`, `world:snapcamera`, parallax, the HUD, doorways (`world:enterdoor` / `leavedoor`), map settings |
+| `game/world.lua` | world, map, player, theme and camera state. `world:init(mode)`, `world:settheme`, `world:update`, `world:draw` / `drawscene`, `world:endoflevel`, `world:inview`, entity counts (`world:entitylists`), `world:resetcamera`, `world:followrate`, `world:snapcamera`, `savestate` / `loadstate`. The files below add more methods to `world` |
+| `game/backdrop.lua` | the sky and background: parallax scenes (`world.backgrounds`, `world:setbackground`, `scrollparallax`, `drawparallax`, `resize`), `world:daylight`, stars, the map's colours (`world:getcolour` / `setcolour`) |
+| `game/hud.lua` | drawing over the game: act splash (`world:initsplash`, `drawsplash`), `world:drawhud`, `drawpause`, `drawscoreboard`, the debug overlay (`world:debug`) |
+| `game/doors.lua` | doorways (`world:enterdoor` / `leavedoor`, through `world.stack`) and `world.mapsettings`, the settings a map file sets |
 | `game/player.lua` | the player: movement, states and sprites (`player.sprite.idle`, …), and the camera following it |
 | `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`) |
 | `game/collision.lua` | AABB and polygon tests, wrapping HC |
