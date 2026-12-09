@@ -16,6 +16,9 @@ start a new generated map from it.
 """
 import math, sys, os
 
+# the default output: src/maps, found from this script, wherever it's run
+MAPSDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "maps")
+
 STEP = 40
 MAXSLOPE = math.tan(math.radians(50))
 PW, PH = 60, 80          # the player
@@ -422,4 +425,6 @@ def main(outdir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "src/maps")
+    outdir = sys.argv[1] if len(sys.argv) > 1 else MAPSDIR
+    os.makedirs(outdir, exist_ok=True)
+    main(outdir)

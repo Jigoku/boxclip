@@ -16,7 +16,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from genshowcase import Map, SIZES, gap  # noqa: E402
+from genshowcase import Map, SIZES, gap, MAPSDIR  # noqa: E402
 
 SIZES["claude"] = (50, 34)
 
@@ -92,4 +92,6 @@ def main(outdir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "src/maps")
+    outdir = sys.argv[1] if len(sys.argv) > 1 else MAPSDIR
+    os.makedirs(outdir, exist_ok=True)
+    main(outdir)
