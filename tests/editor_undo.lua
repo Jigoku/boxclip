@@ -91,3 +91,30 @@ T.job("undo and redo", {
 		editor.paused = false
 	end,
 })
+
+
+-- undo and redo of a change to the map's music and ambient sound play
+-- the step's own
+T.job("undo and redo play the step's music", {
+	setup = function()
+		editmap()
+		sound:playbgm(world.mapmusic)
+		sound:playambient(world.mapambient)
+		local track = sound.musiclist[1]
+		editor:beginchange("settings")
+		world.mapmusic, world.mapambient = track, 2
+		sound:playbgm(track)
+		sound:playambient(2)
+		editor:endchange()
+		T.check(#editor.undos == 1, "%d steps, not 1", #editor.undos)
+
+		editor:undo()
+		T.check(world.mapmusic == nil and sound.bgm == nil, "undo left the music %s", tostring(world.mapmusic))
+		T.check(world.mapambient == 0 and sound.ambient == nil, "undo left the ambient sound %s", tostring(world.mapambient))
+		editor:redo()
+		T.check(sound.bgm == sound.music[track], "redo didn't play %s", track)
+		T.check(sound.ambient == sound.ambience[2], "redo didn't play ambient sound 2")
+		sound:playbgm(nil)
+		sound:playambient(0)
+	end,
+})

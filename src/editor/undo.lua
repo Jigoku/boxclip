@@ -86,9 +86,11 @@ function editor:redo() step(self, self.redos, self.undos, "Redone", "Nothing to 
 
 
 -- the map loaded from a step's text, in place: the camera, the player,
--- the score and time are kept, and nothing is left selected
+-- the score and time are kept, and nothing is left selected; its music and
+-- ambient sound play if they changed
 function editor:restore(text)
 	local keep = { score = world.score, gems = world.gems, time = world.time, complete = world.complete }
+	local music, ambient = world.mapmusic, world.mapambient
 	self:clearsel()
 	self.selbox, self.selname = nil, "null"
 	self.dragging, self.drawsel = false, false
@@ -100,6 +102,9 @@ function editor:restore(text)
 	if chunk then ok, err = pcall(chunk) end
 	if not ok then console:error("editor", "undo step failed to load: %s", tostring(err)) end
 	for k, v in pairs(keep) do world[k] = v end
+	-- the step's own music and ambient sound, if they differ
+	if world.mapmusic ~= music then sound:playbgm(world.mapmusic) end
+	if world.mapambient ~= ambient then sound:playambient(world.mapambient) end
 
 	for _, portal in ipairs(world.entities.portal) do
 		if portal.type == "spawn" then player.spawnX, player.spawnY = portal.x, portal.y end
