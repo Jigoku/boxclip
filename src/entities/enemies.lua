@@ -97,6 +97,15 @@ function enemies:add(x,y,movespeed,movedist,dir,name,angle)
 end
 
 
+-- kill an enemy: it stops, and its type lets go of what it holds or has
+-- fired (def:kill(e), if the type has one)
+function enemies:kill(e)
+	e.alive = false
+	local def = self.types[e.type]
+	if def and def.kill then def:kill(e) end
+end
+
+
 function enemies:update(dt)
 	for i, enemy in ipairs(world.entities.enemy) do
 

@@ -184,6 +184,12 @@ function turret:updateshots(enemy, dt)
 end
 
 
+-- dead, its shots in the air go too
+function turret:kill(enemy)
+	enemy.shots = {}
+end
+
+
 function turret:checkCollision(enemy, dt)
 	self:updateshots(enemy, dt)
 	enemy.flash = math.max(0, enemy.flash - dt)
@@ -228,8 +234,7 @@ function turret:checkCollision(enemy, dt)
 		player.yvel = -player.jumpheight
 		popups:add(enemy.x+enemy.w/2,enemy.y+enemy.h/2,"+"..enemy.score)
 		player.score = player.score + enemy.score
-		enemy.alive = false
-		enemy.shots = {}
+		enemies:kill(enemy)
 		sound:play(sound.effects["kill"])
 		console:debug("enemy", "%s killed", enemy.type)
 		joystick:vibrate(0.5,0.5,0.5)

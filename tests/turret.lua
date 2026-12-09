@@ -154,3 +154,20 @@ T.job("a turret's direction kept on save and reload", {
 		T.check(side.w == 32 and side.h == 44, "a turret on its side is %dx%d", side.w, side.h)
 	end,
 })
+
+
+-- an icicle falling on a turret breaks it, and its shots go with it
+T.job("an icicle breaks a turret and its shots", {
+	frames = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "game")
+		local t = place(300)
+		t.shots = { { x = t.x, y = t.y, vx = 100, vy = 0, t = 0 } }
+		enemies:add(t.x, t.y - 40, 0, 0, 0, "icicle")
+		local ice = world.entities.enemy[#world.entities.enemy]
+		ice.falling, ice.newY = true, t.y
+		enemies.types.icicle:checkCollision(ice, 1 / 60)
+		T.check(not t.alive, "the icicle didn't break the turret")
+		T.check(#t.shots == 0, "%d shots left after the turret broke", #t.shots)
+	end,
+})

@@ -133,6 +133,15 @@ function claw:hold(enemy)
 end
 
 
+-- dead (eg; under an icicle), it lets go of the player
+function claw:kill(enemy)
+	if player.grabbed == enemy then
+		player.grabbed, player.sliding, player.taps = nil, false, 0
+		player.jumping, player.yvel = true, 0
+	end
+end
+
+
 function claw:checkCollision(enemy, dt)
 	enemy.blink = (enemy.blink + dt) % 2
 	local want = self.angles.rest

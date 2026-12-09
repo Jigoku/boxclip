@@ -188,3 +188,20 @@ T.job("a claw's reach is set and kept", {
 		T.check(found and found.reach == 620, "reach after reload: %s", tostring(found and found.reach))
 	end,
 })
+
+
+-- an icicle falling on a claw holding the player breaks it, and it lets go
+T.job("a claw broken by an icicle lets go", {
+	frames = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "game")
+		local c = hang(200)
+		player.grabbed, c.state = c, "reel"
+		enemies:add(c.x, c.y - 40, 0, 0, 0, "icicle")
+		local ice = world.entities.enemy[#world.entities.enemy]
+		ice.falling, ice.newY = true, c.y
+		enemies.types.icicle:checkCollision(ice, 1 / 60)
+		T.check(not c.alive, "the icicle didn't break the claw")
+		T.check(player.grabbed == nil, "the broken claw still holds the player")
+	end,
+})
