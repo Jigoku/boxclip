@@ -9,9 +9,11 @@ input.override = nil
 
 
 -- true while a player action is held: left, right, up, down, jump or slide
--- (named as in binds and binds.joystick)
+-- (named as in binds and binds.joystick); real input is ignored while the
+-- console is open, as it takes the keyboard
 function input:held(action)
 	if self.override then return self.override[action] == true end
+	if console.active then return false end
 	return love.keyboard.isDown(binds[action]) or joystick:isDown(binds.joystick[action]) or false
 end
 

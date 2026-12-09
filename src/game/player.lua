@@ -670,7 +670,7 @@ end
 
 
 function player:move(dir)
-	if not self.sliding and not console.active then
+	if not self.sliding then
 		self.lastdir = self.dir
 		self.dir = dir
 	end

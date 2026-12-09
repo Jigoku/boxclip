@@ -215,6 +215,15 @@ T.job("input override", {
 		elseif job.frame == 90 then
 			input.override = nil
 			T.check(not input:held("right"), "real input still reads right after the override")
+			-- the console takes the keyboard: no player input while open
+			T.hold(binds.right)
+			T.hold(binds.jump)
+			T.check(input:held("right"), "a held key does not read as held")
+			console.active = true
+			local held = input:held("right") or input:held("jump")
+			console.active = false
+			T.releaseall()
+			T.check(not held, "player input read while the console is open")
 		end
 	end,
 })
