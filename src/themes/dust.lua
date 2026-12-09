@@ -1,5 +1,5 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
--- Copyright (C) 2016 - 2026 Ricky Thomson and the Boxclip development team
+-- SPDX-License-Identifier: Zlib
+-- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
 background_r = 0.529
 background_g = 0.392

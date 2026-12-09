@@ -42,7 +42,8 @@ jobs:
           gh api markdown -f text="$(cat README.md)" -f mode=gfm -f context="$GITHUB_REPOSITORY" > readme.html
           sed -e '/^README$/{r readme.html' -e 'd}' .github/pages/template.html > _site/index.html
           grep -q '<h1' _site/index.html
-          cp README.md LICENSE _site/
+          cp README.md LICENSE.md _site/
+          mkdir -p _site/docs && cp docs/all-licenses.txt _site/docs/
           cp -r screenshots _site/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4

@@ -1,5 +1,5 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
--- Copyright (C) 2015 - 2022 Ricky Thomson and the Boxclip development team
+-- SPDX-License-Identifier: Zlib
+-- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
  
 local spike_timer = enemies:register("spike_timer", {})
 enemies.textures["spike_timer"] = {love.graphics.newImage( "data/images/enemies/spike.png"),}

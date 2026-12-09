@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
+-- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
 -- what stands on the title's selected row: the player, or a row's icon

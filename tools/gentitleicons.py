@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: Zlib
 # Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 """Generate the things that stand on the title's main menu rows, in place
 of the player (who stands on Play Map):

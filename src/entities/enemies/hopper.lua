@@ -1,5 +1,5 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
--- Copyright (C) 2015 - 2022 Ricky Thomson and the Boxclip development team
+-- SPDX-License-Identifier: Zlib
+-- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
  
 local hopper = enemies:register("hopper", {})
 enemies.textures["hopper" ] = textures:load("data/images/enemies/hopper/")

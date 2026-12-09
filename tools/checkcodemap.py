@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: Zlib
 # Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 """Check docs/codemap.md names every Lua file in src/, so the map can't
 quietly fall behind as files are added, moved or renamed.

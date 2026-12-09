@@ -1,0 +1,387 @@
+Boxclip: licences of everything bundled
+=======================================
+
+Who made Boxclip, and every asset and bundled library in it, with its
+author and licence. LICENSE.md has the terms for Boxclip's own code,
+content and name. The game's About screen shows the same names
+(src/data/credits.lua).
+
+Sources: the LICENSE, LICENSE.OFL and CREDIT files beside the assets in
+src/data/, library file headers, and the tools/ scripts that generate
+images. Where an author or licence could not be found in any of
+these, the entry says "UNKNOWN - check".
+
+Paths are relative to src/ unless they start with src/, docs/ or
+screenshots/. "Project's own" means Ricky Thomson and the Boxclip
+development team.
+
+Licence names:
+  CC0           https://creativecommons.org/publicdomain/zero/1.0/
+  CC BY 3.0     https://creativecommons.org/licenses/by/3.0/
+  CC BY 4.0     https://creativecommons.org/licenses/by/4.0/
+  CC BY-SA 3.0  https://creativecommons.org/licenses/by-sa/3.0/
+  CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+  OFL 1.1       SIL Open Font License 1.1, https://openfontlicense.org
+  MIT, zlib     the full text is in each library's files, as listed
+
+
+CODE
+----
+
+Boxclip (all Lua, shell, Python and build files not listed below)
+  Author:  Ricky Thomson and the Boxclip development team
+  Licence: zlib (LICENSE.md). GPLv3 up to and including 0.3.1.
+
+The Boxclip development team:
+  Ricky Thomson    design, code and art         https://github.com/Jigoku
+  Andrea M         code: the crusher, the slide, drag and drop
+                                                https://github.com/rufio72
+  Claude Opus 5.5  code, tests and tools, with Ricky Thomson
+
+
+BUNDLED LIBRARIES
+-----------------
+
+game/HC/  (git submodule, https://github.com/vrld/HC)
+  HC, collision detection
+  Author:  Matthias Richter, (c) 2011
+  Licence: MIT (header of each file; game/HC/docs/license.rst)
+
+game/STALKER-X/  (git submodule, https://github.com/SSYGEN/STALKER-X)
+  STALKER-X, the camera
+  Author:  SSYGEN, (c) 2017
+  Licence: MIT (header of game/STALKER-X/Camera.lua)
+
+menus/splash/init.lua, menus/splash/fill.c, menus/splash/shrink.c
+  The "made with LOVE" intro splash, from
+  https://github.com/love2d-community/splashes (commit c4955770a1f8);
+  altered for Boxclip, as the header of init.lua says
+  Author:  zomebody / love-community members, (c) 2016
+  Licence: zlib (menus/splash/LICENSE.md)
+
+LOVE 11.5 runtime (Windows builds only: love.dll, lovec.exe, the other dlls)
+  Author:  LOVE Development Team, https://love2d.org
+  Licence: zlib. LOVE's own libraries (SDL2, OpenAL Soft, LuaJIT and
+           others) are listed in license.txt from LOVE's Windows zip,
+           which the Boxclip win32/win64 zips include.
+
+
+FONTS
+-----
+
+data/fonts/0xa000/*.ttf  (14 files: 0xA000-Bold, -Boxes, -Dots-Mono, -Dots,
+  -Mono-Bold, -Mono, -Monochrome, -Pixelated-Mono, -Pixelated, -Regular,
+  -Squareish-Bold, -Squareish-Mono-Bold, -Squareish-Mono, -Squareish)
+  Author:  Øyvind Kolås, (c) 2013, Reserved Font Name "0xA000"
+  Licence: OFL 1.1 (data/fonts/0xa000/LICENSE.OFL)
+
+data/fonts/Hanken/Hanken-Book.ttf, Hanken-Light.ttf
+  Author:  Alfredo Marco Pradil (data/fonts/Hanken/CREDIT)
+  Source:  https://fontlibrary.org/en/font/hanken
+  Licence: UNKNOWN - check. CREDIT names no licence; the folder has
+           OFL-FAQ.txt but no licence text.
+
+Lettering in the splash logo (menus/splash/love.png)
+  Font:    honchokomono
+  Author:  UNKNOWN - check
+  Licence: OFL, as Boxclip's credits have recorded it; no licence text in
+           the repository, so check
+
+
+GRAPHICS
+--------
+
+Any file under data/images/ not listed under another source below is
+covered by data/images/LICENSE: CC BY-SA 4.0. These are the project's
+own.
+
+data/images/icon.png
+  Author:  project's own
+  Licence: CC BY-SA 4.0
+
+data/images/backgrounds/desert/  (desert_0000_Layer-1.png to
+  desert_0004_Layer-4-copy.png, 5 files)
+  Author:  PWL
+  Source:  https://opengameart.org/content/seamless-desert-background-in-parts
+  Licence: CC0
+
+data/images/backgrounds/mountains/  (5 files)
+  Author:  PWL
+  Source:  https://opengameart.org/content/seamless-hd-landscape-in-parts
+  Licence: CC0
+
+data/images/bumpers/bumper.png
+data/images/checkpoints/crystal.png
+data/images/decals/0001.png, 0002.png, 0003.png, 0004.png
+data/images/editor/bullet.png, error.png, cursor/01.png, cursor/02.png
+data/images/portals/goal.png, goal_activated.png
+data/images/tiles/cradle.png, link.png, link_origin.png, snowflake.png,
+  waterfall.png
+  Author:  project's own
+  Licence: CC BY-SA 4.0
+
+data/images/coin/blink/ (2), coin/rotate/ (6), coin/shine/ (6)
+  Author:  dontmind8.blogspot.com
+  Source:  https://opengameart.org/content/coin-animation
+  Licence: CC BY 4.0
+
+data/images/crates/0001.png
+  Author:  Cpt_Flash
+  Source:  http://opengameart.org/content/2d-wooden-box
+  Licence: CC0
+
+data/images/crates/0002.png
+  Author:  project's own
+  Licence: CC BY-SA 4.0
+
+data/images/enemies/bee/  (6 files)
+  Author:  bevouliin.com
+  Source:  https://opengameart.org/content/grumpy-bee-enemy-game-character
+  Licence: CC BY-SA 3.0
+
+data/images/enemies/bird/frame-1.png, frame-2.png
+  Author:  bevouliin.com
+  Source:  https://opengameart.org/content/bevouliin-free-red-flappy-bee-bird-game-character-sprite-sheets-for-game-developers
+  Licence: CC0
+
+data/images/enemies/blob/  (8 files)
+  Author:  bevouliin.com
+  Source:  https://opengameart.org/content/bevouliin-free-orange-bubble-land-monster-sprite-sheets
+  Licence: CC0
+
+data/images/enemies/goblin/  (43 files)
+  Author:  bevouliin.com
+  Source:  https://opengameart.org/content/orange-goblin
+  Licence: CC BY 4.0
+
+data/images/enemies/hopper/  (6 files)
+  Author:  bevouliin.com
+  Source:  https://opengameart.org/content/green-walking-monster-sprite-sheets
+  Licence: public domain
+
+data/images/enemies/shadow/  (43 files)
+  Author:  bevouliin.com
+  Source:  https://opengameart.org/content/little-shadow-monster-sprites
+  Licence: CC BY 4.0
+
+data/images/enemies/walker/walker.png
+  Author:  bevouliin.com
+  Source:  https://opengameart.org/content/walking-little-monster-sprites
+  Licence: CC BY-SA 4.0
+
+data/images/enemies/spikeball.png
+  Author:  Julien Jorge, (c) 2005-2013
+  Source:  http://opengameart.org/content/spike-ball
+  Licence: CC BY-SA 3.0
+
+data/images/enemies/crusher.png, icicle.png, icicle_hell.png,
+  icicle_winter.png, icicle_d.png, icicle_d_hell.png, icicle_d_winter.png,
+  spike.png, spike_hell.png, spike_winter.png, spike_large.png,
+  spike_large_hell.png, spike_large_winter.png
+  Author:  project's own
+  Licence: CC BY-SA 4.0
+
+data/images/enemies/claw/body.png, mount.png, pincer.png  (tools/genclaw.py)
+data/images/enemies/turret/base.png, head.png  (tools/genturret.py)
+data/images/materials/lava.png  (tools/genlava.py), death.png
+data/images/springs/spring_s.png, spring_m.png, spring_l.png,
+  parts/base.png, coil.png, pad_s.png, pad_m.png, pad_l.png
+  (tools/gensprings.py)
+data/images/surfaces/0001.png to 0011.png  (0005 to 0011 from
+  tools/gensurf.py)
+data/images/traps/brick.png, bridge.png, log.png, log2.png, log3.png,
+  log4.png, log_frozen.png  (logs from tools/genprops.py)
+data/images/ui/title/  (19 icons, tools/gentitleicons.py)
+  Author:  project's own
+  Licence: CC BY-SA 4.0
+
+data/images/pickups/star.png
+  Author:  Écrivain
+  Source:  https://opengameart.org/content/star
+  Licence: CC0
+
+data/images/pickups/life.png
+  Author:  cdgramos
+  Source:  http://opengameart.org/content/heart-1
+  Licence: CC0
+
+data/images/pickups/magnet.png
+  Author:  ClkerFreeVectorImages
+  Source:  https://pixabay.com/en/magnet-magnetic-poles-magnetism-297698/
+  Licence: CC0
+
+data/images/pickups/shield.png
+  Author:  ClkerFreeVectorImages
+  Source:  https://pixabay.com/en/shield-blue-security-protection-303392/
+  Licence: CC0
+
+data/images/pickups/gem.png
+  Author:  Bluce
+  Source:  http://opengameart.org/content/orbs-wo-drop-shadows
+  Licence: CC BY-SA 3.0
+
+data/images/pickups/gems/large/ (28), gems/medium/ (28), gems/small/ (28)
+  Author:  GameArtForge
+  Source:  https://opengameart.org/content/gems-set-01
+  Licence: CC BY 3.0
+
+data/images/platforms/0018.png
+  Author:  gamjutsu
+  Source:  https://opengameart.org/content/stone-wall-with-cracks
+  Licence: CC BY-SA 3.0
+
+data/images/platforms/0001.png to 0017.png, 0019.png, 0020.png
+  Author:  project's own
+  Licence: CC BY-SA 4.0
+
+data/images/player/  (all frames: player/ and player/1/, 18 each;
+  player/2/, 78; player/3/, 73)
+  Author:  bevouliin.com (the LICENSE in each of these folders)
+  Source:  https://opengameart.org/content/bevouliin-free-game-sprites-crocodile-mascot-running-and-jumping-boy-game-character
+  Licence: public domain
+
+data/images/props/tree.png  https://opengameart.org/content/cubby-tree
+data/images/props/tree2.png  https://opengameart.org/content/shady-tree-game-decoration
+data/images/props/tree3.png  https://opengameart.org/content/old-tree-game-ornament-decorations
+data/images/props/tree4.png  https://opengameart.org/content/gradient-tree-game-decoration
+data/images/props/wood1.png, wood2.png, wood3.png
+  https://opengameart.org/content/wooden-sign-game-decoration
+  Author:  bevouliin.com
+  Licence: CC BY-SA 3.0
+
+data/images/props/log_fence.png
+  Author:  tontonMayonnaise
+  Source:  https://opengameart.org/content/barriere2
+  Licence: CC BY-SA 4.0
+
+data/images/props/arch.png, arch1_r.png, arch2.png, arch3.png,
+  arch3_end.png, arch3_pillar.png, barrel.png, bush.png, cattails.png,
+  chain.png, column.png, crystals.png, dummy.png, fern.png, flower.png,
+  flower2.png, girder.png, grass.png, ibeam.png, lantern.png, mesh.png,
+  mushrooms.png, pillar.png, pipe.png, porthole.png, post.png, rock.png,
+  roots.png, scaffold.png, strut.png, vines.png
+  (many from tools/genprops.py)
+  Author:  project's own
+  Licence: CC BY-SA 4.0
+
+data/images/ui/github.png  (tools/gengithub.py)
+  GitHub's "mark-github" Octicon, redrawn
+  Author:  GitHub, Inc.
+  Licence: MIT. The GitHub logo is GitHub's trademark, used to link to
+           the project's GitHub page.
+
+menus/splash/love.png, heart.png, circle.png
+  The LOVE logo assets
+  Author:  LOVE Development Team, (c) 2006-2016
+  Licence: zlib (menus/splash/LICENSE.md)
+
+screenshots/1.jpg, 2.jpg, 3.jpg  (repository only, not in the game)
+  Author:  project's own
+  Licence: CC BY-SA 4.0 (LICENSE.md: content with no stated licence).
+           They show graphics listed above, whose own licences apply.
+
+
+SOUND EFFECTS
+-------------
+
+data/sounds/effect/*.ogg with their .sfxr sources: beep, blip, brick,
+  bumper, checkpoint, crate, creak, crush, die, gem, goal, hit, jump, kill,
+  lifeup, magnet, move, shield, slice, slide, spring, steam
+data/sounds/effect/bounce.ogg, slide_loop.wav  (no .sfxr source)
+  Author:  project's own, made with sfxr by DrPetter
+           (data/sounds/effect/README)
+  Licence: CC BY-SA 4.0 (data/sounds/effect/LICENSE)
+
+
+AMBIENT SOUNDS
+--------------
+
+data/sounds/ambient/swamp.ogg
+  Author:  LokiF
+  Source:  http://opengameart.org/content/swamp-environment-audio
+  Licence: CC0
+
+data/sounds/ambient/drip.ogg
+  Author:  Independent.nu
+  Source:  http://opengameart.org/content/dripping-water-loop
+  Licence: CC0
+
+data/sounds/ambient/stream.ogg
+  Author:  kurt
+  Source:  http://opengameart.org/content/stream-sounds
+  Licence: CC BY-SA 3.0
+
+data/sounds/ambient/storm.ogg
+  Author:  DoKashiteru
+  Source:  http://opengameart.org/content/rain-and-thunder-loop
+  Licence: CC BY-SA 3.0
+
+
+MUSIC
+-----
+
+All in data/sounds/music/ (data/sounds/music/LICENSE).
+
+galacticfunk.ogg     Nicole Marie T        CC BY-SA 3.0
+  https://opengameart.org/content/galactic-funk-16bit-8bit-chiptune-retro-song-for-your-games
+weaponchange.ogg     Nicole Marie T        CC BY-SA 3.0
+  https://opengameart.org/content/weapon-change-16bit-retro-nes-master-system-style
+happy.ogg            rezoner               CC BY-SA 3.0
+  https://opengameart.org/content/happy-arcade-tune
+paradise.ogg         Johan Brodd           CC BY-SA 3.0
+  https://opengameart.org/content/sunny-paradise-act-1
+level_complete.ogg   Yubatake              CC BY-SA 3.0
+  https://opengameart.org/content/rainbow-rush
+rainbow.ogg          Yubatake              CC BY-SA 3.0
+  https://opengameart.org/content/rainbow-rush
+exploration.ogg      HitCtrl               CC BY-SA 3.0
+  https://opengameart.org/content/rpgexplorationlevel1
+riverside.ogg        Matthew Pablo         CC BY-SA 3.0
+  https://opengameart.org/content/riverside-ride
+start.ogg            David McKee (ViRiX)   CC BY-SA 3.0
+  http://opengameart.org/content/ui-accept-or-forward
+busy.ogg             David McKee (ViRiX)   CC BY-SA 3.0
+  http://opengameart.org/content/busy-day-at-the-market
+intense.ogg          Michael Robinson Homingstar   CC BY-SA 3.0
+  http://opengameart.org/content/intense-theme
+intro.ogg            CodeManu              CC BY-SA 3.0
+  https://opengameart.org/content/platformer-game-music-pack
+grasslands.ogg       CodeManu              CC BY-SA 3.0
+  https://opengameart.org/content/platformer-game-music-pack
+tropics.ogg          bart                  CC BY-SA 3.0
+  https://opengameart.org/content/jump-and-run-tropical-mix
+fight.ogg            XCVG                  CC0
+  https://opengameart.org/content/fast-fight-battle-music-looped
+raspberry_jam.ogg    congusbongus          CC0
+  https://opengameart.org/content/raspberry-jam
+happysynth.ogg       3xBlast               CC0
+  https://opengameart.org/content/happy-synths-loop-with-slight-christmas-feeling
+
+
+MAPS
+----
+
+maps/1_act1.lua, 1_act2.lua, 1_act3.lua, 2_act1.lua, 2_act2.lua,
+  2_act3.lua, tutorial.lua, newmap.lua, showcase.lua, showcase_bonus.lua,
+  debug_claws.lua, debug_crates.lua, debug_crusher.lua, debug_goal.lua,
+  debug_holes.lua, debug_icicles.lua, debug_pinball.lua,
+  debug_platform_f.lua, debug_slide_attack.lua, debug_slopes.lua,
+  debug_slopes2.lua, debug_sound.lua, debug_spikes.lua, debug_traps.lua,
+  debug_turrets.lua
+  Author:  Ricky Thomson; Andrea M contributed to 1_act2, 2_act1,
+           newmap and tutorial
+  Licence: CC BY-SA 4.0 (LICENSE.md: content with no stated licence)
+
+
+TOOLS
+-----
+
+Not bundled (except LOVE in the Windows builds), but Boxclip is made with
+them:
+
+LOVE, the game framework
+  Author:  LOVE Development Team, https://love2d.org
+  Licence: zlib
+
+sfxr, which made the sound effects
+  Author:  DrPetter, http://www.drpetter.se/project_sfxr.html

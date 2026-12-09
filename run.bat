@@ -1,6 +1,6 @@
 @echo off
-rem SPDX-License-Identifier: GPL-3.0-or-later
-rem Copyright (C) 2017 - 2026 Ricky Thomson and the Boxclip development team
+rem SPDX-License-Identifier: Zlib
+rem Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 rem
 rem Run Boxclip from the source tree, from any directory: the Windows run.sh.
 rem Options go to the game; run.bat -h lists them. LOVE is found on PATH,

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Boxclip: a GPLv3 2D platformer and map editor in Lua for LÖVE 11.5. The app root is `src/`, the entry point `src/main.lua`.
+Boxclip: a 2D platformer and map editor in Lua for LÖVE 11.5. The app root is `src/`, the entry point `src/main.lua`.
 
 ## Commands
 
@@ -26,7 +26,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 - Entities: every file in `src/entities/` and `src/entities/enemies/` is loaded and registers itself (`src/entities/init.lua`): `entities:register(list, module, def)` for its list (draw, update and save order, save line, browser tab, minimap colour, editor hooks), `entities:palette(name, list, opts)` for each placeable type, `enemies:register` for enemy types. A new entity type needs no change outside its own file.
 - `src/game/HC/` and `src/game/STALKER-X/` are submodules: don't edit, replace or bypass them without asking.
 - Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library; the title's icons from `tools/gentitleicons.py`); change the script and rerun it rather than editing the output.
-- Credits are kept by hand: an asset from someone else gets a line in its folder's LICENSE (who, licence, link), in `CREDITS.md`, and its maker's name in `src/data/credits.lua` (About's list).
+- Credits are kept by hand: an asset from someone else gets a line in its folder's LICENSE (who, licence, link), in `docs/all-licenses.txt`, and its maker's name in `src/data/credits.lua` (About's list).
 
 ## Maps
 
@@ -37,7 +37,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 
 ## Conventions
 
-Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: GPL-3.0-or-later`, then `-- Copyright (C) <year> Ricky Thomson and the Boxclip development team`; `#` comments in Python and shell, after the shebang; the full notice is only in `src/main.lua`), LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
+Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: Zlib`, then `-- Copyright (C) <year> Ricky Thomson and the Boxclip development team`; `#` comments in Python and shell, after the shebang; the full zlib notice is only in `src/main.lua`), LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
 
 ## Plans
 

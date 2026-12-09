@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2017 - 2026 Ricky Thomson and the Boxclip development team
+# SPDX-License-Identifier: Zlib
+# Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 #
 # Run Boxclip from the source tree, from any directory. Options go to the
 # game (parsed in src/main.lua):

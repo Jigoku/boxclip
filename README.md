@@ -1,6 +1,8 @@
 # Boxclip
 
 [![Checks](https://github.com/Jigoku/boxclip/actions/workflows/checks.yml/badge.svg)](https://github.com/Jigoku/boxclip/actions/workflows/checks.yml)
+[![Code: zlib](https://img.shields.io/badge/code-zlib-blue)](LICENSE.md)
+[![Content: CC BY-SA 4.0](https://img.shields.io/badge/content-CC%20BY--SA%204.0-lightgrey)](docs/all-licenses.txt)
 
 A 2D platformer engine with a built-in map editor, made with [LÖVE](https://love2d.org/). Build a level by placing platforms, enemies and pickups straight into the world, then play it.
 
@@ -97,4 +99,8 @@ make clean         # remove dist/
 
 ## License
 
-Boxclip is free software under the [GNU GPL v3](LICENSE).
+- **Code** (Lua source, scripts and build files): [zlib license](LICENSE.md).
+- **Content** (maps, graphics, sounds, music, fonts): each asset's own licence, listed in [docs/all-licenses.txt](docs/all-licenses.txt); content with no stated licence is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **Name**: the Boxclip name and logo are not covered by either licence; see [LICENSE.md](LICENSE.md).
+
+Boxclip was licensed under the GNU GPL v3 up to and including 0.3.1; code from those releases stays under GPLv3.

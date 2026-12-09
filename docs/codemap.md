@@ -89,5 +89,5 @@ A new entity type needs only its own file (see AGENTS.md).
   - Entities snap by `editor:anchor(e)`: top left, a mover's start, or a swing's pivot.
 - **Undo** needs nothing per feature: every editor key press and mouse event is an undo step if the map's text changed.
 - **Title icons:** they come from `tools/gentitleicons.py` into `data/images/ui/title/`, registered in `title.stands` (`menus/titlestands.lua`).
-- **Credits:** kept by hand in `data/credits.lua` (names by section, for About) and `CREDITS.md` (who made what, with licences and links), from the LICENSE and CREDIT files in `data/`.
+- **Credits:** kept by hand in `data/credits.lua` (names by section, for About) and `docs/all-licenses.txt` (who made what, file by file, with licences and links), from the LICENSE and CREDIT files in `data/`.
 - **Generated content:** art, sounds and maps from `tools/*.py`. Change the script and rerun it; don't edit the output.

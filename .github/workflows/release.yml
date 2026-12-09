@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Ricky Thomson and the Boxclip development team
+# SPDX-License-Identifier: Zlib
+# Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 #
 # A pushed tag v<version> builds the release files and drafts its GitHub
 # release, to review and publish by hand (docs/release.md). Run by hand
