@@ -89,7 +89,10 @@ function enemies:add(x,y,movespeed,movedist,dir,name,angle)
 		console:warn("enemy", "unknown type %q", tostring(name))
 		return false
 	end
+	local n = #world.entities.enemy
 	def:worldInsert(x,y,movespeed,movedist,dir,name,angle)
+	-- a type may add nothing
+	if #world.entities.enemy == n then return false end
 	-- as added (movers turn, flipping these): what's saved
 	local e = world.entities.enemy[#world.entities.enemy]
 	e.speedorigin, e.dirorigin = e.movespeed, e.dir

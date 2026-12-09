@@ -293,6 +293,40 @@ T.job("prop and pickup names match their images", {
 })
 
 
+-- a landed icicle is still an icicle (it saves where it hung); an old
+-- map's landed one (type icicle_d) loads as an icicle; a type that adds
+-- nothing leaves the enemy before it alone
+T.job("icicles land and save as icicles", {
+	seconds = 3,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		enemies:add(150, -300, 0, 0, 0, "icicle")
+		job.ice = world.entities.enemy[#world.entities.enemy]
+		job.ice.falling = true
+	end,
+	each = function(job)
+		if job.ice.landed then job.seconds = nil; job.frames = job.frame end
+	end,
+	finish = function(job)
+		local ice = job.ice
+		T.check(ice.landed and ice.type == "icicle", "landed %s, type %s", tostring(ice.landed), ice.type)
+		local text = mapio:maptext()
+		T.check(text:find('enemies:add(150,-300,0,0,0,"icicle")', 1, true), "the landed icicle didn't save where it hung")
+		T.check(not text:find("icicle_d", 1, true), "saved as icicle_d")
+
+		enemies:add(10, -200, 0, 0, 0, "icicle_d")
+		local old = world.entities.enemy[#world.entities.enemy]
+		T.check(old ~= ice and old.type == "icicle" and not old.landed, "an old icicle_d loaded as %s", old.type)
+
+		enemies.types.probe_none = { worldInsert = function() end }
+		old.speedorigin = "kept"
+		T.check(enemies:add(0, 0, 50, 0, 0, "probe_none") == false, "a type that added nothing returned true")
+		T.check(old.speedorigin == "kept", "a type that added nothing changed the enemy before it")
+		enemies.types.probe_none = nil
+	end,
+})
+
+
 -- console backspace deletes a whole character on the press, nothing more
 -- until held 0.4 s, then repeats
 T.job("console backspace", {

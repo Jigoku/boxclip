@@ -51,10 +51,11 @@ function icicle:checkCollision(enemy, dt)
 					enemy.x,enemy.newY,enemy.w,enemy.h) then
 					
 					if platform.clip and not platform.movex and not platform.movey then
-						enemy.falling = false
+						-- landed: broken, harmless (kept an icicle, which
+						-- saves where it hung)
+						enemy.falling, enemy.landed = false, true
 						sound:play(sound.effects["slice"])
-						enemy.type = "icicle_d"
-						enemy.h = enemies.textures[enemy.type][1]:getHeight()
+						enemy.h = enemies.textures["icicle_d"][1]:getHeight()
 						enemy.newY = platform.y-enemy.h
 						joystick:vibrate(0.35,0.35,0.5)
 					end
@@ -86,7 +87,7 @@ end
 
 
 function icicle:draw(enemy)
-	local texture = enemies.textures[enemy.type][1]
+	local texture = enemies.textures[enemy.landed and "icicle_d" or "icicle"][1]
 	love.graphics.setColor(1,1,1,1)
 	love.graphics.draw(texture, enemy.x, enemy.y, 0,1,1)
 end
