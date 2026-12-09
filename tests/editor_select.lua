@@ -133,6 +133,31 @@ T.job("the key strip", {
 })
 
 
+-- the minimap's key (M) as a chip: above the minimap, or where its bottom
+-- would be while hidden; clear of the minimap and the toolbar either way
+T.job("the minimap's key chip", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local f = ui.theme.fonts.small
+		local keyh = f:getHeight() + 10
+		local toolbar = love.graphics.getHeight() - editor.toolbarh
+		for _, shown in ipairs({ true, false }) do
+			editor.showmmap = shown
+			local x, y, w, h = editor:mmapbox()
+			local kx, ky = editor:mmapkeypos()
+			T.check(ky + keyh <= toolbar, "minimap %s: the chip reaches the toolbar", tostring(shown))
+			if shown then
+				T.check(ky + keyh <= y and kx >= x, "the chip is on the minimap (%d,%d; minimap at %d,%d)", kx, ky, x, y)
+			else
+				T.check(ky + keyh <= y + h and ky >= y, "hidden: the chip isn't where the minimap would be")
+			end
+		end
+		editor.showmmap = true
+	end,
+})
+
+
 -- removing or changing the selection mid drag ends the drag
 T.job("delete, flip, rotate while dragging", {
 	frames = 2,

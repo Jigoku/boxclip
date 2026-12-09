@@ -192,13 +192,42 @@ function editor:drawmmap()
 
 	love.graphics.setCanvas()
 
-	local pad, margin = 6, 12
-	local x = love.graphics.getWidth() - margin - self.mmapw - pad * 2
-	local y = love.graphics.getHeight() - margin - self.mmaph - pad * 2 - (editing and self.toolbarh or 0)
-	ui.panel(x, y, self.mmapw + pad * 2, self.mmaph + pad * 2, { compact = true, solid = true, accent = false })
+	local x, y, w, h, pad = self:mmapbox()
+	ui.panel(x, y, w, h, { compact = true, solid = true, accent = false })
 	love.graphics.setColor(1, 1, 1, 1)
 	love.graphics.draw(self.mmapcanvas, x + pad, y + pad)
 
+end
+
+
+-- where the minimap's panel is (x, y, w, h, and the canvas's padding):
+-- the bottom right, above the toolbar while editing
+function editor:mmapbox()
+	local pad, margin = 6, 12
+	local w, h = self.mmapw + pad * 2, self.mmaph + pad * 2
+	local x = love.graphics.getWidth() - margin - w
+	local y = love.graphics.getHeight() - margin - h - (editing and self.toolbarh or 0)
+	return x, y, w, h, pad
+end
+
+
+-- its key (M), as a chip: above the minimap's top left, or where its
+-- bottom would be while it's hidden, so the key is found; x, y of the chip
+function editor:mmapkeypos()
+	local f = ui.theme.fonts.small
+	local x, y, _, h = self:mmapbox()
+	local keyh = f:getHeight() + 10
+	if self.showmmap then return x, y - keyh - 6 end
+	return x, y + h - keyh
+end
+
+function editor:drawmmapkey()
+	if self:modal() then return end
+	local f = ui.theme.fonts.small
+	local x, y = self:mmapkeypos()
+	local kw = ui.key(self:keyname(self.binds.maptoggle), x, y, f)
+	love.graphics.setFont(f)
+	ui.shadowprint("Minimap", x + kw + 6, y + 5, ui.theme.colors.text)
 end
 
 

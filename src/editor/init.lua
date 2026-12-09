@@ -751,6 +751,7 @@ function editor:draw()
 	end
 
 	if self.showmmap then self:drawmmap() end
+	self:drawmmapkey()
 	self:drawstatus()
 	self:drawkeystrip()
 	self:drawtoolbar()
