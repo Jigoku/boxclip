@@ -3,6 +3,8 @@
 *.old
 dist/
 *.*~
+.*.sw?
+*.swp
 tests/out/
 PLAN.md
 CLAUDE.local.md
