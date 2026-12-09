@@ -50,8 +50,8 @@ A new entity type needs only its own file (see AGENTS.md).
 | File | What it holds |
 |---|---|
 | `editor/init.lua` | the editor: state, `editor:update`, `keypressed`, mouse handlers, placing, dragging (`mouse_move_entity`, `draganchor`), nudges, `setattribute` ([ / ]), `editor:draw` (calls the drawing in `editor/draw/`) |
-| `editor/snap.lua` | snapping: `snapsize`, `gridfade`, `snapstep`, `snap`, `anchor`, `stepfrom`, `togglesnap` (N); the pointer as hit tests see it, the snapped cursor and its grid cell (`pointer`, `incell`, `nearestonline`) |
-| `editor/selection.lua` | selecting: what's under the cursor (`editor:selection`, by `pointerrank` and `onentity`), an entity's selectable area (`bounds`, or its `selectbounds`), `entname`, `behind`, `clearsel`, `selected`, `isdraggable` |
+| `editor/snap.lua` | snapping: `snapsize`, `gridfade`, `snapstep`, `snap`, `anchor`, `stepfrom`, `togglesnap` (N); `nearestonline` |
+| `editor/selection.lua` | selecting: what's under the pointer (`editor:selection`, `entityat`, `onentity`), an entity's selectable area (`bounds`, or its `selectbounds`), `entname`, `behind`, `clearsel`, `selected`, `isdraggable` |
 | `editor/draw/grid.lua` | drawing the grid (`drawgrid`) and the checkerboard while editing (`drawchecker`, `editor.checker*`) |
 | `editor/draw/selection.lua` | drawing selection: the selection box or a shaped platform's outline (`drawselbox`), what a click would place, the pointer (`drawcursor`), the yellow squares on swing pivots (`drawpivots`) |
 | `editor/draw/status.lua` | the overlays: the status box (`drawstatus`), entity coordinates (`drawinfo`), the minimap (`drawmmap`), the texture and music menus, `editor:toast` |
@@ -87,7 +87,7 @@ A new entity type needs only its own file (see AGENTS.md).
 - **Snapping in the editor** (`editor/snap.lua`):
   - `snapsize` is the grid's step; `snapstep` is the same, or 0 with snapping off (N).
   - Entities snap by `editor:anchor(e)`: top left, a mover's start, or a swing's pivot.
-  - Hit tests (selection, shape handles) start from the cursor where it's drawn, snapped, and its grid cell (`editor:pointer`), not the pointer itself; `editor:pointat` sets both, again when the camera moves under a still mouse.
+  - The cursor is drawn at the pointer, and hit tests (selection, shape handles) are there; the snapped point (`mouse.x, mouse.y`) is shown by the grid's crosshair and the placement outline. `editor:pointat` sets both, again when the camera moves under a still mouse.
 - **Undo** needs nothing per feature: every editor key press and mouse event is an undo step if the map's text changed.
 - **Title icons:** they come from `tools/gentitleicons.py` into `data/images/ui/title/`, registered in `title.stands` (`menus/titlestands.lua`).
 - **Credits:** kept by hand in `data/credits.lua` (names by section, for About) and `docs/all-licenses.txt` (who made what, file by file, with licences and links), from the LICENSE and CREDIT files in `data/`.

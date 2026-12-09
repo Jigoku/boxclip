@@ -189,31 +189,23 @@ function editor:shapekey(key)
 end
 
 
--- the point (index of its x) or edge ({ edge = index }) under the cursor,
--- for the pointer at world x, y: within the cursor's grid cell or a
--- handle's reach of it, the nearest to the cursor (then to the pointer
--- itself). The cursor is drawn snapped, so on a grid coarse on screen a
--- handle under it, or between grid points, is found all the same
+-- the point (index of its x) or edge ({ edge = index }) near world x, y
+-- (the pointer itself, where the cursor is drawn), nearest first
 function editor:shapeat(x, y)
 	local e = self.shaping
 	local p, n = e.points, #e.points
-	local cx, cy, half, mx, my = self:pointer(x, y)
 	local r = self.shapehandle * 1.4 / camera.scale
-	local best, bestd, bestm
-	local function consider(at, px, py, reach)
-		if not self:incell(px, py, cx, cy, half, reach) then return end
-		local d = (px - cx) ^ 2 + (py - cy) ^ 2
-		local m = (px - mx) ^ 2 + (py - my) ^ 2
-		if not bestd or d < bestd or (d == bestd and m < bestm) then best, bestd, bestm = at, d, m end
-	end
+	local best, bestd
 	for i = 1, n, 2 do
-		consider(i, p[i] + e.x, p[i + 1] + e.y, r)
+		local d = math.sqrt((p[i] + e.x - x) ^ 2 + (p[i + 1] + e.y - y) ^ 2)
+		if d <= r and (not bestd or d < bestd) then best, bestd = i, d end
 	end
 	if best then return best end
 	for i = 1, n, 2 do
 		local j = i + 2 > n and 1 or i + 2
-		local px, py = self:nearestonline(cx, cy, p[i] + e.x, p[i + 1] + e.y, p[j] + e.x, p[j + 1] + e.y)
-		consider({ edge = i }, px, py, r * 0.8)
+		local nx, ny = self:nearestonline(x, y, p[i] + e.x, p[i + 1] + e.y, p[j] + e.x, p[j + 1] + e.y)
+		local d = math.sqrt((nx - x) ^ 2 + (ny - y) ^ 2)
+		if d <= r * 0.8 and (not bestd or d < bestd) then best, bestd = { edge = i }, d end
 	end
 	return best
 end

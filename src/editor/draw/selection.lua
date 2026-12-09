@@ -13,7 +13,9 @@ function editor:drawcursor()
 	-- detach camera so cursor doesn't scale in size
 	camera:detach()
 
-	local x,y = camera:toCameraCoords(self.mouse.x,self.mouse.y)
+	-- at the pointer itself: the grid's crosshair and the placement
+	-- outline show where it snaps to
+	local x,y = camera:toCameraCoords(self.mouse.rawx or self.mouse.x, self.mouse.rawy or self.mouse.y)
 
 	-- draw the cursor
 	love.graphics.setColor(1,1,1,1)

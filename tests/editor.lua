@@ -1557,10 +1557,10 @@ T.job("shape a platform", {
 })
 
 
--- zoomed in, a grid step is many px on screen and the cursor is drawn
--- snapped: a handle in the cursor's grid cell is found, even with the
--- pointer itself well off it, on the grid or between grid points
-T.job("shape handles under the snapped cursor", {
+-- zoomed in, a grid step is many px on screen: the cursor is drawn at
+-- the pointer, and handles are found there, on the grid or between grid
+-- points; not a grid step away, where only the snapped point would be
+T.job("shape handles under the pointer", {
 	frames = 2,
 	setup = function()
 		editmap()
@@ -1590,18 +1590,18 @@ T.job("shape handles under the snapped cursor", {
 
 		local corner, between = handle(0, 0), handle(115, 0)
 		T.check(corner and between, "no handles at 0,0 and 115,0")
-		-- 4 units off each way: snapped onto the corner, 34px from it on screen
-		local got = at(cx + 4, cy + 4)
-		T.check(got == corner, "pointer 4,4 off the corner (cursor %d,%d): found %s, want %s",
-			editor.mouse.x - cx, editor.mouse.y - cy, tostring(got), tostring(corner))
-		-- snapped to 120, its cell reaching back to 115
-		got = at(cx + 119, cy + 3)
-		T.check(got == between, "pointer at 119,3 (cursor %d,%d): found %s, want the handle at 115 (%s)",
-			editor.mouse.x - cx, editor.mouse.y - cy, tostring(got), tostring(between))
+		local got = at(cx + 1, cy + 1)
+		T.check(got == corner, "pointer 1,1 off the corner: found %s, want %s", tostring(got), tostring(corner))
+		-- 4 units off (24px on screen): snapped onto the corner, but not on it
+		got = at(cx + 4, cy + 4)
+		T.check(got == nil, "pointer 4,4 off the corner: found %s, want nothing", tostring(got))
+		got = at(cx + 116, cy + 1)
+		T.check(got == between, "pointer at 116,1: found %s, want the handle at 115 (%s)",
+			tostring(got), tostring(between))
 		-- and pressed there, it's the one dragged
-		local sx, sy = camera:toCameraCoords(cx + 119, cy + 3)
+		local sx, sy = camera:toCameraCoords(cx + 116, cy + 1)
 		editor:mousepressed(sx, sy, 1)
-		T.check(editor.shapedrag == between, "pressed at 119,3: dragging %s, want %s",
+		T.check(editor.shapedrag == between, "pressed at 116,1: dragging %s, want %s",
 			tostring(editor.shapedrag), tostring(between))
 		editor:mousereleased(sx, sy, 1)
 
@@ -1611,48 +1611,32 @@ T.job("shape handles under the snapped cursor", {
 })
 
 
--- the cursor is drawn snapped: an entity in its grid cell is selected,
--- though neither the cursor nor the pointer itself is on it
-T.job("select in the cursor's grid cell", {
+-- selection is at the pointer, where the cursor is drawn, not its
+-- snapped point: a coin under the pointer, its snapped point on the
+-- platform behind
+T.job("select at the pointer", {
 	frames = 2,
 	setup = function()
 		editmap()
 		camera.x, camera.y = -100000, -100000
 		local cx, cy = camera:toWorldCoords(love.graphics.getWidth() / 2, love.graphics.getHeight() / 2)
 		cx, cy = math.round(cx / 10) * 10, math.round(cy / 10) * 10
-		-- 6 across, between grid lines: the cursor can never be on it
-		platforms:add({ x = cx + 2, y = cy + 2, w = 6, h = 6, clip = true })
-		local p = world.entities.platform[#world.entities.platform]
-		editor:mousemoved(camera:toCameraCoords(cx - 4, cy - 4))
-		editor:selection()
-		T.check(editor.mouse.x == cx and editor.mouse.y == cy, "cursor at %d,%d, not 0,0",
-			editor.mouse.x - cx, editor.mouse.y - cy)
-		T.check(editor.entity_selected == p, "platform 2,2 from the cursor not selected (got %s)",
-			tostring(editor.selname))
-
-		-- one a grid point is inside isn't picked from the cell: the cursor
-		-- can be on it (here, one step right and down)
-		p.x, p.y, p.w, p.h = cx + 3, cy + 3, 20, 20
-		editor:selection()
-		T.check(not editor.is_selected, "platform 3,3 from the cursor selected from its cell")
-
-		-- the cursor on a platform, the pointer on a coin on it: the platform
-		p.x, p.y, p.w, p.h = cx - 100, cy - 100, 200, 200
+		platforms:add({ x = cx - 100, y = cy - 100, w = 200, h = 200, clip = true })
 		coins:add(cx + 1, cy - 6)
 		local coin = world.entities.coin[#world.entities.coin]
 		local bx, by, bw, bh = editor:bounds(coin)
 		editor:mousemoved(camera:toCameraCoords(cx + 1, cy - 4))
 		editor:selection()
-		T.check(editor:onentity(coin, cx + 1, cy - 4) and not editor:onentity(coin, cx, cy),
-			"the coin %d,%d %dx%d: pointer not on it, or the cursor is", bx - cx, by - cy, bw, bh)
-		T.check(editor.entity_selected == p, "cursor on the platform, pointer on a coin: selected %s",
-			tostring(editor.selname))
+		T.check(editor.mouse.x == cx and editor.mouse.y == cy and not editor:onentity(coin, cx, cy),
+			"the coin %d,%d %dx%d: snapped to %d,%d, on it", bx - cx, by - cy, bw, bh,
+			editor.mouse.x - cx, editor.mouse.y - cy)
+		T.check(editor.entity_selected == coin, "pointer on a coin: selected %s", tostring(editor.selname))
 	end,
 })
 
 
--- the cursor on a coin's right edge isn't on it: a click there places the
--- next coin touching it
+-- the pointer on a coin's right edge isn't on it: a click there places
+-- the next coin touching it
 T.job("place coins touching", {
 	frames = 2,
 	setup = function()

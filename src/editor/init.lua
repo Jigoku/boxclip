@@ -719,7 +719,7 @@ function editor:draw()
 
 	-- selected entity's info, next to the cursor and above the panels
 	if editing then
-		local x, y = camera:toCameraCoords(self.mouse.x, self.mouse.y)
+		local x, y = camera:toCameraCoords(self.mouse.rawx or self.mouse.x, self.mouse.rawy or self.mouse.y)
 		self:drawinfo(x + 40, y + 60)
 	end
 
