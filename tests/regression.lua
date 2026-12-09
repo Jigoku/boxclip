@@ -327,6 +327,31 @@ T.job("icicles land and save as icicles", {
 })
 
 
+-- coins and pickups home in on the player only while the magnet lasts
+T.job("the magnet's pull ends with it", {
+	frames = 4,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		coins:add(player.x + 120, player.y - 60)
+		pickups:add(player.x - 120, player.y - 60, "star")
+		job.coin = world.entities.coin[#world.entities.coin]
+		job.pickup = world.entities.pickup[#world.entities.pickup]
+		player.hasmagnet = true
+	end,
+	each = function(job)
+		if job.frame == 2 then
+			T.check(job.coin.attract and job.pickup.attract, "the magnet didn't pull (coin %s, pickup %s)",
+				tostring(job.coin.attract), tostring(job.pickup.attract))
+			player.hasmagnet = false
+		end
+	end,
+	finish = function(job)
+		T.check(not job.coin.attract and not job.pickup.attract, "still pulled after the magnet (coin %s, pickup %s)",
+			tostring(job.coin.attract), tostring(job.pickup.attract))
+	end,
+})
+
+
 -- console backspace deletes a whole character on the press, nothing more
 -- until held 0.4 s, then repeats
 T.job("console backspace", {

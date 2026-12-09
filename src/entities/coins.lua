@@ -82,7 +82,9 @@ function coins:update(dt)
 
 
 		if not coin.collected then
-			--pulls all coins to player when attract = true
+			--pulls all coins to player when attract = true, while the
+			--player has the magnet
+			if coin.attract and not player.hasmagnet then coin.attract = false end
 			if coin.attract then
 				coin.state = "rotate"
 				coin.speed = coin.speed + (coins.magnet_power*2) *dt

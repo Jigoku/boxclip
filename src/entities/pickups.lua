@@ -111,7 +111,9 @@ end
 function pickups:update(dt)
 	for i, pickup in ipairs(world.entities.pickup) do
 		if not pickup.collected then
-			--pulls all gems to player when attract = true
+			--pulls all gems to player when attract = true, while the
+			--player has the magnet
+			if pickup.attract and not player.hasmagnet then pickup.attract = false end
 			if pickup.attract then
 				pickup.speed = pickup.speed + (pickups.magnet_power*2) *dt
 				if player.alive then
