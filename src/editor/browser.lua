@@ -151,14 +151,11 @@ function editor:thumbnail(n)
 	thumb = love.graphics.newCanvas(self.thumbsize, self.thumbsize)
 	local entry = self.entities[n]
 
-	local real = world.entities
-	local empty = {}
-	for name in pairs(real) do empty[name] = {} end
 	-- (editor.thumbnailing: placed in their usual look, whatever is chosen
 	-- for placing now, eg; platforms solid)
 	local entsel, entdir, selected = self.entsel, self.entdir, self.is_selected
 	self.entsel, self.entdir, self.is_selected, self.thumbnailing = n, 0, false, true
-	world.entities = empty
+	local empty, restore = self:sandbox()
 	local placed, err = pcall(function()
 		if self:isdraggable() then
 			local area = entry.thumbarea or self.thumbarea
@@ -185,12 +182,7 @@ function editor:thumbnail(n)
 		world.colours = colours
 		world:settheme(theme)
 	end
-	world.entities = real
-	for _, l in pairs(empty) do
-		for _, other in ipairs(l) do
-			if other.shape then collision:removeShape(other) end
-		end
-	end
+	restore()
 
 	if not ok then
 		console:warn("editor", "no thumbnail for %s, using its name", entry[1])

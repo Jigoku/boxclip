@@ -595,27 +595,39 @@ end
 -- the map is untouched, and kept per type and direction
 editor.placeboxes = {}
 
+-- empty entity lists in place of the map's, to place things into without
+-- touching it (placebox, thumbnails): returns them, and a function that
+-- puts the map's back and frees the collision shapes of what was placed
+function editor:sandbox()
+	local real, empty = world.entities, {}
+	for name in pairs(real) do empty[name] = {} end
+	world.entities = empty
+	return empty, function()
+		world.entities = real
+		for _, list in pairs(empty) do
+			for _, e in ipairs(list) do
+				if e.shape then collision:removeShape(e) end
+			end
+		end
+	end
+end
+
+
 function editor:placebox()
 	local key = self.entsel .. ":" .. self.entdir
 	local box = self.placeboxes[key]
 	if box == nil then
 		box = false
-		local real = world.entities
-		local empty = {}
-		for name in pairs(real) do empty[name] = {} end
-		world.entities = empty
+		local empty, restore = self:sandbox()
 		local ok, err = pcall(self.place, self, 0, 0)
-		world.entities = real
+		restore()
 		if not ok then console:warn("editor", "placebox: %s", tostring(err)) end
 		for _, list in pairs(empty) do
 			local e = list[1]
-			if e then
-				collision:removeShape(e)
-				if e.w and e.h then
-					-- as the selection box will show it (a moving
-					-- entity's whole path)
-					box = { self:bounds(e) }
-				end
+			if e and e.w and e.h then
+				-- as the selection box will show it (a moving entity's
+				-- whole path)
+				box = { self:bounds(e) }
 			end
 		end
 		self.placeboxes[key] = box

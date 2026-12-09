@@ -9,28 +9,14 @@ hole cuts the solid platforms it overlaps and no others.
 """
 import math, os, sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from genshowcase import platform, MAPSDIR  # noqa: E402
+
 out = []
 def emit(s): out.append(s)
 
 def pts(p): return "{" + ",".join(str(round(v)) for v in p) + "}"
-
-def platform(x, y, w, h, clip=False, movex=False, movey=False, speed=0, dist=0,
-             swing=False, angle=0, tex=1, surf=2, fall=False, points=None):
-    """a platforms:add line as the editor saves one: only what isn't the default"""
-    t = [f"x={x}", f"y={y}", f"w={w}", f"h={h}"]
-    t += [f"{n}=true" for n, v in (("clip", clip), ("movex", movex), ("movey", movey),
-                                   ("swing", swing), ("fall", fall)) if v]
-    if movex or movey or swing:
-        t += [f"movespeed={speed}", f"movedist={dist}"]
-    if swing:
-        t.append(f"angleorigin={angle}")
-    if tex != 1:
-        t.append(f"texture={tex}")
-    if surf != 2:
-        t.append(f"surface={surf}")
-    if points:
-        t.append("points={" + ",".join(str(round(v)) for v in points) + "}")
-    return "platforms:add({" + ",".join(t) + "})"
 
 def plat(x, y, w, h, clip=True, tex=4, surf=0, fall=False, movex=False, speed=0, dist=0, points=None):
     emit(platform(x, y, w, h, clip=clip, movex=movex, speed=speed, dist=dist, tex=tex,
@@ -66,9 +52,6 @@ def star(cx, cy, ro, ri, n=5):
 def tip(x, text): emit(f'tips:add({x},-120,"{text}")')
 
 TOP, H, W = -400, 260, 360   # an exhibit: a block over the walkway
-
-# the default output: src/maps, found from this script, wherever it's run
-MAPSDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "maps")
 
 
 def main(outdir):
