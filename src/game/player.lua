@@ -427,6 +427,10 @@ function player:update(dt)
 			self.x = self.x + (oldtex_w - newtex_w)
 		end
 
+		if newtex_w > oldtex_w then
+			self:outofwalls(newtex_w - oldtex_w)
+		end
+
 		collision:updateShape(self)
 	end
 
@@ -646,6 +650,37 @@ function player:drop()
 		else
 			self:jump()
 		end
+	end
+end
+
+
+-- the box has just grown by grew px behind the player (eg; into a slide):
+-- out of a solid wall or brick that part now reaches into, or a slide
+-- toward it (backwards) starts inside it, which the side tests don't see,
+-- and passes through. (a shaped platform's walls allow for it themselves:
+-- physics.edgetolerance)
+function player:outofwalls(grew)
+	local left = self.lastdir == 1
+	local function wall(b)
+		-- level with the body, not what the feet stand on
+		if not (self.y < b.y + b.h and self.y + self.h - 10 > b.y) then return end
+		if left then
+			local r = b.x + b.w
+			if r > self.x and r <= self.x + grew then
+				self.x = r + physics.gap
+			end
+		else
+			local r = self.x + self.w
+			if b.x < r and b.x >= r - grew then
+				self.x = b.x - self.w - physics.gap
+			end
+		end
+	end
+	for _, p in ipairs(world.entities.platform) do
+		if p.clip and not p.points then wall(p) end
+	end
+	for _, t in ipairs(world.entities.trap) do
+		if t.type == "brick" and t.active and not t.falling then wall(t) end
 	end
 end
 

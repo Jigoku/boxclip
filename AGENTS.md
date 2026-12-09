@@ -71,7 +71,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | `editor_undo` | undo and redo | `editor/undo.lua`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate (every map's entities only with `MAPS=1`) | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
-| `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
+| `wall`, `fall` | idle and sliding backwards against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
 | `slopes` | shaped platforms in play (walking, landing, walls, ceilings, one-way, slides), at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |
 | `traps` | logs, bridges, bricks, falling platforms, log variations; a death puts the world back as at the checkpoint | traps, falling platforms, `world:savestate`/`loadstate` |
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
