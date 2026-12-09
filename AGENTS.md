@@ -63,7 +63,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps; `docs/codemap.md` names every file in `src/` | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor_select` | selection under the pointer, placing by click and drag, the placement outline, toolbar clicks ignored, the key strip (F1, F2, F3) and the minimap's panel, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
+| `editor_select` | selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |
 | `editor_view` | grid fade, zoom, zoom while play testing, the camera at any frame rate | the editor's camera, zoom, grid |
@@ -72,18 +72,18 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | `editor_bounds` | selection areas stay fixed while entities animate (every map's entities only with `MAPS=1`) | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
-| `slopes` | shaped platforms: standing, walking, landing, walls, ceilings, one-way, downhill slides, `debug_slopes2` run through walking and jumping, at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |
+| `slopes` | shaped platforms in play (walking, landing, walls, ceilings, one-way, slides), at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |
 | `traps` | logs, bridges, bricks, falling platforms, log variations; a death puts the world back as at the checkpoint | traps, falling platforms, `world:savestate`/`loadstate` |
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
 | `goal` | after the goal the player can still walk, and nothing kills them; the last death is game over at once, left by a gamepad button | `player:die`, `world.complete`, the goal, `menus/gameover.lua` |
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |
-| `title` | title navigation by keys, mouse, wheel; choosing the gamepad; graphics options; the volume and gamepad kept in `game.cfg`; row and menu icons | `menus/title.lua`, `about.lua`, `titlestands.lua`, `joystick.lua`, `config.lua`, saving the volume |
+| `title` | title navigation (keys, mouse, wheel, gamepad), graphics options, `game.cfg` settings, icons | `menus/title.lua`, `about.lua`, `titlestands.lua`, `joystick.lua`, `config.lua`, saving the volume |
 | `pause` | pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide | `sound.lua`, pausing in `input.lua`, the slide sound |
-| `casket` | opening by landing (not the side or below), walking past and jumping up through one, falling onto the ground and crates, tilting to a slope, five gems one by one in the cone, not collected at once, standing on it open, saving its style, the texture wheel, at any frame rate | `caskets.lua`, `physics:crates`/`solidbox`, thrown pickups |
-| `springs`, `turret`, `claw`, `crusher`, `debris`, `weather` | their entity or system, at any frame rate (`springs`: coins and pickups bounce on them too; `debris`: crate debris and slide dust; `claw`: grabbing, holding and breaking free; `crusher`: killing beneath, pushing aside at its edges and side) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `enemies/crusher.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
+| `casket` | opening by landing, passing and standing on one, falling and tilting to slopes, its gems, saving its style, at any frame rate | `caskets.lua`, `physics:crates`/`solidbox`, thrown pickups |
+| `springs`, `turret`, `claw`, `crusher`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `enemies/crusher.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`; `SHOTS=<file>` for one-off scenes) | `src/ui/`, `console.lua`, title, other drawing |
 
-When asked to prove a change looks the same, run `screens` with `SRC=<old src> OUT=<dir a>` and `OUT=<dir b>` and `cmp` the PNGs (or `tools/shotdiff.py`, which says where they differ). Look at screenshots only when the look is meant to change, within the skill's token budget: never a full-window PNG, only crops and small copies (`tools/view.py`), changed areas (`shotdiff.py -o`) or one sheet (`tools/contactsheet.py`). For one-off shots and before/after, use the `boxclip-screens` skill (`.claude/skills/boxclip-screens/SKILL.md`).
+Look at screenshots only when the look is meant to change; to prove a change looks the same, compare the PNGs (`cmp`, `tools/shotdiff.py`) without viewing them. For how, and the token budget for viewing any image, use the `boxclip-screens` skill (`.claude/skills/boxclip-screens/SKILL.md`).
 
 ## Commits
 
