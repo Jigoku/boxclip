@@ -176,3 +176,116 @@ T.job("shape a platform", {
 		love.keypressed(binds.exit)
 	end,
 })
+
+
+-- several points at once: a box dragged from empty space selects the
+-- handles in it, Ctrl+click adds or takes one out, and dragging a selected
+-- handle moves them all; handles the moved points pass over along an edge
+-- are dropped, a move that crosses the outline is refused, and a right
+-- click on a selected handle removes them all
+T.job("move several points", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local cx, cy = -250, -350
+		platforms:add({ x = cx, y = cy, w = 200, h = 100, clip = true })
+		local p = world.entities.platform[#world.entities.platform]
+		T.check(hover(p), "could not point at the platform")
+		love.keypressed(editor.binds.shape)
+		T.check(editor.shaping == p, "Q didn't start shaping")
+
+		-- the handle at x, y (local to the platform)
+		local function handle(x, y)
+			for i = 1, #p.points, 2 do
+				if p.points[i] == x and p.points[i + 1] == y then return i end
+			end
+		end
+		local function selected()
+			local out = {}
+			for i in pairs(editor.shapesel) do table.insert(out, i) end
+			table.sort(out)
+			-- (tools.lua's table.concat merges lists)
+			local s = ""
+			for k, i in ipairs(out) do s = s .. (k > 1 and "," or "") .. i end
+			return s
+		end
+		-- press at world x0, y0, move with the button down to x1, y1, release
+		local function drag(x0, y0, x1, y1)
+			local sx, sy = camera:toCameraCoords(x0, y0)
+			editor:mousepressed(sx, sy, 1)
+			local isdown = love.mouse.isDown
+			love.mouse.isDown = function() return true end
+			point(x1, y1)
+			local ok, err = pcall(editor.shapemoved, editor)
+			love.mouse.isDown = isdown
+			T.check(ok, "dragging crashed: %s", tostring(err))
+			editor:mousereleased(camera:toCameraCoords(x1, y1))
+		end
+		local function click(x, y, button)
+			local sx, sy = camera:toCameraCoords(x, y)
+			editor:mousepressed(sx, sy, button or 1)
+			editor:mousereleased(sx, sy, button or 1)
+		end
+
+		-- a box around the top edge: its two corners
+		drag(cx - 40, cy - 40, cx + 240, cy + 30)
+		T.check(not editor.shapebox, "the selection box stayed after the release")
+		T.check(selected() == handle(0, 0) .. "," .. handle(200, 0), "the box selected %s", selected())
+		-- dragged up 40 together: a box 140 tall, still a rectangle
+		drag(cx, cy, cx, cy - 40)
+		T.check(p.y == cy - 40 and p.w == 200 and p.h == 140, "moved both top corners: %d,%d %dx%d",
+			p.x - cx, p.y - cy, p.w, p.h)
+		T.check(handle(0, 0) and handle(200, 0) and handle(200, 140) and handle(0, 140), "not a 200x140 box after moving the top")
+		cy = cy - 40
+
+		-- a click on nothing clears it; Ctrl+click adds and takes out
+		click(cx - 60, cy - 60)
+		T.check(selected() == "", "a click on nothing left %s selected", selected())
+		T.hold("lctrl")
+		click(cx, cy)
+		click(cx + 200, cy + 140)
+		click(cx + 200, cy)
+		click(cx + 200, cy)
+		T.releaseall()
+		T.check(selected() == handle(0, 0) .. "," .. handle(200, 140), "Ctrl+clicks selected %s", selected())
+
+		-- opposite corners moved right, crossing the outline: refused
+		local before = { unpack(p.points) }
+		drag(cx, cy, cx + 300, cy)
+		local same = #p.points == #before
+		for k, v in ipairs(before) do same = same and p.points[k] == v end
+		T.check(same, "a crossing move of two points changed the outline")
+		-- removing both would leave 2 points: refused
+		click(cx, cy, 2)
+		T.check(#p.points == 8, "removing 2 of 4 points left %d", #p.points / 2)
+
+		-- every 100px: the top row dragged down below the side handles (at
+		-- 70), which are dropped
+		love.keypressed(editor.binds.incmovedist)
+		T.check(#p.points == 16 and selected() == "", "]: %d points, selected %s", #p.points / 2, selected())
+		drag(cx - 40, cy - 40, cx + 240, cy + 30)
+		T.check(selected() == handle(0, 0) .. "," .. handle(100, 0) .. "," .. handle(200, 0), "the box selected %s", selected())
+		drag(cx + 100, cy, cx + 100, cy + 100)
+		T.check(#p.points == 12 and collision.polyvalid(p.points), "moved below the side handles: %d points, %s",
+			#p.points / 2, collision.polyvalid(p.points) and "valid" or "not valid")
+		T.check(p.y == cy + 100 and p.h == 40, "the top moved to %d, %d tall", p.y - cy, p.h)
+		T.check(not handle(0, -30) and not handle(200, -30), "a side handle passed over is still there")
+		cy = cy + 100
+
+		-- the middles of top and bottom selected, a right click removes both
+		click(cx - 60, cy - 60)
+		T.hold("lctrl")
+		click(cx + 100, cy)
+		click(cx + 100, cy + 40)
+		T.releaseall()
+		click(cx + 100, cy, 2)
+		T.check(#p.points == 8 and selected() == "", "a right click on the selection: %d points, selected %s",
+			#p.points / 2, selected())
+
+		-- done: a rectangle again, nothing selected
+		love.keypressed(editor.binds.shape)
+		T.check(not editor.shaping and not p.points and p.w == 200 and p.h == 40,
+			"ended as %dx%d, points %s", p.w, p.h, tostring(p.points))
+		T.check(selected() == "", "the selection outlived shaping: %s", selected())
+	end,
+})

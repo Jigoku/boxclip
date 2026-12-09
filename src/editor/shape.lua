@@ -9,8 +9,11 @@
 	[ goes back towards just the corners. Everything else is dimmed while
 	shaping (editor:drawshapefog). Drag a handle to move its point (snapped to the grid,
 	or free with Shift); a click on an edge adds a point there, and a right
-	click on a handle removes it. A move that would make the outline cross
-	itself is refused. Q, Escape or F1 ends it: points in a straight line with
+	click on a handle removes it. Ctrl+click adds a handle to the
+	selection or takes it out, and a box dragged from empty space selects
+	the handles in it (with Ctrl, adds them): dragging a selected handle
+	moves them all, and a right click on one removes them all. A move that
+	would make the outline cross itself is refused. Q, Escape or F1 ends it: points in a straight line with
 	their neighbours are dropped, and a shape left a rectangle is one again
 	(platforms:unshape). See platforms:reshape for what an outline is.
 
@@ -27,6 +30,8 @@ editor.shapelevel = 0   -- 0: corners only; each level halves the handles' spaci
 editor.shapegap = 10    -- px: handles are never closer than this along an edge
 editor.shapefog = { 0.12, 0.12, 0.14, 0.7 } -- over everything but what's shaped
 editor.shapedrag = nil  -- the index (of its x) of the point being dragged
+editor.shapesel = {}    -- the points selected: index of its x -> true
+editor.shapebox = nil   -- a selection box being dragged: { x0, y0, x1, y1, add = Ctrl held }, in the world
 editor.shapehover = nil -- the point under the pointer, or { edge = i }
 editor.shapebad = 0     -- seconds left of a refused move's flash
 editor.note = nil  -- a line shown a moment (eg; why it can't be shaped)
@@ -93,6 +98,15 @@ local function isbox(points, w, h)
 end
 
 
+-- a selection (index of a point's x -> true) with the points from index
+-- at on moved along by d (2 a point; -2 for one removed before them)
+local function reindex(sel, at, d)
+	local out = {}
+	for i in pairs(sel) do out[i >= at and i + d or i] = true end
+	return out
+end
+
+
 -- a line shown at the top for a moment (eg; why it can't be shaped, or
 -- an undo)
 function editor:notice(parts)
@@ -120,6 +134,7 @@ function editor:startshape()
 	self.selbox, self.selname = nil, "null"
 	self.shaping = e
 	self.shapedrag, self.shapehover = nil, nil
+	self.shapesel, self.shapebox = {}, nil
 	self.dragging, self.drawsel = false, false
 	console:debug("editor", "shaping a platform: %d points", #e.points / 2)
 end
@@ -130,6 +145,7 @@ end
 function editor:endshape()
 	local e = self.shaping
 	self.shaping, self.shapedrag, self.shapehover = nil, nil, nil
+	self.shapesel, self.shapebox = {}, nil
 	if not e or not e.points then self:endchange() return end
 	e.points = simplify(e.points)
 	self.shaper:refit(e)
@@ -163,13 +179,14 @@ end
 -- stay, those along its straight edges are laid out again
 function editor:reshapelevel(d)
 	local e = self.shaping
-	if not e or self.shapedrag then return end
+	if not e or self.shapedrag or self.shapebox then return end
 	local own = simplify(e.points)
 	-- no further once the handles are shapegap apart
 	if d > 0 and self.shapelevel > 0 and spacing(own, self.shapelevel) <= self.shapegap then return end
 	self.shapelevel = math.max(0, self.shapelevel + d)
 	self.shapespacing = spacing(own, self.shapelevel)
 	e.points, self.shapecorner = subdivide(own, self.shapespacing)
+	self.shapesel = {}
 	self.shaper:reshape(e)
 end
 
@@ -241,25 +258,30 @@ local function folds(p, a, b, c)
 end
 
 
--- move point i to world x, y, if the outline stays a shape; true if it did.
--- Points it passes over going back along an edge (eg; a corner dragged
--- down its side over the handles there) are dropped, and the dragged
--- point's index follows
+-- move point i to world x, y, and the other selected points (if i is
+-- one of them) as far, if the outline stays a shape; true if it did.
+-- Points next to a moved one that it passes over going back along an edge
+-- (eg; a corner dragged down its side over the handles there) are
+-- dropped, and the indices of the moved points (and the dragged one) follow
 function editor:shapemove(i, x, y)
 	local e = self.shaping
-	local before, corners = { unpack(e.points) }, { unpack(self.shapecorner) }
+	local before, corners, sel = { unpack(e.points) }, { unpack(self.shapecorner) }, self.shapesel
 	local p = e.points
-	p[i], p[i + 1] = x - e.x, y - e.y
+	local group = sel[i]
+	local moved = group and sel or { [i] = true }
+	local dx, dy = x - e.x - p[i], y - e.y - p[i + 1]
+	for k in pairs(moved) do p[k], p[k + 1] = p[k] + dx, p[k + 1] + dy end
 	while #p > 6 do
-		local n = #p
-		local h = i - 2 < 1 and n - 1 or i - 2
-		local hh = h - 2 < 1 and n - 1 or h - 2
-		local j = i + 2 > n and 1 or i + 2
-		local jj = j + 2 > n and 1 or j + 2
-		local drop = folds(p, hh, h, i) and h or folds(p, i, j, jj) and j
+		local n, drop = #p, nil
+		for k = 1, n, 2 do
+			local h = k - 2 < 1 and n - 1 or k - 2
+			local j = k + 2 > n and 1 or k + 2
+			if not moved[k] and (moved[h] or moved[j]) and folds(p, h, k, j) then drop = k break end
+		end
 		if not drop then break end
 		table.remove(p, drop); table.remove(p, drop)
 		table.remove(self.shapecorner, (drop + 1) / 2)
+		moved = reindex(moved, drop, -2)
 		if drop < i then i = i - 2 end
 	end
 	if not collision.polyvalid(p) then
@@ -267,12 +289,20 @@ function editor:shapemove(i, x, y)
 		self.shapebad = 0.3
 		return false
 	end
+	-- the selection moved, or (just i moved) none left, as its indices may have changed
+	self.shapesel = group and moved or {}
 	if self.shapedrag then self.shapedrag = i end
-	self.shapecorner[(i + 1) / 2] = true
+	for k in pairs(moved) do self.shapecorner[(k + 1) / 2] = true end
 	self.shaper:refit(e)
 	self.shaper:reshape(e)
 	self:syncentity(e)
 	return true
+end
+
+
+-- true if Ctrl is held (a click or box adds to the selection)
+local function ctrl()
+	return love.keyboard.isDown("lctrl", "rctrl")
 end
 
 
@@ -281,7 +311,14 @@ function editor:shapepressed(x, y, button)
 	local at = self:shapeat(x, y)
 	if button == 1 then
 		if type(at) == "number" then
-			self.shapedrag = at
+			if ctrl() then
+				-- in or out of the selection, not dragged
+				self.shapesel[at] = not self.shapesel[at] or nil
+			else
+				-- dragged: with the selection if it's in it, else alone
+				if not self.shapesel[at] then self.shapesel = { [at] = true } end
+				self.shapedrag = at
+			end
 		elseif at then
 			-- a click on an edge: a point there, being dragged
 			local px, py = self:shapepointer()
@@ -291,28 +328,61 @@ function editor:shapepressed(x, y, button)
 			table.insert(self.shapecorner, (i + 1) / 2, true)
 			if collision.polyvalid(e.points) then
 				self.shapedrag = i
+				self.shapesel = { [i] = true }
 				self.shaper:reshape(e)
 			else
 				table.remove(e.points, i); table.remove(e.points, i)
 				table.remove(self.shapecorner, (i + 1) / 2)
 				self.shapebad = 0.3
 			end
+		else
+			-- on nothing: a selection box
+			self.shapebox = { x, y, x, y, add = ctrl() }
 		end
 	elseif button == 2 and type(at) == "number" then
-		-- remove a point, keeping a shape of 3 or more
-		if #e.points <= 6 then self.shapebad = 0.3 return end
-		local x1, y1 = e.points[at], e.points[at + 1]
-		table.remove(e.points, at); table.remove(e.points, at)
+		-- remove a point, or the selection if it's in it, keeping a
+		-- shape of 3 or more
+		local gone = self.shapesel[at] and self.shapesel or { [at] = true }
+		local order = {}
+		for i in pairs(gone) do table.insert(order, i) end
+		if #e.points / 2 - #order < 3 then self.shapebad = 0.3 return end
+		table.sort(order, function(a, b) return a > b end)
+		local before, corners = { unpack(e.points) }, { unpack(self.shapecorner) }
+		for _, i in ipairs(order) do
+			table.remove(e.points, i); table.remove(e.points, i)
+			table.remove(self.shapecorner, (i + 1) / 2)
+		end
 		if collision.polyvalid(e.points) then
-			table.remove(self.shapecorner, (at + 1) / 2)
+			self.shapesel = {}
 			self.shaper:refit(e)
 			self.shaper:reshape(e)
 			self:syncentity(e)
 		else
-			table.insert(e.points, at, y1); table.insert(e.points, at, x1)
+			e.points, self.shapecorner = before, corners
 			self.shapebad = 0.3
 		end
 	end
+end
+
+
+-- the selection box ended: the handles in it selected (added to the
+-- selection with Ctrl), or, if it was just a click, none
+function editor:shapeboxed()
+	local b, e = self.shapebox, self.shaping
+	self.shapebox = nil
+	if not (b and e) then return end
+	local x0, x1 = math.min(b[1], b[3]), math.max(b[1], b[3])
+	local y0, y1 = math.min(b[2], b[4]), math.max(b[2], b[4])
+	local sel = b.add and self.shapesel or {}
+	-- a click (a box smaller than a handle on screen) only clears it
+	if math.max(x1 - x0, y1 - y0) * camera.scale >= self.shapehandle then
+		local p = e.points
+		for i = 1, #p, 2 do
+			local x, y = p[i] + e.x, p[i + 1] + e.y
+			if x >= x0 and x <= x1 and y >= y0 and y <= y1 then sel[i] = true end
+		end
+	end
+	self.shapesel = sel
 end
 
 
@@ -328,7 +398,27 @@ function editor:shapemoved()
 			return
 		end
 	end
+	if self.shapebox then
+		if not love.mouse.isDown(1) then
+			self:shapeboxed()
+		else
+			self.shapebox[3] = self.mouse.rawx or self.mouse.x
+			self.shapebox[4] = self.mouse.rawy or self.mouse.y
+			self.shapehover = nil
+			return
+		end
+	end
 	self.shapehover = self:shapeat(self.mouse.rawx or self.mouse.x, self.mouse.rawy or self.mouse.y)
+end
+
+
+-- the release, at world x, y
+function editor:shapereleased(x, y)
+	self.shapedrag = nil
+	if self.shapebox then
+		self.shapebox[3], self.shapebox[4] = x, y
+		self:shapeboxed()
+	end
 end
 
 
@@ -343,6 +433,7 @@ function editor:updateshape(dt)
 			if p == e then return end
 		end
 		self.shaping, self.shapedrag = nil, nil
+		self.shapesel, self.shapebox = {}, nil
 		self:endchange()
 	end
 end
@@ -393,16 +484,28 @@ function editor:drawshape()
 		local x, y = p[i] + e.x, p[i + 1] + e.y
 		local r = self.shapehandle * s
 		local active = self.shapedrag == i or self.shapehover == i
+		local selected = self.shapesel[i]
 		if active then r = r * 1.3 end
 		love.graphics.setColor(0.08, 0.08, 0.1, 0.9)
 		love.graphics.circle("fill", x, y, r + 2 * s)
-		if active then ui.color(c.value)
+		if selected then
+			-- a ring around it, so selected and hovered differ
+			ui.color(c.value)
+			love.graphics.circle("line", x, y, r + 4 * s)
+		end
+		if active or selected then ui.color(c.value)
 		else love.graphics.setColor(1, 1, 1, 1) end
 		if self.shapecorner[(i + 1) / 2] then
 			love.graphics.circle("fill", x, y, r)
 		else
 			love.graphics.circle("line", x, y, r * 0.7)
 		end
+	end
+	local b = self.shapebox
+	if b then
+		love.graphics.setLineWidth(s)
+		love.graphics.setColor(0, 1, 1, 1)
+		love.graphics.rectangle("line", math.min(b[1], b[3]), math.min(b[2], b[4]), math.abs(b[3] - b[1]), math.abs(b[4] - b[2]))
 	end
 	love.graphics.pop()
 end
@@ -414,6 +517,7 @@ function editor:drawshapehint()
 	local x, y = love.graphics.getWidth() / 2, 70
 	if self.shaping then
 		ui.toast({ "Drag points,", { key = "Click" }, "adds,", { key = "Right click" }, "removes,",
+			{ key = "Ctrl" }, "+", { key = "Click" }, "or a box selects,",
 			{ key = editor:keyname(self.binds.decmovedist) }, { key = editor:keyname(self.binds.incmovedist) },
 			self.shapelevel == 0 and "points: corners only," or ("points every " .. math.round(self.shapespacing) .. "px,"), { key = editor:keyname(self.binds.shape) }, "done" }, x, y, 1, f)
 	elseif self.notetime > 0 then

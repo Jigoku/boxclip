@@ -541,7 +541,7 @@ function editor:mousereleased(x,y,button)
 	end
 	if not editing then return end
 	if self.shaping then
-		self.shapedrag = nil
+		self:shapereleased(self:mouseworld(x, y))
 		return
 	end
 
