@@ -61,7 +61,7 @@ For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignore
 | `editor_view` | grid fade, zoom, zoom while play testing, the camera at any frame rate | the editor's camera, zoom, grid |
 | `editor_forms` | New Map, save prompt, map settings, entity browser and thumbnails, help, close buttons | `editor/mapsettings.lua`, `browser.lua`, `help.lua`, `saveprompt.lua`, `toolbar.lua` |
 | `editor_undo` | undo and redo | `editor/undo.lua`, undo hooks in `input.lua`, `mapio:maptext` |
-| `editor_bounds` | selection areas stay fixed while entities animate | editor selection, bounds, editor-facing entity properties |
+| `editor_bounds` | selection areas stay fixed while entities animate (every map's entities only with `MAPS=1`) | editor selection, bounds, editor-facing entity properties |
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
 | `slopes` | shaped platforms: standing, walking, landing, walls, ceilings, one-way, downhill slides, `debug_slopes2` run through walking and jumping, at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |

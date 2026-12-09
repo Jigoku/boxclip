@@ -4,7 +4,8 @@
 --[[
 	editor_bounds: in the editor, an entity's selectable area
 	(editor:bounds) must not change while it animates in place, or the
-	selection box moves under the cursor
+	selection box moves under the cursor: animated types hovered on New
+	Map, and (only with MAPS set) every map's entities watched
 --]]
 
 -- enemies moved by physics (gravity, walking, hopping); their bounds
@@ -15,7 +16,15 @@ local function key(e)
 	return e.group .. (e.type and ":" .. e.type or "")
 end
 
-for _, m in ipairs(T.maps()) do
+-- every map's entities: off unless MAPS is set (MAPS=1 tests/run.sh
+-- editor_bounds), as in regression
+local maps = T.maps()
+if not os.getenv("MAPS") then
+	T.log("every-map jobs skipped (%d maps): MAPS=1 to run them", #maps)
+	maps = {}
+end
+
+for _, m in ipairs(maps) do
 	T.job("bounds " .. m, {
 		frames = 120,
 		setup = function(job)
@@ -63,7 +72,7 @@ for _, h in ipairs(hovertypes) do
 		setup = function(job)
 			T.loadmap(mapio.newmap, "editing")
 			-- no gravity: only animation is tested here (a hovered coin
-			-- falls; see "placed pickup drops" in tests/editor.lua).
+			-- falls; see "placed pickup drops" in tests/editor_select.lua).
 			-- the next map load sets gravity again
 			world.gravity = 0
 			-- only the entity under test, so nothing else can be selected
