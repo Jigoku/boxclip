@@ -32,7 +32,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 
 - Maps are Lua calls to entity `add` methods (`src/mapio.lua`), and executable: trust only the built-in ones. If an `add` signature or entity property changes, update the maps in `src/maps/`; existing maps must still load, so add new arguments as optional, saved only when set.
 - *New Map* is `mapio.newmap`, built from `mapio.blank`; F3 names it. F2 is map settings (description, theme, background, colours, weather), E the entity browser.
-- `showcase.lua`, `showcase_bonus.lua` (`tools/genshowcase.py`) and `debug_holes.lua` (`tools/genholes.py`) are generated. To build or change a map, use the `boxclip-maps` skill.
+- `showcase.lua`, `showcase_bonus.lua` (`tools/genshowcase.py`), `claude_demo.lua` (`tools/genclaudedemo.py`) and `debug_holes.lua` (`tools/genholes.py`) are generated. To build or change a map, use the `boxclip-maps` skill.
 - The editor saves to the LÖVE save directory (`~/.local/share/love/boxclip/maps/`), which shadows a built-in map of the same name. Run `copy_maps.sh` only when asked (bare, or with `-n`, it only lists; it copies only maps named, or every changed built-in one with `-a`).
 
 ## Conventions

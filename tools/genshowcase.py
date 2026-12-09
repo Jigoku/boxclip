@@ -421,4 +421,5 @@ def main(outdir):
     v.save(os.path.join(outdir, "showcase_bonus.lua"))
 
 
-main(sys.argv[1] if len(sys.argv) > 1 else "src/maps")
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "src/maps")
