@@ -37,18 +37,26 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 
 ## Conventions
 
-Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: Zlib`, then `-- Copyright (C) <year> Ricky Thomson and the Boxclip development team`, the year the file is made, alone (existing headers aren't bumped); `#` comments in Python and shell, after the shebang; the full zlib notice is only in `src/main.lua`), LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one. Keep changes focused.
+Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: Zlib`, then `-- Copyright (C) <year> Ricky Thomson and the Boxclip development team`, the year the file is made, alone (existing headers aren't bumped); `#` comments in Python and shell, after the shebang; the full zlib notice is only in `src/main.lua`), LÖVE APIs and forward-slash paths (`data/images/...`). Colours are 0–1 decimals, as LÖVE 11 takes them (not 0–255 or `x/255`); hex strings only where a map or the settings form stores one.
+
+## Scope
+
+Do what was asked, not the improvements next to it: no unrelated refactoring, renaming, reorganising or modernising, and no new dependencies (Lua libraries, Python packages, tools) without asking. Keep existing behaviour unless the task is to change it. Report bugs found along the way rather than fixing them unasked.
+
+## Uncertainty
+
+Read how the code already does something before adding a new way, and establish behaviour from the code rather than guessing. Don't invent APIs, functions, config options or module behaviour (LÖVE 11.5, HC and STALKER-X included): check they exist. When a requirement can be read two ways that would be built differently, ask first. In reports, keep what was verified (tests run, code read) apart from what is assumed.
 
 ## Plans
 
-For multi-step work, or when asked for a plan, write it to `PLAN.md` (git-ignored; replace it once its tasks are done, not while any are open) and wait for review before changing anything. Keep it current with what's done, what's next and decisions made, so a later session can resume from it.
+For substantial multi-step work, architectural changes, or when asked for a plan, write it to `PLAN.md` (git-ignored; replace it once its tasks are done, not while any are open) and wait for review before changing project files. Small, well-defined fixes and straightforward features go ahead without one, as does investigating or explaining. Keep it current with what's done, what's next and decisions made, so a later session can resume from it.
 
 ## Verification
 
 `tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A pushed tag drafts its release (`release.yml`, see `docs/release.md`). The editor tests (`editor_select`, `editor_adjust`, `editor_shape`, `editor_view`, `editor_forms`, `editor_undo`) start from New Map and put what they test there (`T.editor` in `tests/common.lua`); run the one for the area changed, all six for a change across the editor. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
 
 1. Syntax-check every changed Lua file.
-2. Run only the tests needed to confirm the change: the one for what it changes (below), or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
+2. Run only the tests needed to confirm the change: the one for what it changes (below), one for each area when a change spans several, or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
 3. Don't run the game: the user does.
 4. List what needs testing by hand: game mode for gameplay; editor too for maps, entities, input or UI; save and reload for map or entity changes. Don't report gameplay or visuals as working unless observed.
 
@@ -79,8 +87,9 @@ When asked to prove a change looks the same, run `screens` with `SRC=<old src> O
 
 ## Commits
 
+- Before changing anything, check `git status` and the branch. Leave changes already in the tree alone: don't discard, overwrite, revert or commit them with yours, and don't run `git reset --hard`, `git clean`, `git checkout -f` or `git restore`/`checkout --` on them. If they touch what the task changes, stop and ask.
 - Each task gets its own branch off `master` (`git switch -c <short-task-name>`), committed there.
-- Ask before each commit. Don't open diffs for review. Push only when asked.
+- Before asking to commit, check your own changes (`git status`, `git diff`) for edits you didn't mean, debugging leftovers, unrelated changes and obvious mistakes. Ask before each commit, with a summary rather than the diff; don't open diffs for review unless asked. Push only when asked.
 - Commit messages: a subject line under ~70 characters, `<area>: <what changed>`, the area lowercase and short: the module or part changed (`game`, `world`, `physics`, `player`, `editor`, `sound`, `title`, `ui`, `maps`, `tests`, `tools`, `build`, `ci`, `docs`, `agents`); a body only when the why isn't obvious from it, one to three lines (the cause of a bug, a choice made), and `Fixes #n` for an issue.
 - Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in.
 - A finished branch lands on `master` locally by fast-forward (`git switch master && git merge --ff-only <branch>`, rebasing the branch first if needed), then `git push origin master` when the user asks. No pull requests unless asked. On GitHub, `master` refuses force pushes, deletion and merge commits.
