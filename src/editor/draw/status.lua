@@ -1,8 +1,69 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
--- the editor's overlays: the status box, entity coordinates, the
--- minimap, the texture and music menus, and toasts
+-- the editor's overlays: the key strip, the status box, entity
+-- coordinates, the minimap, the texture and music menus, and toasts
+
+
+-- the key strip at the top left: the main keys, each a chip and what it
+-- does; a click on one does what the key does (editor:runbind)
+editor.keystripkeys = {
+	{ "edittoggle", "Edit toggle" },
+	{ "mapsettings", "Map settings" },
+	{ "savemap", "Save map" },
+}
+
+-- where the key strip is: its panel { x, y, w, h } and each key's box
+-- { x, y, w, h, bind, key, label }, from the bindings (a rebind shows)
+function editor:keystrip()
+	local f = ui.theme.fonts.small
+	local r = ui.theme.radius.compact
+	local gap, after, pad = 6, 14, 10
+	local x, y = 12 + pad, 6
+	local keyh = f:getHeight() + 10
+	local items = {}
+	for _, k in ipairs(self.keystripkeys) do
+		local key = self:keyname(self.binds[k[1]])
+		local w = f:getWidth(key) + 16 + gap + f:getWidth(k[2])
+		items[#items + 1] = { x = x, y = y, w = w, h = keyh, bind = k[1], key = key, label = k[2] }
+		x = x + w + after
+	end
+	-- its top above the screen, so only the bottom corners round
+	local panel = { x = 12, y = -r, w = x - after + pad - 12, h = y + keyh + 6 + r }
+	return panel, items
+end
+
+-- the screen y below the key strip (where the top's toasts and menus go)
+function editor:keystripbottom()
+	local panel = self:keystrip()
+	return panel.y + panel.h + 8
+end
+
+-- the strip's key under screen x, y; true over the rest of its panel; nil
+-- off it, or while a window is open (it's hidden then)
+function editor:overkeystrip(x, y)
+	if self:modal() then return nil end
+	local panel, items = self:keystrip()
+	if not ui.over(panel, x, y) then return nil end
+	for _, item in ipairs(items) do
+		if ui.over(item, x, y) then return item end
+	end
+	return true
+end
+
+function editor:drawkeystrip()
+	if self:modal() then return end
+	local f = ui.theme.fonts.small
+	local panel, items = self:keystrip()
+	ui.panel(panel.x, panel.y, panel.w, panel.h, { compact = true, solid = true })
+	local hover = self:overkeystrip(love.mouse.getPosition())
+	for _, item in ipairs(items) do
+		local kw = ui.key(item.key, item.x, item.y, f)
+		love.graphics.setFont(f)
+		local c = ui.theme.colors
+		ui.shadowprint(item.label, item.x + kw + 6, item.y + 5, hover == item and c.value or c.text)
+	end
+end
 
 
 -- a short message at the top of the screen (the "saved" toast)
@@ -13,7 +74,7 @@ end
 
 function editor:drawmusicmenu()
 	if self.musicmenuopacity > 0 then
-		ui.toast("Music: " .. (world.mapmusic or "none"), love.graphics.getWidth() / 2, 12, self.musicmenuopacity)
+		ui.toast("Music: " .. (world.mapmusic or "none"), love.graphics.getWidth() / 2, self:keystripbottom(), self.musicmenuopacity)
 	end
 end
 
@@ -24,7 +85,7 @@ function editor:drawtexturesel()
 	local c = ui.theme.colors
 	local size, pad = self.texmenutexsize, self.texmenupadding
 	local count = self.texmenuoffset * 2 + 1
-	local x, y = 12, 12
+	local x, y = 12, self:keystripbottom()
 	local w = size + pad * 2
 	local h = count * size + (count - 1) * pad + pad * 2
 

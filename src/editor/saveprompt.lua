@@ -99,7 +99,7 @@ function editor:drawsaveprompt()
 	local w, h = love.graphics.getDimensions()
 
 	if self.saved then
-		ui.toast(self.saved.text, w / 2, 12, math.min(1, self.saved.time * 2))
+		ui.toast(self.saved.text, w / 2, self:keystripbottom(), math.min(1, self.saved.time * 2))
 	end
 
 	if not self.prompt then return end

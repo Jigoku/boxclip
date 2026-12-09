@@ -86,6 +86,53 @@ T.job("clicks on the toolbar are ignored", {
 })
 
 
+-- the key strip at the top left: a click on a key does what the key does
+-- (editing and play testing), places nothing, and its release does nothing;
+-- hidden and not clickable while a window is open
+T.job("the key strip", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local count = 0
+		for _, list in pairs(world.entities) do count = count + #list end
+		choose("coin")
+		local panel, items = editor:keystrip()
+		local byname = {}
+		for _, item in ipairs(items) do byname[item.bind] = item end
+		T.check(#items == 3 and byname.edittoggle and byname.mapsettings and byname.savemap, "%d keys in the strip", #items)
+		T.check(byname.edittoggle.key == "F1" and byname.savemap.key == "F3", "keys shown: %s, %s",
+			tostring(byname.edittoggle.key), tostring(byname.savemap.key))
+		T.check(panel.y + panel.h <= editor:keystripbottom(), "the toasts would draw over the strip")
+		local function click(item)
+			local x, y = item.x + item.w / 2, item.y + item.h / 2
+			T.mouse.pressed(x, y, 1)
+			T.mouse.released(x, y, 1)
+		end
+
+		click(byname.edittoggle)
+		T.check(not editing, "a click on F1 didn't start play testing")
+		click(byname.edittoggle)
+		T.check(editing, "a click on F1 while play testing didn't go back to editing")
+
+		click(byname.mapsettings)
+		T.check(editor.settings, "a click on F2 didn't open the map settings")
+		T.check(not editor:overkeystrip(byname.savemap.x + 4, byname.savemap.y + 4), "the strip is clickable under a window")
+		editor:cancelsettings()
+		click(byname.savemap)
+		T.check(editor.prompt, "a click on F3 didn't open the save prompt")
+		editor:closesave()
+
+		-- between the keys: its own, nothing placed
+		local last = items[#items]
+		T.mouse.pressed(panel.x + panel.w - 3, last.y + 2, 1)
+		T.mouse.released(panel.x + panel.w - 3, last.y + 2, 1)
+		local after = 0
+		for _, list in pairs(world.entities) do after = after + #list end
+		T.check(after == count, "clicks on the strip placed something: %d entities, was %d", after, count)
+	end,
+})
+
+
 -- removing or changing the selection mid drag ends the drag
 T.job("delete, flip, rotate while dragging", {
 	frames = 2,

@@ -190,7 +190,8 @@ T.job("move several points", {
 	frames = 2,
 	setup = function()
 		editmap()
-		local cx, cy = -250, -350
+		-- low enough that its clicks stay below the key strip at the top
+		local cx, cy = -250, -250
 		platforms:add({ x = cx, y = cy, w = 200, h = 100, clip = true })
 		local p = world.entities.platform[#world.entities.platform]
 		T.check(hover(p), "could not point at the platform")

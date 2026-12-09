@@ -256,20 +256,28 @@ function editor:nudgepointer(dx, dy)
 end
 
 
-function editor:keypressed(key)
-	if self:undokey(key) then return end
-
-	if key == self.binds.edittoggle then
+-- what a key strip binding does, by its key or a click on the strip
+function editor:runbind(name)
+	if name == "edittoggle" then
 		editing = not editing
 		player.xvel = 0
 		player.yvel = 0
 		player.angle = 0
 		player.jumping = false
 		player.xvelboost = 0
-
 		self:clearsel()
-
+	elseif name == "mapsettings" then
+		self:opensettings()
+	elseif name == "savemap" then
+		self:opensave()
 	end
+end
+
+
+function editor:keypressed(key)
+	if self:undokey(key) then return end
+
+	if key == self.binds.edittoggle then self:runbind("edittoggle") end
 
 	if key == self.binds.helptoggle then self.showhelpmenu = not self.showhelpmenu end
 	if key == self.binds.maptoggle then self.showmmap = not self.showmmap end
@@ -293,8 +301,8 @@ function editor:keypressed(key)
 		if key == self.binds.snaptoggle then self:togglesnap() end
 		if key == self.binds.respawn then self:sendtospawn() end
 		if key == self.binds.showinfo then self.showinfo = not self.showinfo end
-		if key == self.binds.savemap then self:opensave() end
-		if key == self.binds.mapsettings then self:opensettings() end
+		if key == self.binds.savemap then self:runbind("savemap") end
+		if key == self.binds.mapsettings then self:runbind("mapsettings") end
 
 		if key == self.binds.musicprev then
 			world.mapmusic = sound:stepmusic(world.mapmusic, -1)
@@ -501,6 +509,15 @@ function editor:mousepressed(x,y,button)
 		elseif self.browser then self:browserpressed(x, y, button)
 		elseif self.prompt and button == 1 and ui.over(self.promptclose, x, y) then self:closesave()
 		elseif self.showhelpmenu and button == 1 and ui.over(self.helpclose, x, y) then self.showhelpmenu = false end
+		return
+	end
+
+	-- a press on the key strip is its own (a key's does what the key does),
+	-- and so is the release; editing or play testing
+	local strip = self:overkeystrip(x, y)
+	if strip then
+		self.toolbarpress = true
+		if button == 1 and strip ~= true then self:runbind(strip.bind) end
 		return
 	end
 	if not editing then return end
@@ -723,6 +740,7 @@ function editor:draw()
 
 	if self.showmmap then self:drawmmap() end
 	self:drawstatus()
+	self:drawkeystrip()
 	self:drawtoolbar()
 	self:drawshapehint()
 
