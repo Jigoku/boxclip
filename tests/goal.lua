@@ -6,7 +6,7 @@
 	goal: once the goal is reached, the player can still walk, but
 	nothing can kill them while the scoreboard shows. debug_goal's goal
 	sits 70 px from its platform's edge, so holding right walks the
-	player past it and off.
+	player past it and off. The last death goes to game over at once.
 --]]
 
 T.job("walk right into the goal", {
@@ -41,5 +41,27 @@ T.job("nothing kills the player after the goal", {
 		T.check(player.alive, "the player died after the goal")
 		T.check(player.lives == job.lives, "lives %d, not %d", player.lives, job.lives)
 		input.override = nil
+	end,
+})
+
+
+-- the last death goes to game over at once, without a respawn or the act
+-- splash first
+T.job("the last death is game over at once", {
+	seconds = 5,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		player.lives = 0
+		player:die("test")
+		job.respawned = false
+	end,
+	each = function(job)
+		if player.alive or world.splash.active then job.respawned = true end
+		if mode == "gameover" and not job.over then job.over = job.frame end
+	end,
+	finish = function(job)
+		T.check(job.over, "no game over after the last death (mode %s)", mode)
+		T.check(not job.respawned, "respawned or showed the splash before game over")
+		title:init()
 	end,
 })

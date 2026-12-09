@@ -443,14 +443,6 @@ function player:update(dt)
 		end
 	end
 
-	-- end game if no lives left
-	if self.lives < 0 then
-		console:info("player", "game over")
-		--add game over transition screen
-		--should fade in, press button to exit to title
-		gameover:init()
-	end
-
 	-- give a life at 100 gems
 	--[[
 	if player.gems >= 100 then
@@ -483,8 +475,14 @@ function player:update(dt)
 
 		if self.y < self.newY-600 then
 			self.lives = self.lives -1
-			self:respawn()
-			world:initsplash()
+			if self.lives < 0 then
+				-- the last life: game over at once, no respawn or splash
+				console:info("player", "game over")
+				gameover:init()
+			else
+				self:respawn()
+				world:initsplash()
+			end
 		end
 	end
 
