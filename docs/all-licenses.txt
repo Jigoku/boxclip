@@ -74,16 +74,15 @@ data/fonts/0xa000/*.ttf
   Licence: OFL 1.1 (data/fonts/0xa000/LICENSE.OFL)
 
 data/fonts/Hanken/Hanken-Book.ttf, Hanken-Light.ttf
-  Author:  Alfredo Marco Pradil (data/fonts/Hanken/CREDIT)
+  Author:  Alfredo Marco Pradil, Hanken Design Co., (c) 2014
   Source:  https://fontlibrary.org/en/font/hanken
-  Licence: UNKNOWN - check. CREDIT names no licence; the folder has
-           OFL-FAQ.txt but no licence text.
+  Licence: OFL 1.1 (data/fonts/Hanken/LICENSE.OFL)
 
 Lettering in the splash logo (menus/splash/love.png)
-  Font:    honchokomono
-  Author:  UNKNOWN - check
-  Licence: OFL, as Boxclip's credits have recorded it; no licence text in
-           the repository, so check
+  Font:    honchokomono, drawn into the image (the font isn't bundled)
+  Author:  Honchokomodo
+  Source:  https://fontesk.com/honchokomono-typeface/
+  Licence: OFL
 
 
 GRAPHICS
