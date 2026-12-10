@@ -11,6 +11,8 @@
 
 A 2D platformer engine with a built-in map editor, made with [LÖVE](https://love2d.org/). Build a level by placing platforms, enemies and pickups straight into the world, then play it.
 
+[![Join the Discord](https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/NsgTefxW8d)
+
 > **Alpha software:** there is no stable release yet, and anything may change.
 
 <p>
