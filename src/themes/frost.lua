@@ -19,7 +19,3 @@ platform_behind_b = 0.549
 crate_r = 0.784
 crate_g = 1
 crate_b = 1
-spike_gfx = spike_winter
-spike_large_gfx = spike_large_winter
-icicle_gfx = icicle_winter
-icicle_d_gfx = icicle_d_winter
