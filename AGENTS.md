@@ -25,7 +25,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 - `src/game/collision.lua` wraps HC with plain AABB overlap tests, to avoid allocating in hot paths.
 - Entities: every file in `src/entities/` and `src/entities/enemies/` is loaded and registers itself (`src/entities/init.lua`): `entities:register(list, module, def)` for its list (draw, update and save order, save line, browser tab, minimap colour, editor hooks), `entities:palette(name, list, opts)` for each placeable type, `enemies:register` for enemy types. A new entity type needs no change outside its own file.
 - `src/game/HC/` and `src/game/STALKER-X/` are submodules: don't edit, replace or bypass them without asking.
-- Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library); change the script and rerun it rather than editing the output.
+- Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library); change the script and rerun it rather than editing the output (the `boxclip-art` skill, `.claude/skills/boxclip-art/SKILL.md`).
 - Credits are kept by hand: an asset from someone else gets a line in its folder's LICENSE (who, licence, link), in `docs/all-licenses.txt`, and its maker's name in `src/data/credits.lua` (About's list).
 
 ## Maps

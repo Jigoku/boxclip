@@ -20,7 +20,7 @@ in the wrong file gets followed wrongly.
 - `CLAUDE.md`: only the `@AGENTS.md` import. Keep it that way.
 - `CLAUDE.local.md`: the maintainer's private, local-only notes (git-ignored). Tidy it like the
   rest, but never move its content into a checked-in file, and never quote it elsewhere.
-- `.claude/skills/<name>/SKILL.md`: how-to for one kind of task (maps, tests, screenshots). The
+- `.claude/skills/<name>/SKILL.md`: how-to for one kind of task (maps, tests, screenshots, generated art). The
   frontmatter `description` decides when the skill is loaded: keep it accurate to the body.
 - `docs/codemap.md`: where things live in `src/`, and behaviour set in one place and felt
   everywhere. It must name every Lua file in `src/` (`tools/checkcodemap.py` checks; CI runs it).
