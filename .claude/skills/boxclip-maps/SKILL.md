@@ -31,7 +31,8 @@ The useful parts of `Map`:
   highest surface under x. `SIZES` lists the sizes; add new kinds there
 - `coins`, `pickup`, `crate`, `crates_on`, `spring`, `walker`, `spikes`, `enemy`, `prop`,
   `checkpoint`, `tip`
-- `gap(name, a, b, drop)` checks a jump is possible (player 60x80; a jump rises about 150)
+- `gap(name, a, b, drop)`, beside `Map`, checks a jump is possible (player 60x80; a jump rises
+  about 150)
 
 ## The file
 
@@ -73,7 +74,7 @@ usually around y 0.
 | `tips:add(x,y,text)` | a speech bubble; `{version}` in the text shows the game's version (conf.lua) |
 
 Argument lists change over time: check the `add` in `src/entities/<list>.lua` before relying
-on this table. New arguments are optional and saved only when set.
+on this table.
 
 ## Placing things so nothing moves on load
 
@@ -91,8 +92,9 @@ on this table. New arguments are optional and saved only when set.
 ## Check it
 
 1. `luajit -bl src/maps/<name>.lua > /dev/null`
-2. `tests/run.sh regression` (loads and plays every map in game and editor, saves and reloads),
-   and `editor_bounds` if things were seated. For a slope map, `slopes`; for holes, `holes`.
+2. `MAPS=1 tests/run.sh regression` (loads and plays every map in game and editor, saves and
+   reloads; without `MAPS=1` it skips the maps), and `MAPS=1 tests/run.sh editor_bounds` if
+   things were seated. For a slope map, `slopes`; for holes, `holes`.
 3. To look at it: a scene in `tests/screens.lua` with the player dropped in at x, the camera
    set on the player each frame, then `tools/contactsheet.py` over the shots. Don't pause the
    editor in a scene before its first update (the background isn't drawn).

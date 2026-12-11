@@ -25,7 +25,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 - `src/game/collision.lua` wraps HC with plain AABB overlap tests, to avoid allocating in hot paths.
 - Entities: every file in `src/entities/` and `src/entities/enemies/` is loaded and registers itself (`src/entities/init.lua`): `entities:register(list, module, def)` for its list (draw, update and save order, save line, browser tab, minimap colour, editor hooks), `entities:palette(name, list, opts)` for each placeable type, `enemies:register` for enemy types. A new entity type needs no change outside its own file.
 - `src/game/HC/` and `src/game/STALKER-X/` are submodules: don't edit, replace or bypass them without asking.
-- Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library; the title's icons from `tools/gentitleicons.py`); change the script and rerun it rather than editing the output.
+- Generated art, sounds and maps come from scripts in `tools/` (Pillow, or the standard library); change the script and rerun it rather than editing the output.
 - Credits are kept by hand: an asset from someone else gets a line in its folder's LICENSE (who, licence, link), in `docs/all-licenses.txt`, and its maker's name in `src/data/credits.lua` (About's list).
 
 ## Maps
@@ -53,7 +53,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 
 ## Verification
 
-`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A pushed tag drafts its release (`release.yml`, see `docs/release.md`). The editor tests (`editor_select`, `editor_adjust`, `editor_shape`, `editor_view`, `editor_forms`, `editor_undo`) start from New Map and put what they test there (`T.editor` in `tests/common.lua`); run the one for the area changed, all six for a change across the editor. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
+`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A pushed tag drafts its release (`release.yml`, see `docs/release.md`). Of the editor tests (`editor_select`, `editor_adjust`, `editor_shape`, `editor_view`, `editor_forms`, `editor_undo`), run the one for the area changed, all six for a change across the editor. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
 
 1. Syntax-check every changed Lua file.
 2. Run only the tests needed to confirm the change: the one for what it changes (below), one for each area when a change spans several, or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.

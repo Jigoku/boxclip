@@ -11,7 +11,7 @@ description: >
 
 # Boxclip screenshots
 
-Screenshots come from the `screens` test: it runs the real game on a temporary copy of `src/` and saves PNGs. Look at shots only when the look is meant to change (AGENTS.md). To prove something looks the same, `cmp` the PNGs rather than viewing them.
+Screenshots come from the `screens` test: it runs the real game on a temporary copy of `src/` and saves PNGs. Look at shots only when the look is meant to change (AGENTS.md).
 
 ## Token budget
 

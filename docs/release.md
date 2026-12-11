@@ -2,7 +2,7 @@
 
 The steps v0.3.0 and v0.3.1 took, in order. Ask before each step that publishes: the push to master, the tag push and the GitHub release.
 
-The release's own commits (version, screenshots) go on a `release-<version>` branch, fast-forwarded onto master and pushed; the tag goes on master. On GitHub, `master` refuses force pushes and merge commits.
+The release's own commits (version, screenshots) go on a `release-<version>` branch, fast-forwarded onto master and pushed; the tag goes on master.
 
 1. **Check master, then branch:**
    - It's clean, up to date with origin, and has the submodules (`git submodule update --init --recursive`).

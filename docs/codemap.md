@@ -31,7 +31,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`); crates as solid boxes (`physics:crates`, `physics:solidbox`), caskets solid only from above |
 | `game/collision.lua` | AABB and polygon tests, wrapping HC |
 | `game/particles.lua`, `weather.lua`, `popups.lua` | dust and debris; snow, rain and wisps; score popups |
-| `game/HC/`, `game/STALKER-X/` | submodules (collision, camera): don't edit them |
+| `game/HC/`, `game/STALKER-X/` | submodules (collision, camera; see AGENTS.md) |
 
 ## Entities (`entities/`)
 
@@ -43,8 +43,6 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type: a local table given to `enemies:register`. A type's `drawdebug` is optional: `enemies:debugbox` (bounds and hitbox) is drawn without one; `enemies:debugpath` draws a path. `enemies:kill(e)` kills one, calling its type's optional `kill` (turret: its shots go; claw: lets go) |
 | `entities/caskets.lua` | caskets: fall and land as pickups do, tilting to a slope they rest on (`e.angle`, from `physics:shaped`'s `object.slope`); solid only from above, so they can be walked past, through `physics:crates` (`caskets:solid`, the box only once open); landing on one opens it (`caskets:open`), and it throws gems a cone either side of its up (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; three styles on the texture wheel |
 | `entities/pickups.lua`, `coins.lua`, `crates.lua`, `props.lua`, `decals.lua`, `springs.lua`, `bumpers.lua`, `traps.lua`, `portals.lua`, `checkpoints.lua`, `materials.lua`, `tips.lua`, `chainlink.lua` | one file per entity list (portals: doorways too, `portals:targets`; materials: lava, death) |
-
-A new entity type needs only its own file (see AGENTS.md).
 
 ## Editor (`editor/`)
 
@@ -92,4 +90,3 @@ A new entity type needs only its own file (see AGENTS.md).
 - **Undo** needs nothing per feature: every editor key press and mouse event is an undo step if the map's text changed.
 - **Title icons:** they come from `tools/gentitleicons.py` into `data/images/ui/title/`, registered in `title.stands` (`menus/titlestands.lua`).
 - **Credits:** kept by hand in `data/credits.lua` (names by section, for About) and `docs/all-licenses.txt` (who made what, file by file, with licences and links), from the LICENSE and CREDIT files in `data/`.
-- **Generated content:** art, sounds and maps from `tools/*.py`. Change the script and rerun it; don't edit the output.
