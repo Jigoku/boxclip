@@ -176,6 +176,39 @@ for _, fps in ipairs({ 144, 60, 30 }) do
 	})
 end
 
+-- a platform moving up and down carries the player standing on it, turns
+-- included, at any frame rate
+for _, ride in ipairs({ { 144, 100 }, { 60, 100 }, { 30, 100 }, { 20, 100 }, { 60, 400 } }) do
+	local fps, speed = ride[1], ride[2]
+	T.job("riding a platform moving up and down at " .. speed .. "px/s, " .. fps .. "fps", {
+		seconds = 6,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			emptymap(100, 0)
+			platforms:add({ x = 0, y = 0, w = 300, h = 40, clip = true, movey = true, movespeed = speed, movedist = 200 })
+			job.p = world.entities.platform[1]
+			job.offs, job.worst = 0, 0
+		end,
+		each = function(job)
+			local p = job.p
+			if not job.landed then
+				if player.carried then job.landed = job.t end
+				return
+			end
+			if not player.carried then job.offs = job.offs + 1 end
+			local gap = player.y + player.h - p.y
+			if math.abs(gap) > math.abs(job.worst) then job.worst = gap end
+			if p.movespeed < 0 then job.up = true end
+		end,
+		finish = function(job)
+			T.check(job.landed, "the player never landed on it")
+			T.check(job.up, "it never turned to go up")
+			T.check(job.offs == 0, "the player came off it on %d frames", job.offs)
+			T.check(math.abs(job.worst) < 2, "the player was %.1fpx from its top", job.worst)
+		end,
+	})
+end
+
 -- ridden out of view, it is back at its start once the player is far away
 T.job("falling platform comes back", {
 	seconds = 8,

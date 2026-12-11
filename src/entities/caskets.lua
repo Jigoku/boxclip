@@ -56,7 +56,7 @@ entities:register("casket", caskets, {
 	-- a paste starts level, and forgets the slope the original rested on
 	-- (or it would turn back to it, landing on flat ground); it tilts again
 	-- to whatever it lands on. Its own solid box
-	paste = function(e) e.angle, e.ground, e.slope, e.box = 0, nil, nil, {} end,
+	paste = function(e) e.angle, e.ground, e.slope, e.carrier, e.box = 0, nil, nil, nil, {} end,
 })
 entities:palette("casket", "casket", { place = function(x, y) caskets:add(x, y, caskets.style) end })
 
@@ -129,6 +129,7 @@ function caskets:update(dt)
 	for _, e in ipairs(world.entities.casket) do
 		-- falls as coins and pickups do, straight down
 		physics:applyGravity(e, dt)
+		physics:carry(e)
 		e.newX = e.x
 		e.carried = false
 		physics:traps(e, dt)

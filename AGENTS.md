@@ -73,7 +73,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | `paste` | copy and paste of every entity type | copy/paste, editor-facing entity properties |
 | `wall`, `fall` | idle and sliding backwards against walls; long falls land on thin things within `physics.maxfall`; any frame rate | `physics.lua`, `collision.lua`, `player.lua` |
 | `slopes` | shaped platforms in play (walking, landing, walls, ceilings, one-way, slides), at any frame rate; outlines saved and loaded | `physics:shaped`, shaped platforms, `collision.lua` polygon tests, `debug_slopes*.lua` |
-| `traps` | logs, bridges, bricks, falling platforms, log variations; a death puts the world back as at the checkpoint | traps, falling platforms, `world:savestate`/`loadstate` |
+| `traps` | logs, bridges, bricks, falling platforms, log variations, riding platforms moving up and down at any frame rate; a death puts the world back as at the checkpoint | traps, falling and moving platforms, `physics:carry`, `world:savestate`/`loadstate` |
 | `holes` | holes cut and follow platforms, placed by dragging, saved | platforms, holes |
 | `goal` | after the goal the player can still walk, and nothing kills them; the last death is game over at once, left by a gamepad button | `player:die`, `world.complete`, the goal, `menus/gameover.lua` |
 | `doorway` | doorways to a map and back, carrying score and lives; target set and saved | `portals.lua`, `world:enterdoor`/`leavedoor` |

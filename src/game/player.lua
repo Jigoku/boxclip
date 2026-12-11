@@ -465,6 +465,7 @@ function player:update(dt)
 		self.carried = false
 		physics:applyVelocity(self, dt)
 		physics:applyGravity(self, dt)
+		physics:carry(self)
 		physics:traps(self,dt)
 		physics:crates(self,dt)
 		physics:bumpers(self,dt)
@@ -523,6 +524,7 @@ function player:respawn()
 	self.dir = 0
 	self.sliding = false
 	self.grabbed = nil
+	self.carrier = nil
 	self.lastdir = 0
 	self.alive = true
 	self.candrop = false

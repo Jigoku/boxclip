@@ -141,6 +141,7 @@ end
 
 function physics:movey(object, dt)
 	--traverse y-axis
+	local y = object.y
 	if editing and object.selected then
 		object.newY = object.y
 	else
@@ -155,7 +156,22 @@ function physics:movey(object, dt)
 
 		object.newY = object.y + object.movespeed *dt
 	end
+	-- how far it moves this update, a turn included (physics:carry)
+	object.y_dist = object.newY - y
 	if object.shape then collision:updateShape(object) end
+end
+
+
+-- object stood on a platform moving up or down in the last update, which
+-- has already moved this update: moved with it first, so it lands on it
+-- again at any speed and frame rate. Call after applyGravity
+function physics:carry(object)
+	local platform = object.carrier
+	object.carrier = nil
+	if platform and platform.movey and not object.jumping then
+		object.y = object.y + platform.y_dist
+		object.newY = object.newY + platform.y_dist
+	end
 end
 
 
@@ -429,14 +445,9 @@ function physics:land(object, platform, top, dt)
 		object.yvel = -player.jumpheight/2 -- this looks okay at half jumpheight, but still needs fixing properly
 	end
 
-	if platform.movey and not object.jumping then
-		if platform.movespeed <= 0 then
-			--going up
-			object.newY = top - object.h +1 - (platform.movespeed *dt)
-		else
-			--going down
-			object.newY = top - object.h +1 + (platform.movespeed *dt)
-		end
+	if platform.movey then
+		-- moved with it next update (physics:carry)
+		object.carrier = platform
 	end
 end
 
