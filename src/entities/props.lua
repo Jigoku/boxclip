@@ -136,7 +136,7 @@ function props:draw()
 				texture:getHeight() / 2
 			)
 
-			if editing or debug then
+			if editing or game.debug then
 				props:drawdebug(prop, i)
 			end
 

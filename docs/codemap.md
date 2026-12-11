@@ -7,7 +7,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | File | What it holds |
 |---|---|
 | `conf.lua` | window defaults (1024×768, vsync -1), `name`, `version`, `build` |
-| `main.lua` | `love.load` requires the subsystems in order (order matters); `love.update` and `love.draw` route by `mode`; `love.resize` resets the camera; `love.errorhandler` restores the standard `debug` and `table.concat` for LÖVE's own handler |
+| `main.lua` | `love.load` requires the subsystems in order (order matters); `love.update` and `love.draw` route by `mode`; `love.resize` resets the camera; `love.errorhandler` restores the standard `table.concat` for LÖVE's own handler |
 | `tools.lua` | Lua helpers (`math.round`, `ripairs`, `table.copy`, `table.deepcopy`, …); replaces `table.concat` with a list merge; **wraps `love.graphics.newImage`** to give every image mipmaps, unless it's given its own settings |
 | `config.lua` | `game.cfg` in the save folder: `config:get` / `config:set` |
 | `input.lua` | keys and gamepad routed by `mode`; pause (`input:togglepause`: P, or a gamepad's Start); wraps editor input in undo steps (`editor:beginchange` / `endchange`) |
@@ -22,10 +22,10 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 
 | File | What it holds |
 |---|---|
-| `game/init.lua` | `game` display settings: `game:setvsync`, `setfullscreen`, `setfpslimit`, `limitframe`, `fpschoices`, `loaddisplay`; the fps box |
+| `game/init.lua` | `game` display settings: `game:setvsync`, `setfullscreen`, `setfpslimit`, `limitframe`, `fpschoices`, `loaddisplay`; the fps box; the console toggles `game.debug` (`/showdebug`) and `game.fps` (`/showfps`) |
 | `game/world.lua` | world, map, player, theme and camera state. `world:init(mode)`, `world:settheme`, `world:update`, `world:draw` / `drawscene`, `world:endoflevel`, `world:inview`, entity counts (`world:entitylists`), `world:resetcamera`, `world:followrate`, `world:snapcamera`, `savestate` / `loadstate`. The files below add more methods to `world` |
 | `game/backdrop.lua` | the sky and background: parallax scenes (`world.backgrounds`, `world:setbackground`, `scrollparallax`, `drawparallax`, `resize`), `world:daylight`, stars, the map's colours (`world:getcolour` / `setcolour`) |
-| `game/hud.lua` | drawing over the game: act splash (`world:initsplash`, `drawsplash`), `world:drawhud`, `drawpause`, `drawscoreboard`, the debug overlay (`world:debug`) |
+| `game/hud.lua` | drawing over the game: act splash (`world:initsplash`, `drawsplash`), `world:drawhud`, `drawpause`, `drawscoreboard`, the debug overlay (`world:drawdebug`) |
 | `game/doors.lua` | doorways (`world:enterdoor` / `leavedoor`, through `world.stack`) and `world.mapsettings`, the settings a map file sets |
 | `game/player.lua` | the player: movement, states and sprites (`player.sprite.idle`, …), and the camera following it |
 | `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`); crates as solid boxes (`physics:crates`, `physics:solidbox`), caskets solid only from above |

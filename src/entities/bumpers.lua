@@ -78,7 +78,7 @@ function bumpers:draw()
 			)
 			end
 
-			if editing or debug then
+			if editing or game.debug then
 				love.graphics.setColor(1,0.58,0,1)
 				love.graphics.rectangle("line", bumper.x, bumper.y, bumper.w, bumper.h)
 			end

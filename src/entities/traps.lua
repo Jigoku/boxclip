@@ -133,7 +133,7 @@ function traps:draw()
 				end
 			end
 
-			if editing or debug then
+			if editing or game.debug then
 				traps:drawdebug(trap, i)
 			end
 

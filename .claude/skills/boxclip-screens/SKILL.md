@@ -63,7 +63,7 @@ SHOTS=$SCRATCH/shots.lua OUT=$SCRATCH/out tests/run.sh screens
   - `crop`.
   - `size`.
 - Always start with `titlescreen()`: it clears the splash, console, help and pause left by the scene before.
-- **Setting a game global needs `_G.`** (`_G.debug = true`): the file runs in its own environment, so a plain `debug = true` sets a local copy and the game never sees it. Reading globals works as usual.
+- **Setting a game global needs `_G.`** (`_G.editing = true`): the file runs in its own environment, so a plain `editing = true` sets a local copy and the game never sees it. Fields of a game table (`game.debug = true`) and reading globals work as usual.
 - `T.loadmap(name, "game" | "editing")` skips the act splash and fade. `mapio.newmap` gives a blank map.
 
 ## Pitfalls

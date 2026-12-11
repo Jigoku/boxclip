@@ -86,7 +86,7 @@ function crates:draw()
 			love.graphics.setColor(r, g, b, 1)
 			love.graphics.draw(crate.texture,crate.x, crate.y, 0, 1, 1)
 
-			if editing or debug then
+			if editing or game.debug then
 				self:drawdebug(crate, i)
 			end
 		end

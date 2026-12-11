@@ -195,7 +195,7 @@ function portals:draw()
 				end
 			end
 
-			if editing or debug then
+			if editing or game.debug then
 				self:drawdebug(portal, i)
 			end
 

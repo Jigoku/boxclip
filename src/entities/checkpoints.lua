@@ -338,7 +338,7 @@ function checkpoints:draw()
 			local on = e.t and math.min(1, e.t / self.ontime) or 0
 			self["draw" .. self:name(e)](self, e, on)
 
-			if editing or debug then
+			if editing or game.debug then
 				self:drawdebug(e, i)
 			end
 		end

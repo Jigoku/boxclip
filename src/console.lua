@@ -168,8 +168,8 @@ function console:keypressed(key)
 			if     self.command == "/quit" then love.event.quit()
 			elseif self.command == "/kill" then player:die("suicide")
 			elseif self.command == "/title" then title:init()
-			elseif self.command == "/showfps" then fps = not fps
-			elseif self.command == "/debug" then debug = not debug
+			elseif self.command == "/showfps" then game.fps = not game.fps
+			elseif self.command == "/showdebug" then game.debug = not game.debug
 			elseif self.command == "/savemap" then mapio:savemap(world.map)
 			elseif string.match(self.command, "^/log") then
 				local level = string.match(self.command, "^/log%s+(%a+)$")
@@ -242,8 +242,8 @@ end
 function console:log(level, tag, fmt, ...)
 	local n = self.levels[level]
 
-	-- the overlay shows info and above, debug too while /debug is on
-	local overlay = n <= self.levels.info or (debug == true and n <= self.levels.debug)
+	-- the overlay shows info and above, debug too while /showdebug is on
+	local overlay = n <= self.levels.info or (game and game.debug and n <= self.levels.debug)
 	local stdout = n <= self.levels[self.level]
 	if not (overlay or stdout) then return end
 

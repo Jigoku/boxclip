@@ -77,14 +77,14 @@ function materials:draw()
 			love.graphics.rectangle("fill", mat.x, mat.y, mat.w, 3)
 			love.graphics.setColor(1,0.5,0.1,0.35 * glow)
 			love.graphics.rectangle("fill", mat.x, mat.y + 3, mat.w, 5)
-			if editing or debug then
+			if editing or game.debug then
 				love.graphics.setColor(0,0,0,1)
 				love.graphics.rectangle("line",mat.x,mat.y,mat.w,mat.h)
 			end
 		end
 	end
 
-	if editing or debug then
+	if editing or game.debug then
 
 		for i, mat in ipairs(world.entities.material) do
 			if world:inview(mat) then

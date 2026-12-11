@@ -75,7 +75,7 @@ end
 -- title screen, without the splash; pointer away from the menu unless set
 local function titlescreen()
 	if console.active then console:toggle() end
-	fps = nil
+	game.fps = false
 	if editor then editor.showhelpmenu, editor.paused = false, false end
 	title.splash = false
 	title.pulse = 0
@@ -243,7 +243,7 @@ scene("console", {
 	setup = function()
 		titlescreen()
 		console.buffer = {}
-		debug = true
+		game.debug = true
 		console:info("game", "Boxclip %s%s", version, build)
 		console:info("map", "loaded 1_act1.lua (coin=13 enemy=34 platform=49 prop=34)")
 		console:debug("player", "respawned")
@@ -251,7 +251,7 @@ scene("console", {
 		console:warn("enemy", "unknown type \"nosuch\"")
 		console:error("map", "failed to load broken.lua: maps/broken.lua:2: '=' expected near 'is'")
 		console:print("42")
-		debug = false
+		game.debug = false
 		console:toggle()
 		console.command = "print(world.gravity)"
 	end,
@@ -263,7 +263,7 @@ scene("fps", {
 	setup = function()
 		titlescreen()
 		T.loadmap("1_act1.lua", "game")
-		fps = true
+		game.fps = true
 	end,
 })
 
@@ -284,7 +284,7 @@ scene("editor", {
 	setup = function()
 		titlescreen()
 		T.loadmap("1_act1.lua", "editing")
-		fps = true
+		game.fps = true
 		editor.entsel = 12
 	end,
 	each = function(job)

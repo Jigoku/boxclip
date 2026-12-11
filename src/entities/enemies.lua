@@ -193,7 +193,7 @@ function enemies:draw()
 				self.types[enemy.type]:draw(enemy)
 			end
 
-			if editing or debug then
+			if editing or game.debug then
 				local def = self.types[enemy.type]
 				if def.drawdebug then def:drawdebug(enemy, i) else self:debugbox(enemy) end
 			end

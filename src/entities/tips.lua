@@ -94,7 +94,7 @@ function tips:draw()
 			love.graphics.setFont(fonts.tips)
 			love.graphics.printf(tip.shown, tip.x+tip.padding, tip.y+tip.padding, tip.w-tip.padding*2, "center")
 
-			if debug or editing then
+			if game.debug or editing then
 				self:drawdebug(tip, i)
 			end
 		end

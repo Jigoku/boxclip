@@ -156,7 +156,7 @@ function coins:draw()
 				0, 1, 1
 			)
 
-			if editing or debug then
+			if editing or game.debug then
 				love.graphics.setColor(0.39,1,0.39,0.39)
 				love.graphics.rectangle(
 					"line",

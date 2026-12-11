@@ -540,7 +540,7 @@ function platforms:drawone(platform, i)
 
 	if wobble then love.graphics.pop() end
 
-	if editing or debug then platforms:drawdebug(platform, i) end
+	if editing or game.debug then platforms:drawdebug(platform, i) end
 end
 
 

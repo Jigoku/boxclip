@@ -198,7 +198,7 @@ function springs:draw()
 			count = count +1
 			self:drawspring(spring)
 
-			if editing or debug then
+			if editing or game.debug then
 				springs:drawdebug(spring, i)
 			end
 		end

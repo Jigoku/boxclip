@@ -30,7 +30,7 @@ end
 
 
 function world:drawsplash()
-	if debug then return end
+	if game.debug then return end
 	-- textured background
 		love.graphics.setColor(0.2,0.2,0.2,world.splash.opacity)
 		-- made once; its size follows the window's
@@ -77,7 +77,7 @@ end
 
 -- end of level panel, faded in by world.scoreboard.opacity
 function world:drawscoreboard()
-	if debug then return end
+	if game.debug then return end
 	local sb, f = world.scoreboard, ui.theme.fonts
 	local rows = {
 		{ "Score", player.score },
@@ -101,7 +101,7 @@ end
 
 
 function world:drawhud()
-	if debug then world:debug() return end
+	if game.debug then world:drawdebug() return end
 	love.graphics.setFont(fonts.hud)
 
 	local h = love.graphics.getHeight()
@@ -125,8 +125,8 @@ function world:drawhud()
 	love.graphics.draw(pickups.textures[pickups.slot("life")],20,h-40,0,0.5,0.5)
 end
 
-function world:debug()
-	if debug then
+function world:drawdebug()
+	if game.debug then
 			-- this could be moved elsewhere on screen, as it's debug info (not console info)
 		if not (mode == "title") then
 
@@ -177,25 +177,6 @@ function world:debug()
 			love.graphics.setColor(1,0.4,1,1)
 			love.graphics.print(text, 20, love.graphics.getHeight()-50)
 		end
-
-	end
-
-	if fps then
-		--fps info etc
-		love.graphics.setFont(fonts.fps)
-		love.graphics.setColor(0,0,0,0.7)
-		love.graphics.rectangle("fill",love.graphics.getWidth()-160, 5,150,105,10)
-
-		love.graphics.setColor(0.5,1,1,1)
-		love.graphics.print(
-			"fps  : " .. love.timer.getFPS() .. "\n" ..
-			"ram  : " .. math.round(collectgarbage('count')) .."kB\n"..
-			"vram : " .. string.format("%.2fMB", love.graphics.getStats().texturememory / 1024 / 1024) .. "\n" ..
-			"tick : " .. game.ticks .. "\n" ..
-			"utime: " .. math.round(game.utick_time,1) .. "ms\n" ..
-			"dtime: " .. math.round(game.dtick_time,1) .. "ms",
-			love.graphics.getWidth()-155, 10
-		)
 
 	end
 end

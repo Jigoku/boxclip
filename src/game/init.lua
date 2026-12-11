@@ -9,6 +9,11 @@ game.ticks = 0
 game.utick_time = 0
 game.dtick_time = 0
 
+-- console toggles: /showdebug (the debug overlay and entity boxes) and
+-- /showfps (the fps box)
+game.debug = false
+game.fps = false
+
 -- screen area of the fps box while shown (other top-right UI stacks below it)
 game.fpsbox = nil
 

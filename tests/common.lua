@@ -21,8 +21,7 @@
 	screenshot taken in "each" on the last frame shows that job's scene
 --]]
 
--- the game replaces both of these globals (main.lua sets debug = false,
--- tools.lua replaces table.concat), so keep the originals
+-- the standard ones, kept: tools.lua replaces table.concat
 local traceback = debug.traceback
 local concat = table.concat
 

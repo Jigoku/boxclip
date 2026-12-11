@@ -188,7 +188,7 @@ function caskets:draw()
 		if world:inview(e) then
 			count = count + 1
 			self:drawcasket(e)
-			if editing or debug then
+			if editing or game.debug then
 				entities:debugbox(e.x, e.y, e.w, e.h, { 1, 0.78, 0.2, 0.39 })
 			end
 		end

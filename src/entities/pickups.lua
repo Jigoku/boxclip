@@ -206,7 +206,7 @@ function pickups:draw()
 				love.graphics.draw(texture, pickup.x, pickup.y, 0, 1, 1)
 			end
 
-			if editing or debug then
+			if editing or game.debug then
 				pickups:drawdebug(pickup, i)
 			end
 		end

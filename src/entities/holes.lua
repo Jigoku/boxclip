@@ -225,7 +225,7 @@ end
 -- in the editor: each hole where it cuts a platform, and its outline
 -- (faint where it cuts none, so it can still be found and moved)
 function holes:draw()
-	if not (editing or debug) then return end
+	if not (editing or game.debug) then return end
 
 	for _, hole in ipairs(world.entities.hole) do
 		if world:inview(hole) then

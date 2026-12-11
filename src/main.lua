@@ -23,19 +23,17 @@
 	Boxclip 2d engine by ricky thomson
 --]]
 
--- love.load replaces the globals debug (a flag) and table.concat (tools.lua's
--- list merge), which LOVE's error handler uses: put the standard ones back
--- for it, or an error closes the window without the error screen
-local stddebug, stdconcat = debug, table.concat
+-- tools.lua replaces table.concat with a list merge, and LOVE's error
+-- handler uses the standard one: put it back for it, or an error closes the
+-- window without the error screen
+local stdconcat = table.concat
 local errorhandler = love.errorhandler or love.errhand
 function love.errorhandler(msg)
-	debug, table.concat = stddebug, stdconcat
+	table.concat = stdconcat
 	return errorhandler(msg)
 end
 
 function love.load(args)
-
-	debug = false
 
 	--console first, so log flags apply to everything loaded after it
 	require("console")
@@ -181,7 +179,7 @@ function love.draw()
 	--transition overlay
 	transitions:draw()
 
-	if fps then
+	if game.fps then
 		game:drawfps()
 	else
 		game.fpsbox = nil
