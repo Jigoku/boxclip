@@ -80,7 +80,7 @@ editor.help = {
 		{ { key("lctrl"), "+", key(b.undo) }, "undo" },
 		{ { key("lctrl"), "+", key("lshift"), "+", key(b.undo) }, "redo" },
 		{ { key(b.edittoggle) }, "play test / edit" },
-		{ { key(b.pause) }, "pause moving things" },
+		{ { key(b.pause) }, "pause moving things while editing" },
 		{ { key(b.helptoggle) }, "this help" },
 		{ { key(binds.console) }, "console" },
 		{ { key(binds.screenshot) }, "screenshot" },

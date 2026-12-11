@@ -150,8 +150,10 @@ function editor:drawstatus()
 	local y = game.fpsbox and (game.fpsbox.y + game.fpsbox.h + 8) or margin
 
 	ui.panel(x, y, w, h, { compact = true, solid = true })
-	local top = ui.heading(x, y, w, editing and "Editing" or "Play testing",
-		{ { key = self.binds.helptoggle:upper() }, "help" }, nil, f.small)
+	-- top right: the help key, after "(paused)" while P has editing paused
+	local hint = { { key = self.binds.helptoggle:upper() }, "help" }
+	if editing and self.paused then table.insert(hint, 1, "(paused)") end
+	local top = ui.heading(x, y, w, editing and "Editing" or "Play testing", hint, nil, f.small)
 	if editing then
 		ui.well(x + 6, top - 4, w - 12, rows_h + 12)
 		ui.keyvalue(rows, x + pad, top + 2, w - pad * 2)

@@ -112,6 +112,40 @@ T.job("zoom while play testing leaves the player be", {
 })
 
 
+-- P pauses what moves while editing, not play testing: a moving platform
+-- stands still while editing paused, moves while play testing, and stops
+-- again back in the editor, still paused
+T.job("pause is for editing", {
+	frames = 60,
+	setup = function(job)
+		editmap()
+		platforms:add({ x = 0, y = -300, w = 100, h = 20, movex = true, movespeed = 100, movedist = 200 })
+		job.p = world.entities.platform[#world.entities.platform]
+		editor:keypressed(editor.binds.pause)
+		T.check(editor.paused, "P didn't pause")
+	end,
+	each = function(job)
+		local p = job.p
+		if job.frame == 10 then job.x = p.x end
+		if job.frame == 20 then
+			T.check(p.x == job.x, "paused while editing, it moved from %d to %d", job.x, p.x)
+			editor:keypressed(editor.binds.edittoggle)
+			job.x = p.x
+		end
+		if job.frame == 40 then
+			T.check(p.x ~= job.x, "play testing, it stood still at %d", p.x)
+			editor:keypressed(editor.binds.edittoggle)
+		end
+		if job.frame == 45 then job.x = p.x end
+	end,
+	finish = function(job)
+		T.check(editing and editor.paused, "back in the editor: editing %s, paused %s", tostring(editing), tostring(editor.paused))
+		T.check(job.p.x == job.x, "back in the editor, it moved from %d to %d", job.x, job.p.x)
+		editor.paused = false
+	end,
+})
+
+
 -- the camera keeps up with W A S D the same at any frame rate, and closely
 -- (world:followrate): how far it trails the player after moving right a
 -- while, at 60 and 165 fps

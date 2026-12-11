@@ -159,8 +159,8 @@ end
 
 function editor:update(dt)
 	--update world before anything else
-	if self.paused then
-		--only update these when paused
+	if self.paused and editing then
+		--only update these when paused (P pauses editing, not play testing)
 		world:followrate(dt)
 		camera:update(dt)
 		player:update(dt)
