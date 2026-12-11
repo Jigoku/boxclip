@@ -78,6 +78,19 @@ function collision:swept(entity, other)
 		and other.y < y2 + entity.h
 end
 
+-- whether entity's step from x to newX carried it right across other in
+-- one step, touching it at neither end, while level with it at newY: a
+-- fast step at a low frame rate, which swept (by y) and overlaps miss.
+-- The side tests (collision:left, right) then say which side it came from
+function collision:crossed(entity, other)
+	local x, nx = entity.x, entity.newX or entity.x
+	local y = entity.newY or entity.y
+	world.collision = world.collision + 1
+	return y < other.y + other.h and other.y < y + entity.h
+		and ((x + entity.w <= other.x and nx >= other.x + other.w)
+		or (x >= other.x + other.w and nx + entity.w <= other.x))
+end
+
 function collision:check(x1,y1,w1,h1, x2,y2,w2,h2)
 	world.collision = world.collision + 1
 	return x1 < x2+w2 and

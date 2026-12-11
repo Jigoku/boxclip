@@ -185,3 +185,49 @@ for _, fps in ipairs({ 30, 60, 144 }) do
 		end,
 	})
 end
+
+
+-- thrown sideways fast (a spring or bumper) at a thin wall, the player
+-- stops at it, even at a low frame rate: a rectangle, a shaped platform
+-- and a crate
+for _, fps in ipairs({ 30, 10 }) do
+	for _, kind in ipairs({ "platform", "shaped", "crate" }) do
+		T.job(("thrown at a thin %s at %dfps"):format(kind, fps), {
+			seconds = 0.6,
+			dt = function() return 1 / fps end,
+			setup = function(job)
+				T.loadmap(mapio.newmap, "game")
+				for _, group in pairs(world.entities) do
+					for i = #group, 1, -1 do table.remove(group, i) end
+				end
+				world.deadzone = 100000
+				platforms:add({ x = -500, y = 0, w = 2500, h = 40, clip = true })
+				if kind == "platform" then
+					platforms:add({ x = 200, y = -300, w = 20, h = 300, clip = true })
+				elseif kind == "shaped" then
+					platforms:add({ x = 200, y = -300, w = 30, h = 300, clip = true,
+						points = { 0, 0, 30, 0, 30, 300, 0, 300 } })
+				else
+					crates:add(200, -crates.textures[1]:getHeight(), "gem")
+				end
+				local wall = kind == "crate" and world.entities.crate[1] or world.entities.platform[2]
+				job.far = wall.x + wall.w
+				collision:rebuild()
+				-- 1px short of it, so the next step would carry the player
+				-- right across it
+				job.near = wall.x
+				player.x, player.y = wall.x - player.w - 1, -player.h
+				player.newX, player.newY = player.x, player.y
+				player.xvel, player.yvel = 1500, 0
+			end,
+			each = function(job)
+				if player.x + player.w > job.far and not job.through then job.through = player.x end
+				if player.x + player.w >= job.near - 1 then job.reached = true end
+			end,
+			finish = function(job)
+				T.check(not job.through, "went through the %s at %dfps (x=%.0f)", kind, fps, job.through or 0)
+				T.check(job.reached, "never reached the %s at %dfps", kind, fps)
+			end,
+		})
+	end
+end

@@ -228,7 +228,7 @@ end
 
 function physics:crates(object,dt)
 	for i, crate in ipairs(world.entities.crate) do
-		if not crate.destroyed and collision:swept(object, crate) then
+		if not crate.destroyed and (collision:swept(object, crate) or collision:crossed(object, crate)) then
 			if (object.jumping or object.sliding) and mode == "game" then
 				console:debug("world", "crate#%d destroyed item=%s", i, crate.type)
 				popups:add(crate.x+crate.w/2,crate.y+crate.h/2,"+"..crate.score)
@@ -369,7 +369,8 @@ function physics:platforms(object, dt)
 	for i, platform in ipairs(world.entities.platform) do
 		-- (a shaped platform stood on is tested even if left in one step,
 		-- so it's left properly: off the end of a slope, launched)
-		if collision:swept(object, platform) or (platform.points and object.ground == platform) then
+		if collision:swept(object, platform) or (platform.clip and collision:crossed(object, platform))
+		or (platform.points and object.ground == platform) then
 
 			if platform.points then
 				-- a shaped platform: its outline, not its box
@@ -526,11 +527,33 @@ local function intoedge(e, px, py, x, y, w, h)
 	return nil
 end
 
+-- how far the box at newx (and y, w, h) is past wall e's line, if the
+-- step from x carried it right across the wall (level with it, the old box
+-- not past the line), else nil: a fast step at a low frame rate, which
+-- intoedge, testing only where the box ends up, misses
+local function crossedwall(e, px, py, x, newx, y, w, h)
+	local ax, ay, bx, by = e.ax + px, e.ay + py, e.bx + px, e.by + py
+	local x1, x2 = math.min(ax, bx), math.max(ax, bx)
+	local y1, y2 = math.min(ay, by), math.max(ay, by)
+	if y >= y2 or y + h <= y1 then return nil end
+	if math.max(x, newx) + w <= x1 or math.min(x, newx) >= x2 then return nil end
+	-- (only the part of the box alongside the wall, as intoedge)
+	local top, bottom = math.max(y, y1), math.min(y + h, y2)
+	if pastline(e, px, py, x, top, w, bottom - top) > 0 then return nil end
+	local depth = pastline(e, px, py, newx, top, w, bottom - top)
+	if depth > 0 then return depth end
+	return nil
+end
+
 -- how far object's box, where it's going, has come into edge e this
 -- update from outside it, or nil: it doesn't touch it, or was already
--- past its line (inside the platform, or behind the edge)
-function physics:enteredge(object, e, px, py)
+-- past its line (inside the platform, or behind the edge). wall: a wall,
+-- which a fast step may also have crossed right over
+function physics:enteredge(object, e, px, py, wall)
 	local depth = intoedge(e, px, py, object.newX, object.newY, object.w, object.h)
+	if not depth and wall then
+		depth = crossedwall(e, px, py, object.x, object.newX, object.newY, object.w, object.h)
+	end
 	if not depth then return nil end
 	if pastline(e, px, py, object.x, object.y, object.w, object.h) > self.edgetolerance then return nil end
 	return depth
@@ -548,7 +571,7 @@ function physics:shaped(object, platform, dt)
 			local top = math.min(e.ay, e.by) + py
 			-- (and one the feet were above is come down onto: the floor's)
 			if e.kind == "wall" and top < object.newY + h - self.stepup and top < object.y + h then
-				local depth = self:enteredge(object, e, px, py)
+				local depth = self:enteredge(object, e, px, py, true)
 				if depth then
 					local dir = e.nx > 0 and 1 or -1
 					object.newX = object.newX + dir * (depth / math.abs(e.nx) + self.gap)
@@ -666,7 +689,7 @@ end
 function physics:traps(object, dt)
 	for i, trap in ipairs(world.entities.trap) do
 		if trap.active then
-			if collision:swept(object, trap) then
+			if collision:swept(object, trap) or (trap.type == "brick" and collision:crossed(object, trap)) then
 				if trap.type == "log" or trap.type == "bridge" then
 					if collision:top(object,trap) and object.yvel < 0 then
 						object.newY = trap.y - object.h -self.gap
