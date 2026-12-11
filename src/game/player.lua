@@ -46,7 +46,8 @@ function player:init()
 
 	self.speed = 500
 	self.friction = 300
-	self.jumpheight = 780
+	-- px/s up: about 145px high (jumpheight^2 / 2 / world.gravity)
+	self.jumpheight = 763
 	self.jumping = false
 	self.dir = 0
 	self.sliding = false

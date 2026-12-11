@@ -214,8 +214,10 @@ local function slopes(fps)
 		end,
 	})
 
+	-- (the slide's shorter sprite lifts the feet off the slope at first:
+	-- the gain counts from landing)
 	T.job(("a slide speeds up downhill at %dfps"):format(fps), {
-		seconds = 0.5, dt = dt,
+		seconds = 0.8, dt = dt,
 		setup = function(job)
 			T.loadmap("debug_slopes.lua", "game")
 			-- on the hill's way down
@@ -226,10 +228,16 @@ local function slopes(fps)
 			player.dir = 0
 		end,
 		each = function(job)
+			if not job.landed then
+				if player.carried then job.landed = player.xvel end
+				return
+			end
 			job.fastest = math.max(job.fastest or 0, player.xvel)
 		end,
 		finish = function(job)
-			T.check(job.fastest > 400, "the slide didn't speed up downhill: at most %.0f px/s", job.fastest)
+			if not T.check(job.landed, "the slide never landed on the slope") then return end
+			T.check(job.fastest > job.landed + 100, "the slide didn't speed up downhill: %.0f px/s landing, at most %.0f",
+				job.landed, job.fastest or 0)
 		end,
 	})
 end

@@ -75,6 +75,33 @@ end
 drop("platform", things.platform, 60, 300)
 
 
+
+-- gravity is exact at any frame rate: something thrown up at jumpheight
+-- is where v*t - g*t^2/2 puts it after every update, so a jump is as high
+-- at any frame rate (the player's own height in the air also moves with
+-- the animation, so this uses a plain box)
+T.job("a jump's height at any frame rate", {
+	setup = function()
+		local v, g = player.jumpheight, world.gravity
+		for _, fps in ipairs({ 240, 144, 60, 30, 20, 10 }) do
+			local dt = 1 / fps
+			local box = { x = 0, y = 0, w = 10, h = 10, yvel = v }
+			local worst, top = 0, 0
+			for n = 1, math.floor(2 * v / g * fps) do
+				physics:applyGravity(box, dt)
+				physics:update(box)
+				local t = n * dt
+				worst = math.max(worst, math.abs(-box.y - (v * t - g * t * t / 2)))
+				top = math.max(top, -box.y)
+			end
+			T.check(worst < 0.001, "%dfps: up to %.3fpx off the exact path", fps, worst)
+			T.check(math.abs(top - v * v / 2 / g) < g * dt * dt / 8 + 0.001,
+				"%dfps: %.1fpx high, want %.1f", fps, top, v * v / 2 / g)
+		end
+	end,
+})
+
+
 -- running (or sliding) off a platform's edge: the player shows the fall
 -- animation soon after leaving it, as after a jump, and never while on it
 local function offedge(fps, slide)

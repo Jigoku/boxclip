@@ -71,8 +71,11 @@ function physics:applyGravity(object, dt)
 		object.yvel = 0
 		object.newY = object.y
 	else
-		object.yvel = math.max(-self.maxfall, object.yvel - (world.gravity *dt))
-		object.newY = object.y - (object.yvel *dt)
+		-- moved by its average speed over the update: exact for steady
+		-- gravity, so a jump is as high at any frame rate
+		local yvel = object.yvel
+		object.yvel = math.max(-self.maxfall, yvel - (world.gravity *dt))
+		object.newY = object.y - ((yvel + object.yvel) / 2 *dt)
 	end
 end
 
