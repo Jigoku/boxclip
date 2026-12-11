@@ -209,6 +209,37 @@ for _, ride in ipairs({ { 144, 100 }, { 60, 100 }, { 30, 100 }, { 20, 100 }, { 6
 	})
 end
 
+-- a platform moving side to side carries the player standing on it as far
+-- as it moves, so they don't slide along it at its turns (170px/s: its
+-- steps don't divide 100px at these rates, so it overshoots its ends)
+for _, fps in ipairs({ 144, 60, 30 }) do
+	T.job("riding a platform moving side to side at " .. fps .. "fps", {
+		seconds = 1.5,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			emptymap(100, 0)
+			platforms:add({ x = 0, y = 0, w = 300, h = 40, clip = true, movex = true, movespeed = 170, movedist = 100 })
+			job.p = world.entities.platform[1]
+			job.turns = 0
+		end,
+		each = function(job)
+			local p = job.p
+			if not job.on then
+				if player.carried then job.on, job.offset = true, player.x - p.x end
+				return
+			end
+			if job.speed and job.speed ~= p.movespeed then job.turns = job.turns + 1 end
+			job.speed = p.movespeed
+			job.worst = math.max(job.worst or 0, math.abs(player.x - p.x - job.offset))
+		end,
+		finish = function(job)
+			T.check(job.on, "the player never landed on it")
+			T.check(job.turns >= 2, "it turned %d times, want 2", job.turns)
+			T.check(job.worst and job.worst < 0.01, "the player slid %.2fpx along it", job.worst or -1)
+		end,
+	})
+end
+
 -- ridden out of view, it is back at its start once the player is far away
 T.job("falling platform comes back", {
 	seconds = 8,

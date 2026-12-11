@@ -121,7 +121,7 @@ end
 
 
 function physics:movex(object, dt)
-
+	local x = object.x
 	if editing and object.selected then
 		-- traverse x-axis
 		object.newX = object.x
@@ -141,6 +141,8 @@ function physics:movex(object, dt)
 
 		object.newX = object.x + object.movespeed *dt
 	end
+	-- how far it moves this update, a turn included (physics:land)
+	object.x_dist = object.newX - x
 	if object.shape then collision:updateShape(object) end
 end
 
@@ -441,8 +443,8 @@ function physics:land(object, platform, top, dt)
 	end
 
 	if platform.movex then
-		-- move along x-axis with platform
-		object.newX = object.newX + platform.movespeed *dt
+		-- moved as far as the platform moved this update (it has already)
+		object.newX = object.newX + platform.x_dist
 	end
 
 	if platform.swing then
