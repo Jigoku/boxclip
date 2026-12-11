@@ -3,7 +3,8 @@
 
 physics = {}
 
--- gap left between an object and a surface it is stopped against sideways.
+-- gap left between an object and a surface it is stopped against sideways
+-- (or past the top it's put on, or under the one it hit from below).
 -- must be smaller than one frame of acceleration from rest (speed * dt^2),
 -- or pushing into a wall fails to touch it on some frames, xvel is left
 -- non-zero and the player flickers between the idle and run animations.
@@ -208,7 +209,7 @@ function physics:deadzone(dt)
 			if e.y+e.h > world.deadzone then
 				e.yvel = 0
 				e.xvel = 0
-				e.y = world.deadzone - e.h +1 *dt
+				e.y = world.deadzone - e.h +self.gap
 
 				if not e.out_of_bounds then
 					console:debug("physics", "%s#%d out of bounds x=%d y=%d", e.group, n, math.round(e.x), math.round(e.y))
@@ -255,7 +256,7 @@ function physics:crates(object,dt)
 		if box and object.yvel and object.yvel <= 0 and collision:swept(object, box) and collision:top(object, box) then
 			local opens = object == player and mode == "game" and not casket.opened and not object.sliding
 			object.carried, object.candrop = true, false
-			object.newY = box.y - object.h -1 *dt
+			object.newY = box.y - object.h -self.gap
 			if object.bounce then
 				self:bounce(object)
 			else
@@ -281,7 +282,7 @@ function physics:solidbox(object, box, dt)
 	if not object.sliding then
 		if collision:top(object,box) then
 			object.carried = true
-			object.newY = box.y - object.h -1 *dt
+			object.newY = box.y - object.h -self.gap
 
 			if object.jumping then
 				object.yvel = player.jumpheight
@@ -293,7 +294,7 @@ function physics:solidbox(object, box, dt)
 
 		--extra checks to stop falling underneath
 		elseif collision:bottom(object,box) and not collision:left(object,box) and not collision:right(object,box) then
-			object.newY = box.y +box.h  +1 *dt
+			object.newY = box.y +box.h  +self.gap
 
 			if object.jumping then
 				object.yvel = -player.jumpheight
@@ -343,19 +344,19 @@ function physics:bumpers(object,dt)
 			end
 
 		if collision:right(object,bumper) and not collision:top(object,bumper) then
-			object.newX = bumper.x+bumper.w +1 *dt
+			object.newX = bumper.x+bumper.w +self.gap
 			object.xvel = bumper.force
 
 			elseif collision:left(object,bumper) and not collision:top(object,bumper) then
-				object.newX = bumper.x-object.w -1 *dt
+				object.newX = bumper.x-object.w -self.gap
 				object.xvel = -bumper.force
 
 			elseif collision:bottom(object,bumper) then
-				object.newY = bumper.y +bumper.h +1 *dt
+				object.newY = bumper.y +bumper.h +self.gap
 				object.yvel = -bumper.force
 
 			elseif collision:top(object,bumper) then
-				object.newY = bumper.y - object.h -1 *dt
+				object.newY = bumper.y - object.h -self.gap
 				object.yvel = bumper.force
 			end
 
@@ -403,7 +404,7 @@ function physics:platforms(object, dt)
 				and not collision:right(object,platform)
 				and not collision:left(object,platform) then
 					object.yvel = 0
-					object.newY = platform.y + platform.h +1 *dt
+					object.newY = platform.y + platform.h +self.gap
 					-- bottom side
 				end
 			end
@@ -447,7 +448,7 @@ function physics:land(object, platform, top, dt)
 			object.yvel = 0
 		end
 
-		object.newY = top - object.h +1 *dt
+		object.newY = top - object.h +self.gap
 	end
 
 	-- a slide ends when it stops (its sound: player:slidesound)
@@ -462,7 +463,7 @@ function physics:land(object, platform, top, dt)
 
 	if platform.swing then
 		object.newX =  object.newX + platform.x_dist
-		object.newY = top - object.h+1 *dt
+		object.newY = top - object.h +self.gap
 		object.yvel = -player.jumpheight/2 -- this looks okay at half jumpheight, but still needs fixing properly
 	end
 
@@ -582,7 +583,7 @@ function physics:shaped(object, platform, dt)
 
 	if landed then
 		self:land(object, platform, floor, dt)
-		object.newY = floor - h + 1 * dt
+		object.newY = floor - h + self.gap
 		object.ground = platform
 		object.slope = edge
 		-- a slide speeds up down a slope
@@ -609,7 +610,7 @@ function physics:shaped(object, platform, dt)
 			if e.kind == "ceil" then
 				local depth = self:enteredge(object, e, px, py)
 				if depth then
-					object.newY = object.newY + depth / e.ny + 1 * dt
+					object.newY = object.newY + depth / e.ny + self.gap
 					object.yvel = 0
 				end
 			end
@@ -668,7 +669,7 @@ function physics:traps(object, dt)
 			if collision:swept(object, trap) then
 				if trap.type == "log" or trap.type == "bridge" then
 					if collision:top(object,trap) and object.yvel < 0 then
-						object.newY = trap.y - object.h -1 *dt
+						object.newY = trap.y - object.h -self.gap
 						object.carried = true
 
 						if object.jumping then
@@ -706,14 +707,14 @@ function physics:traps(object, dt)
 							object.xvel = 0
 
 						elseif collision:bottom(object,trap) then
-							object.newY = trap.y +trap.h +1 *dt
+							object.newY = trap.y +trap.h +self.gap
 							object.yvel = 0
 
 						elseif collision:top(object,trap) then
 							object.carried = true
 
 							if object.jumping then
-								object.newY = trap.y - object.h -1 *dt
+								object.newY = trap.y - object.h -self.gap
 								object.yvel = math.max(-object.yvel/1.5,player.jumpheight/2)
 									if mode == "game" and object.group == "players" then
 										popups:add(trap.x+trap.w/2,trap.y+trap.h/2,"+"..trap.score)
@@ -730,7 +731,7 @@ function physics:traps(object, dt)
 									object.sliding = false
 								end
 
-								object.newY = trap.y - object.h -1 *dt
+								object.newY = trap.y - object.h -self.gap
 								object.yvel = 0
 							end
 						end

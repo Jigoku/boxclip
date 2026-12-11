@@ -144,16 +144,16 @@ function springs:throw(spring, e, dt)
 	spring.fired = 0
 	if world:inview(spring) then sound:play(sound.effects["spring"]) end
 	if spring.dir == 0 then
-		e.y = spring.y -e.h -1 *dt
+		e.y = spring.y -e.h -physics.gap
 		e.yvel = spring.vel
 	elseif spring.dir == 2 then
-		e.y = spring.y +spring.h +1 *dt
+		e.y = spring.y +spring.h +physics.gap
 		e.yvel = -spring.vel
 	elseif spring.dir == 1 then
-		e.x = spring.x +spring.w +1 *dt
+		e.x = spring.x +spring.w +physics.gap
 		e.xvel = spring.vel
 	elseif spring.dir == 3 then
-		e.x = spring.x -e.w -1 *dt
+		e.x = spring.x -e.w -physics.gap
 		e.xvel = -spring.vel
 	end
 end
