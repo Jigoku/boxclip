@@ -157,11 +157,13 @@ end
 -- whether the player touches spring: where it is now, or anywhere along
 -- its step this update (player.fromx, fromy to where it is), so a fast
 -- step at a low frame rate can't pass right across it. The step is the
--- start point against the spring grown by the player's size
+-- start point against the spring grown by the player's size. A dead
+-- player touches nothing
 function springs:touched(spring)
 	local p = player
+	if not p.alive then return false end
 	if collision:check(p.x, p.y, p.w, p.h, spring.x, spring.y, spring.w, spring.h) then return true end
-	if not p.fromx or not p.alive then return false end
+	if not p.fromx then return false end
 	local t0, t1 = slab(p.fromx, p.x, spring.x - p.w, spring.x + spring.w, 0, 1)
 	return t0 ~= nil and slab(p.fromy, p.y, spring.y - p.h, spring.y + spring.h, t0, t1) ~= nil
 end

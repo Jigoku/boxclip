@@ -37,6 +37,22 @@ T.job("springs throw the way they face", {
 	end,
 })
 
+T.job("a spring doesn't throw a dead player", {
+	frames = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "game")
+		world.splash.opacity = 0
+		springs:add(player.x, player.y - 400, 0, "spring_s")
+		local s = world.entities.spring[#world.entities.spring]
+		player.x, player.y = s.x + s.w / 2 - player.w / 2, s.y + s.h / 2 - player.h / 2
+		player.xvel, player.yvel = 0, 0
+		player.alive = false
+		springs:update(1 / 60)
+		T.check(player.yvel == 0 and s.fired == nil, "thrown: yvel %s fired %s", player.yvel, tostring(s.fired))
+		player.alive = true
+	end,
+})
+
 for _, fps in ipairs({ 144, 60, 20 }) do
 	T.job(("a fired spring stretches and settles at %dfps"):format(fps), {
 		seconds = 1,
