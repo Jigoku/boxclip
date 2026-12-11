@@ -7,7 +7,8 @@ local path = "entities/"
 --[[
 	The entity registry: everything the world, the map saver and the editor
 	know about an entity list, given by the file that defines it, so a new
-	entity type needs no change outside its own file.
+	entity type needs no game code outside its own file (docs/codemap.md
+	must name the file, and a new list needs an instance in tests/paste.lua).
 
 	entities:register(list, module, def) adds world.entities[list], an
 	entity list kept by module (eg; "coin", coins). def:
