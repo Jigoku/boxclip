@@ -46,8 +46,8 @@ function player:init()
 
 	self.speed = 500
 	self.friction = 300
-	-- px/s up: about 145px high (jumpheight^2 / 2 / world.gravity)
-	self.jumpheight = 763
+	-- px/s up: the feet rise about 152px (jumpheight^2 / 2 / world.gravity)
+	self.jumpheight = 780
 	self.jumping = false
 	self.dir = 0
 	self.sliding = false
@@ -418,11 +418,11 @@ function player:update(dt)
 		local oldtex_w = self.sprite[ostate][self.frame]:getWidth()
 		local newtex_w = self.sprite[self.state][self.frame]:getWidth()
 
-		-- taller: the feet stay where they were; shorter, on the ground
-		-- (eg; a slide) too, or they'd be left in the air and drop
-		if newtex_h > oldtex_h or self.carried then
-			self.y = self.y + (oldtex_h - newtex_h)
-		end
+		-- the feet stay where they were, in the air too: if the head stayed
+		-- instead, a shorter sprite would lift the feet (7px as a jump
+		-- turns to a fall, a frame or two past its top, so by an amount
+		-- that varied with the frame rate)
+		self.y = self.y + (oldtex_h - newtex_h)
 
 		if self.lastdir == 1 then
 			self.x = self.x + (oldtex_w - newtex_w)

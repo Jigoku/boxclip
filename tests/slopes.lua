@@ -214,8 +214,8 @@ local function slopes(fps)
 		end,
 	})
 
-	-- (the slide's shorter sprite lifts the feet off the slope at first:
-	-- the gain counts from landing)
+	-- (the gain counts from when it's on the slope, however the start
+	-- leaves it)
 	T.job(("a slide speeds up downhill at %dfps"):format(fps), {
 		seconds = 0.8, dt = dt,
 		setup = function(job)

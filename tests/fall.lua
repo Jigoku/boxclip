@@ -102,6 +102,49 @@ T.job("a jump's height at any frame rate", {
 })
 
 
+
+-- and the player's feet rise as high at any frame rate, though the sprite
+-- (and box) changes height from jump to fall near the top
+for _, fps in ipairs({ 144, 60, 30, 20 }) do
+	T.job(("the player's jump at %dfps"):format(fps), {
+		seconds = 3,
+		dt = function() return 1/fps end,
+		setup = function(job)
+			T.loadmap(mapio.newmap, "game")
+			for _, group in pairs(world.entities) do
+				for i = #group, 1, -1 do table.remove(group, i) end
+			end
+			world.deadzone = 100000
+			platforms:add({ x = 0, y = 0, w = 400, h = 40, clip = true })
+			player.x, player.y = 20, -player.h - 10
+			player.newX, player.newY = player.x, player.y
+			player.xvel, player.yvel = 0, 0
+		end,
+		each = function(job)
+			local feet = player.y + player.h
+			if not job.from then
+				if player.carried and player.yvel == 0 then
+					job.from, job.top = feet, feet
+					player.yvel, player.jumping = player.jumpheight, true
+				end
+				return
+			end
+			job.top = math.min(job.top, feet)
+			if player.yvel < 0 and player.carried then job.seconds, job.frames = nil, job.frame end
+		end,
+		finish = function(job)
+			if not T.check(job.from, "the player never landed to jump (%dfps)", fps) then return end
+			local want = player.jumpheight ^ 2 / 2 / world.gravity
+			local got = job.from - job.top
+			-- (sampled once a frame, the highest frame can miss the top by
+			-- up to g*dt^2/2)
+			T.check(got <= want + 0.1 and got > want - world.gravity / fps ^ 2 / 2 - 0.1,
+				"the feet rose %.1fpx at %dfps, want %.1f", got, fps, want)
+		end,
+	})
+end
+
+
 -- running (or sliding) off a platform's edge: the player shows the fall
 -- animation soon after leaving it, as after a jump, and never while on it
 local function offedge(fps, slide)
