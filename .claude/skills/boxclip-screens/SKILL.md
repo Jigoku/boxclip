@@ -76,7 +76,7 @@ SHOTS=$SCRATCH/shots.lua OUT=$SCRATCH/out tests/run.sh screens
     `local d = editor.drawstatus; editor.drawstatus = function(s) s.selname = "platform [one-way]" return d(s) end`
 - **The pointer:** the real mouse is ignored. Set `title.pointer` or `editor.mouse.x/y` (and `rawx/rawy`) yourself. In the editor, the hover selection follows `editor.mouse`.
 - **Window size:** a `size` larger than the desktop is trimmed by the window manager (1920×1080 came out 1005 high on a 1080p screen). Check the PNG's size before comparing.
-- **No xvfb on this machine:** tests open a window on the display. `xvfb-run` is only needed headless.
+- **Display:** tests open a window on the display. Headless, run them under `xvfb-run` (installed here).
 - **Logging:** `print` output is dropped. Report with `T.log("...")`, which run.sh shows as `[test]` lines.
 - **Run-to-run noise:** enemies and particles move, and the fps box changes. To compare pixel for pixel, pause the editor (`editor.paused = true`) and leave `fps` off.
 

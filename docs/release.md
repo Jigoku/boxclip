@@ -9,7 +9,7 @@ The release's own commits (version, screenshots) go on a `release-<version>` bra
    - `git switch -c release-<version>` for the steps up to 3.
    - The version in `src/conf.lua` is the one to release (`version = "0.3.0"`, `build = "-alpha"`). If not, commit the change ("Set version to 0.3.0").
 2. **README screenshots:** if they no longer match the game, retake them (`screenshots/*.jpg`, with the `boxclip-screens` skill).
-3. **Test:** `tests/run.sh all`, the one time it's run as a whole. Every test should pass, with known failures only as before.
+3. **Test:** `MAPS=1 tests/run.sh all`, the one time it's run as a whole, every built-in map included. Every test should pass, with known failures only as before.
 4. **Merge:**
    - `git switch master && git merge --ff-only release-<version>` (rebase the branch onto master first if master moved on), then `git push origin master`. The checks run on the push.
    - Delete the branch: `git branch -d release-<version>`.

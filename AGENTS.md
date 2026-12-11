@@ -49,11 +49,11 @@ Read how the code already does something before adding a new way, and establish 
 
 ## Plans
 
-For substantial multi-step work, architectural changes, or when asked for a plan, write it to `PLAN.md` (git-ignored; replace it once its tasks are done, not while any are open) and wait for review before changing project files. Small, well-defined fixes and straightforward features go ahead without one, as does investigating or explaining. Keep it current with what's done, what's next and decisions made, so a later session can resume from it.
+For substantial multi-step work, architectural changes, or when asked for a plan, write it to `PLAN.md` (git-ignored; a done task comes out once pushed, and the file is replaced only when no task in it is open) and wait for review before changing project files. Small, well-defined fixes and straightforward features go ahead without one, as does investigating or explaining. Keep it current with what's done, what's next and decisions made, so a later session can resume from it.
 
 ## Verification
 
-`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) runs only the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A pushed tag drafts its release (`release.yml`, see `docs/release.md`). Of the editor tests (`editor_select`, `editor_adjust`, `editor_shape`, `editor_view`, `editor_forms`, `editor_undo`), run the one for the area changed, all six for a change across the editor. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
+`tests/run.sh` runs each test in LÖVE on a temporary copy of `src/` (save identity `boxclip_test`), printing `[test]` lines; it needs a display (`xvfb-run` headless). `SRC=<dir>` tests another tree. On GitHub, every push to master (and any pull request) is checked only by the syntax check and the code map check (`.github/workflows/checks.yml`); the in-game tests run locally. A push to master also deploys GitHub Pages (`static.yml`). A pushed tag drafts its release (`release.yml`, see `docs/release.md`). Of the editor tests (`editor_select`, `editor_adjust`, `editor_shape`, `editor_view`, `editor_forms`, `editor_undo`), run the one for the area changed, all six for a change across the editor. Write tests with `T.job`: the `boxclip-tests` skill (`.claude/skills/boxclip-tests/SKILL.md`) has the harness, helpers, stubbing and gotchas.
 
 1. Syntax-check every changed Lua file.
 2. Run only the tests needed to confirm the change: the one for what it changes (below), one for each area when a change spans several, or a new or extended one for a bug a test could catch. Don't run neighbouring tests as a precaution, `tests/run.sh all`, tests on old code, or screenshot probes unless asked.
@@ -62,7 +62,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 
 | Test | Covers | Run for |
 |---|---|---|
-| `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps; `docs/codemap.md` names every file in `src/` | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
+| `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps; `docs/codemap.md` names every Lua file in `src/` (but `maps/`, `themes/` and the submodules) | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
 | `editor_select` | selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |
@@ -95,4 +95,4 @@ Look at screenshots only when the look is meant to change; to prove a change loo
 - Keep history linear: no merge commits. If `master` has moved on, rebase the branch onto it rather than merging it in.
 - A finished branch lands on `master` locally by fast-forward (`git switch master && git merge --ff-only <branch>`, rebasing the branch first if needed), then `git push origin master` when the user asks. No pull requests unless asked. On GitHub, `master` refuses force pushes, deletion and merge commits.
 - Don't commit `dist/`, swap or backup files, or LÖVE save data.
-- If a change adds, moves or renames something `docs/codemap.md` or a skill in `.claude/skills/` describes, update it in the same commit (`regression` fails on a file in `src/` the map doesn't name).
+- If a change adds, moves or renames something `docs/codemap.md` or a skill in `.claude/skills/` describes, update it in the same commit (`regression` fails on a Lua file in `src/` the map doesn't name).
