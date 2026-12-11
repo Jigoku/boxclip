@@ -29,6 +29,8 @@ function physics:applyVelocity(object, dt)
 					if object.xvel < 0 then object.xvel = (object.xvel + object.speed/multiplier *dt) end
 					object.xvel = (object.xvel + object.speed *dt)
 				end
+				-- reaching max speed, not passing it by up to a frame's worth
+				object.xvel = math.min(object.xvel, object.speed)
 			end
 
 		end
@@ -42,6 +44,7 @@ function physics:applyVelocity(object, dt)
 					if object.xvel > 0 then object.xvel = (object.xvel - object.speed/ multiplier *dt) end
 					object.xvel = (object.xvel - object.speed *dt)
 				end
+				object.xvel = math.max(object.xvel, -object.speed)
 			end
 		end
 	else

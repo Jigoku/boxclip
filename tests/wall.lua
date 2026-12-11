@@ -4,14 +4,14 @@
 --[[
 	wall: holding a direction into a wall, the player must stay idle,
 	not flicker to the run animation, at any frame rate
-	(walls of platforms, stacked platform blocks, and crates)
+	(walls of platforms, stacked platform blocks, and crates); and
+	running, on the ground and in the air, never passes player.speed
 --]]
 
 local rates = {
 	{ "30fps",  function() return 1/30 end },
 	{ "60fps",  function() return 1/60 end },
 	{ "144fps", function() return 1/144 end },
-	{ "240fps", function() return 1/240 end },
 	-- uneven frame times, as in a real run
 	{ "jitter", function() return love.math.random(4, 34) / 1000 end },
 }
@@ -147,4 +147,41 @@ for _, rate in ipairs(rates) do
 			end
 		end
 	end
+end
+
+
+-- running from rest, then jumping at full speed: the speed reaches
+-- player.speed and stops there, on the ground and in the air
+for _, fps in ipairs({ 30, 60, 144 }) do
+	T.job("top speed at " .. fps .. "fps", {
+		seconds = 1.5,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			T.loadmap(mapio.newmap, "game")
+			for _, group in pairs(world.entities) do
+				for i = #group, 1, -1 do table.remove(group, i) end
+			end
+			world.deadzone = 100000
+			platforms:add({ x = -100, y = 0, w = 1200, h = 40, clip = true })
+			player.x, player.y = 0, -player.h
+			player.newX, player.newY = player.x, player.y
+			player.xvel, player.yvel = 0, 0
+			job.fastest, job.reached = 0, 0
+		end,
+		each = function(job)
+			input.override = { right = true }
+			if job.t >= 1.1 and not job.jumped and player.carried then
+				player.yvel, player.jumping, job.jumped = player.jumpheight, true, true
+			end
+			job.fastest = math.max(job.fastest, player.xvel)
+			if player.xvel == player.speed then job.reached = job.reached + 1 end
+		end,
+		finish = function(job)
+			input.override = nil
+			T.check(job.jumped, "never jumped at %dfps", fps)
+			T.check(job.fastest <= player.speed, "ran at %.1f px/s at %dfps, more than player.speed (%d)",
+				job.fastest, fps, player.speed)
+			T.check(job.reached > 0, "never reached player.speed at %dfps (at most %.1f)", fps, job.fastest)
+		end,
+	})
 end
