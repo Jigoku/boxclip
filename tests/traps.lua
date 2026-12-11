@@ -240,6 +240,40 @@ for _, fps in ipairs({ 144, 60, 30 }) do
 	})
 end
 
+-- platforms moving side to side, up and down, and swinging turn at their
+-- ends within the update: each is where its speed puts it, bouncing between
+-- its ends, at any frame rate (170px/s doesn't divide 100px into steps)
+local function zigzag(d, span)
+	d = d % (2 * span)
+	return d <= span and d or 2 * span - d
+end
+for _, fps in ipairs({ 144, 60, 30 }) do
+	T.job("movers' turns at " .. fps .. "fps", {
+		seconds = 2,
+		dt = function() return 1 / fps end,
+		setup = function(job)
+			emptymap(-3000, 0)
+			platforms:add({ x = 0, y = 0, w = 100, h = 20, movex = true, movespeed = 170, movedist = 100 })
+			platforms:add({ x = 300, y = 0, w = 100, h = 20, movey = true, movespeed = 170, movedist = 100 })
+			platforms:add({ x = 600, y = 0, w = 100, h = 20, swing = true, movespeed = 1.5, movedist = 0, angleorigin = 0 })
+			job.mx, job.my, job.sw = unpack(world.entities.platform)
+			job.worst = { 0, 0, 0 }
+		end,
+		each = function(job)
+			local t, w = job.t, job.worst
+			w[1] = math.max(w[1], math.abs(job.mx.x - zigzag(170 * t, 100)))
+			w[2] = math.max(w[2], math.abs(job.my.y - zigzag(170 * t, 100)))
+			w[3] = math.max(w[3], math.abs(job.sw.angle - zigzag(1.5 * t, math.pi)))
+		end,
+		finish = function(job)
+			local w = job.worst
+			T.check(w[1] < 0.001, "side to side: up to %.3fpx off its path at %dfps", w[1], fps)
+			T.check(w[2] < 0.001, "up and down: up to %.3fpx off its path at %dfps", w[2], fps)
+			T.check(w[3] < 0.0001, "swinging: up to %.4f rad off its path at %dfps", w[3], fps)
+		end,
+	})
+end
+
 -- ridden out of view, it is back at its start once the player is far away
 T.job("falling platform comes back", {
 	seconds = 8,

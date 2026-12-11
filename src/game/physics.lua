@@ -93,21 +93,27 @@ function physics:applyRotation(object,n,dt)
 end
 
 
+-- p, a step that may have passed lo or hi: back off that end by the rest
+-- of the step, and whether it turned there. So a mover turns within the
+-- update and its round trip takes the same time at any frame rate (held
+-- at the end instead, it lost the rest of the step)
+local function reflect(p, lo, hi)
+	if p > hi then return math.max(lo, 2 * hi - p), true end
+	if p < lo then return math.min(hi, 2 * lo - p), true end
+	return p, false
+end
+
+
 function physics:swing(object,dt)
 	if not editing then
+		local angle, turned
 		if object.reverse then
-			object.angle = object.angle -(object.movespeed * dt)
+			angle, turned = reflect(object.angle -(object.movespeed * dt), 0, math.pi)
 		else
-			object.angle = object.angle + (object.movespeed * dt)
+			angle, turned = reflect(object.angle + (object.movespeed * dt), 0, math.pi)
 		end
-
-		if object.angle > math.pi then
-			object.angle = math.pi
-			object.reverse = true
-		elseif object.angle < 0 then
-			object.angle = 0
-			object.reverse = false
-		end
+		object.angle = angle
+		if turned then object.reverse = not object.reverse end
 	end
 	object.x_old = object.x 
 	object.x = object.radius * math.cos(object.angle) + object.xorigin - object.w/2
@@ -139,7 +145,12 @@ function physics:movex(object, dt)
 			object.dir = 1
 		end
 
-		object.newX = object.x + object.movespeed *dt
+		local nx, turned = reflect(object.x + object.movespeed *dt, object.xorigin, object.xorigin + object.movedist)
+		if turned then
+			object.movespeed = -object.movespeed
+			object.dir = object.movespeed > 0 and 1 or 0
+		end
+		object.newX = nx
 	end
 	-- how far it moves this update, a turn included (physics:land)
 	object.x_dist = object.newX - x
@@ -162,7 +173,9 @@ function physics:movey(object, dt)
 			object.movespeed = -object.movespeed
 		end
 
-		object.newY = object.y + object.movespeed *dt
+		local ny, turned = reflect(object.y + object.movespeed *dt, object.yorigin, object.yorigin + object.movedist)
+		if turned then object.movespeed = -object.movespeed end
+		object.newY = ny
 	end
 	-- how far it moves this update, a turn included (physics:carry)
 	object.y_dist = object.newY - y
