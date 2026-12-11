@@ -31,12 +31,18 @@ function game:drawfps()
 		{ "draw", string.format("%.1f ms", self.dtick_time) },
 	}
 
-	local pad, margin = 10, 12
+	-- a panel like the editor's status panel, in the editor's material
+	-- (in game too): the rows in a well
+	local material = ui.theme.material
+	ui.theme.material = ui.theme.materials.editor
+	local pad, margin = 14, 12
 	local w, h = ui.keyvaluesize(rows, 140)
 	local bw, bh = w + pad * 2, h + pad * 2
 	local x = love.graphics.getWidth() - bw - margin
-	ui.panel(x, margin, bw, bh, { compact = true, solid = true, flat = true })
+	ui.panel(x, margin, bw, bh, { compact = true, solid = true })
+	ui.well(x + 6, margin + 6, bw - 12, bh - 12)
 	ui.keyvalue(rows, x + pad, margin + pad + 1, w)
+	ui.theme.material = material
 	self.fpsbox = { x = x, y = margin, w = bw, h = bh }
 end
 

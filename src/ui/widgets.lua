@@ -25,7 +25,7 @@ end
 	a panel. In the world look, a platform (ui.platform); else a flat dark
 	panel with an accent bar. opts (all optional):
 		compact = true  smaller radius and shadow, for overlays and toasts
-		flat = true     the flat panel in the world look too (debug overlays)
+		flat = true     the flat panel in the world look too
 		accent = false  no accent bar (flat)
 		shadow = false  no drop shadow
 		solid = true    opaque fill (flat)

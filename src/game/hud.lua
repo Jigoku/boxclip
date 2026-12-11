@@ -125,58 +125,76 @@ function world:drawhud()
 	love.graphics.draw(pickups.textures[pickups.slot("life")],20,h-40,0,0.5,0.5)
 end
 
+--[[
+	the /showdebug overlay, bottom left: the player, then each entity list
+	(how many, and how many drawn if it counts them, in world.<list>s), in
+	a panel like the fps box (the editor's material, the rows in a well),
+	labels dim and values in the accent hue
+--]]
 function world:drawdebug()
-	if game.debug then
-			-- this could be moved elsewhere on screen, as it's debug info (not console info)
-		if not (mode == "title") then
+	if not game.debug then return end
+	local c, font = ui.theme.colors, ui.theme.fonts.mono
+	local yesno = function(v) return v and "yes" or "no" end
 
-			love.graphics.setColor(0,0,0,0.8)
-			love.graphics.rectangle("fill",  20, love.graphics.getHeight()-100, 900, 90,5,5)
+	-- each line: a list of label, value pairs
+	local lines = {
+		{ { "lives", player.lives }, { "score", player.score },
+		  { "time", world:formattime(world.time) }, { "alive", yesno(player.alive) } },
+		{ { "x", math.round(player.x) }, { "y", math.round(player.y) }, { "dir", player.dir },
+		  { "xvel", math.round(player.xvel) }, { "yvel", math.round(player.yvel) },
+		  { "jumping", yesno(player.jumping) }, { "sliding", yesno(player.sliding) },
+		  { "zoom", camera.scale } },
+	}
+	local parts = {}
+	for _, list in ipairs(world:entitylists()) do
+		local plural = world:plural(list)
+		local drawn = world[plural]
+		parts[#parts + 1] = { plural, #world.entities[list] .. (drawn and "/" .. drawn or "") }
+	end
+	parts[#parts + 1] = { "total", world:totalents() .. "/" .. world:totalentsdrawn() }
+	parts[#parts + 1] = { "ccpf", world.collision }
+	local pad, margin = 14, 12
+	local gap = "   "
 
-			--score etc
-			if mode == "game" then
-				love.graphics.setColor(1,1,1,1)
-				love.graphics.print(
-					"[lives: " .. player.lives .. "]"..
-					"[score: " .. player.score .. "]"..
-					"[time: " .. world:formattime(world.time) .. "]"..
-					"[alive: "..(player.alive and 1 or 0).."]",
-					20, love.graphics.getHeight()-100
-				)
-			end
-
-			love.graphics.setColor(1,1,1,1)
-			love.graphics.print(
-				"X: " .. math.round(player.x) ..
-				" | Y: " .. math.round(player.y) ..
-				" | dir: " .. player.dir ..
-				" | xvel: " .. math.round(player.xvel) ..
-				" | yvel: " .. math.round(player.yvel) ..
-				" | jumping: " .. (player.jumping and 1 or 0) ..
-				" | sliding: " .. (player.sliding and 1 or 0) ..
-				" | camera.scale: " .. camera.scale,
-				20, love.graphics.getHeight()-75
-			)
-
-
-			-- each entity list: how many, and how many drawn (if it counts
-			-- them, in world.<list>s), in two lines
-			local parts = {}
-			for _, list in ipairs(world:entitylists()) do
-				local plural = world:plural(list)
-				local drawn = world[plural]
-				parts[#parts + 1] = plural .. ": " .. #world.entities[list] .. (drawn and "(" .. drawn .. ")" or "")
-			end
-			parts[#parts + 1] = "total: " .. world:totalents() .. "(" .. world:totalentsdrawn() .. ")"
-			parts[#parts + 1] = "ccpf: " .. world.collision
-			local half = math.ceil(#parts / 2)
-			local text = ""
-			for i, part in ipairs(parts) do
-				text = text .. (i == 1 and "" or i == half + 1 and "\n" or " | ") .. part
-			end
-			love.graphics.setColor(1,0.4,1,1)
-			love.graphics.print(text, 20, love.graphics.getHeight()-50)
+	-- the entity counts on as many lines as fit the window's width
+	local maxw = love.graphics.getWidth() - (margin + pad) * 2
+	local line, linew = {}, 0
+	for _, pair in ipairs(parts) do
+		local pw = font:getWidth(pair[1] .. " " .. pair[2])
+		if #line > 0 and linew + font:getWidth(gap) + pw > maxw then
+			lines[#lines + 1], line, linew = line, {}, 0
 		end
+		linew = linew + (#line > 0 and font:getWidth(gap) or 0) + pw
+		line[#line + 1] = pair
+	end
+	lines[#lines + 1] = line
 
+	-- as coloured text, and the widest line
+	local texts, w = {}, 0
+	for i, l in ipairs(lines) do
+		local text, plain = {}, ""
+		for n, pair in ipairs(l) do
+			local label = (n > 1 and gap or "") .. pair[1] .. " "
+			local value = tostring(pair[2])
+			text[#text + 1], text[#text + 2] = c.textdim, label
+			text[#text + 1], text[#text + 2] = c.value, value
+			plain = plain .. label .. value
+		end
+		texts[i] = text
+		w = math.max(w, font:getWidth(plain))
+	end
+
+	local lh = font:getHeight() + 3
+	local bw, bh = w + pad * 2, #texts * lh + pad * 2
+	local x, y = margin, love.graphics.getHeight() - bh - margin
+	local material = ui.theme.material
+	ui.theme.material = ui.theme.materials.editor
+	ui.panel(x, y, bw, bh, { compact = true, solid = true })
+	ui.well(x + 6, y + 6, bw - 12, bh - 12)
+	ui.theme.material = material
+	love.graphics.setFont(font)
+	ui.color({ 1, 1, 1, 1 })
+	for i, text in ipairs(texts) do
+		love.graphics.print(text, x + pad, y + pad + 1 + (i - 1) * lh)
 	end
 end
