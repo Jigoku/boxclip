@@ -378,6 +378,8 @@ end
 
 
 function editor:settingswheel(dy)
+	-- (a sideways scroll is dy 0: nothing to step)
+	if dy == 0 then return end
 	local x, y = love.mouse.getPosition()
 	local l = self:settingslayout()
 	local notch = dy > 0 and -1 or 1

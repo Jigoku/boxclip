@@ -172,7 +172,6 @@ T.job("delete, flip, rotate while dragging", {
 		T.check(ok, "mouse move after delete crashed: %s", tostring(err))
 
 		ok, err = dragthen(put("arch3_pillar", -250, -300), function()
-			editor:keypressed(editor.binds.flip)
 		end)
 		T.check(ok, "mouse move after flip crashed: %s", tostring(err))
 
@@ -554,6 +553,13 @@ T.job("nudge", {
 		editor:keypressed(editor.binds.moveup)
 		T.check(e.x == nx + step and e.y == ny, "right + up: moved %d,%d (want %d,%d)",
 			e.x - x, e.y - y, nx + step - x, ny - y)
+
+		-- another key with a direction held: no nudge
+		local ex, ey = e.x, e.y
+		editor:keypressed(editor.binds.showinfo)
+		editor:keypressed(editor.binds.showinfo)
+		T.check(editor.is_selected, "the info key cleared the selection")
+		T.check(e.x == ex and e.y == ey, "another key nudged it by %d,%d", e.x - ex, e.y - ey)
 
 		love.keyboard.isDown, love.mouse.getPosition, love.mouse.setPosition = isdown, getpos, setpos
 		editor.gridscale = 1

@@ -33,7 +33,6 @@ editor.entity_selected = {}
 --editor settings
 editor.entdir = 0				--rotation placement 0,1,2,3 = up,right,down,left
 editor.entsel = 1				--current entity id for placement
-editor.themesel = 1				--world theme/pallete
 editor.texturesel = 1			--texture slot to use for platforms
 editor.surfacesel = 2			--surface slot to use for platforms (0 = none)
 editor.showinfo = true			--display coordinates of entities
@@ -103,6 +102,7 @@ function editor:getthemes()
 	for i,f in ipairs(files) do
 		table.insert(themes, f:match("^(.+).lua$"))
 	end
+	table.sort(themes)
 
 	return themes
 end
@@ -165,6 +165,9 @@ function editor:update(dt)
 		camera:update(dt)
 		player:update(dt)
 		camera:follow(player.x+player.w/2, player.y+player.h/2)
+		-- what's in view is counted again as it draws (world:update does
+		-- this when not paused)
+		world.collision = 0
 	else
 		world:update(dt)
 	end
@@ -210,12 +213,15 @@ function editor:update(dt)
 end
 
 
+-- T: the theme after the map's own, in name order; a new theme starts
+-- from its own colours, as in the map settings
 function editor:settheme()
-	world.theme = self.themes[self.themesel]
-	world:settheme(world.theme)
-
-	self.themesel = self.themesel +1
-	if self.themesel > #self.themes then self.themesel = 1 end
+	local n = 1
+	for i, t in ipairs(self.themes) do
+		if t == world.theme then n = i % #self.themes + 1 end
+	end
+	world.colours = {}
+	world:settheme(self.themes[n])
 end
 
 
@@ -339,10 +345,12 @@ function editor:keypressed(key)
 		if key == self.binds.themecycle then self:settheme() end
 
 
-		-- nudge the selected entity one grid step along each held direction
-		-- (not while dragging: the mouse moves it then)
+		-- a numpad key nudges the selected entity one grid step along each
+		-- held direction (not while dragging: the mouse moves it then)
 		-- (snapping: its anchor to the next grid line)
-		if self.is_selected and not self.dragging then
+		local b = self.binds
+		local nudge = key == b.moveup or key == b.movedown or key == b.moveleft or key == b.moveright
+		if nudge and self.is_selected and not self.dragging then
 			local step = self:snapsize()
 			if step <= 0 then step = self.gridunit end
 			local ax, ay = self:anchor(self.entity_selected)

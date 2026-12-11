@@ -148,6 +148,13 @@ T.job("map settings", {
 		T.check(world.background ~= before.background and #world.parallax.layers > 0 or world.background == "none",
 			"background %s, %d layers", world.background, #world.parallax.layers)
 		local l = editor:settingslayout()
+		-- a sideways scroll over a choice (dy 0) leaves it as it is
+		local theme, getpos = world.theme, love.mouse.getPosition
+		local t = l.rows.theme
+		love.mouse.getPosition = function() return t.x + t.w / 2, t.y + t.h / 2 end
+		T.mouse.wheel(1, 0)
+		love.mouse.getPosition = getpos
+		T.check(world.theme == theme, "a sideways scroll changed the theme to %s", world.theme)
 		local m = l.rows.music
 		editor:mousepressed(m.x + m.w - 4, m.y + m.h / 2, 1)
 		editor:mousereleased(m.x + m.w - 4, m.y + m.h / 2, 1)
@@ -229,6 +236,24 @@ T.job("map settings", {
 
 -- every palette entry gets a thumbnail drawn by its own draw function
 -- (not the name in a box), and drawing them leaves the map as it was
+-- T: the next theme after the map's own, in name order, from its own colours
+T.job("next theme", {
+	setup = function()
+		T.editor.editmap()
+		local themes = editor.themes
+		world.colours = { sky = "#123456" }
+		world:settheme(themes[2])
+		editor:keypressed(editor.binds.themecycle)
+		T.check(world.theme == themes[3 > #themes and 1 or 3], "T went from %s to %s", themes[2], world.theme)
+		T.check(next(world.colours) == nil, "T kept the map's colours")
+		world:settheme(themes[#themes])
+		editor:keypressed(editor.binds.themecycle)
+		T.check(world.theme == themes[1], "T from the last theme went to %s", world.theme)
+		for i = 2, #themes do T.check(themes[i - 1] < themes[i], "themes not in name order") end
+	end,
+})
+
+
 T.job("thumbnails", {
 	frames = 2,
 	setup = function()
