@@ -7,9 +7,9 @@
 return {
 	{ "Code", "Ricky Thomson", "Andrea M", "Claude Opus 5.5" },
 	{ "Libraries", "Matthias Richter (HC)", "SSYGEN (STALKER-X)", "zomebody (LÖVE splash)" },
-	{ "Graphics", "Écrivain", "Cpt_Flash", "cdgramos", "ClkerFreeVectorImages", "gamjutsu", "Julien Jorge", "PWL", "dontmind8.blogspot.com", "bevouliin.com", "tontonMayonnaise" },
+	{ "Graphics", "Écrivain", "Cpt_Flash", "cdgramos", "ClkerFreeVectorImages", "gamjutsu", "Julien Jorge", "PWL", "dontmind8.blogspot.com", "bevouliin.com", "tontonMayonnaise", "GitHub, Inc." },
 	{ "Music", "Nicole Marie T", "rezoner", "Johan Brodd", "Yubatake", "HitCtrl", "Matthew Pablo", "David McKee (ViRiX)", "Michael Robinson Homingstar", "CodeManu", "bart", "XCVG", "congusbongus", "3xBlast" },
 	{ "Sounds", "LokiF", "Independent.nu", "kurt", "DoKashiteru" },
-	{ "Fonts", "Øyvind Kolås", "Alfredo Marco Pradil" },
+	{ "Fonts", "Øyvind Kolås", "Alfredo Marco Pradil", "Honchokomodo" },
 	{ "Tools", "The LÖVE team (LÖVE)", "DrPetter (sfxr)" },
 }

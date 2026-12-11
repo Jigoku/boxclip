@@ -278,10 +278,14 @@ SOUND EFFECTS
 data/sounds/effect/*.ogg with their .sfxr sources: beep, blip, brick,
   bumper, checkpoint, crate, creak, crush, die, gem, goal, hit, jump, kill,
   lifeup, magnet, move, shield, slice, slide, spring, steam
-data/sounds/effect/bounce.ogg  (no .sfxr source)
-data/sounds/effect/slide_loop.wav  (tools/genslide.py)
   Author:  project's own, made with sfxr by DrPetter
            (data/sounds/effect/README)
+  Licence: CC BY-SA 4.0 (data/sounds/effect/LICENSE)
+
+data/sounds/effect/bounce.ogg  (no .sfxr source; how it was made isn't
+  recorded)
+data/sounds/effect/slide_loop.wav  (tools/genslide.py)
+  Author:  project's own
   Licence: CC BY-SA 4.0 (data/sounds/effect/LICENSE)
 
 
