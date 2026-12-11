@@ -457,6 +457,11 @@ function player:update(dt)
 	end
 	--]]
 
+	-- where this update's step starts: only a step of its own physics
+	-- (springs:update tests the path from there; a respawn or a claw
+	-- isn't one)
+	self.fromx, self.fromy = nil, nil
+
 	if self.grabbed then
 		-- held (eg; by a claw), which moves the player, lying down
 		self.sliding, self.jumping, self.xvel, self.yvel = true, false, 0, 0
@@ -464,6 +469,7 @@ function player:update(dt)
 
 	elseif self.alive then
 		self.carried = false
+		self.fromx, self.fromy = self.x, self.y
 		physics:applyVelocity(self, dt)
 		physics:applyGravity(self, dt)
 		physics:carry(self)

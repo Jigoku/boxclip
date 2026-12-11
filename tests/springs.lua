@@ -151,6 +151,54 @@ T.job("a gem thrown sideways slows to a stop", {
 	end,
 })
 
+-- the player moving fast at a spring's face, from 200 px away, in the
+-- air (the blank map: nothing else in the way): thrown by it, at any
+-- frame rate, even when one frame's step goes right across it
+for _, fps in ipairs({ 60, 20, 10 }) do
+	for dir = 0, 3 do
+		T.job(("the player moving fast at a spring facing %d is thrown, at %dfps"):format(dir, fps), {
+			seconds = 1,
+			dt = function() return 1 / fps end,
+			setup = function(job)
+				T.loadmap(mapio.newmap, "game")
+				world.splash.opacity = 0
+				springs:add(player.x, player.y - 600, dir, "spring_l")
+				local s = world.entities.spring[#world.entities.spring]
+				job.s = s
+				-- the camera on it, as following the player there would be
+				-- (a spring out of view throws nothing)
+				camera.x, camera.y = s.x + s.w / 2, s.y + s.h / 2
+				local cx, cy = s.x + s.w / 2 - player.w / 2, s.y + s.h / 2 - player.h / 2
+				-- from beyond its face, moving at it (yvel is upwards)
+				local speed = 1500
+				local from = {
+					[0] = { 0, -1, 0, -speed }, [1] = { 1, 0, -speed, 0 },
+					[2] = { 0, 1, 0, speed }, [3] = { -1, 0, speed, 0 },
+				}
+				local f = from[dir]
+				job.x, job.y = cx + f[1] * 200, cy + f[2] * 200
+				job.xvel, job.yvel = f[3], f[4]
+				player.x, player.y, player.newX, player.newY = job.x, job.y, job.x, job.y
+				player.jumping, player.dir = true, 0
+				job.steer = function()
+					-- held to its line and speed, until thrown
+					if dir == 0 or dir == 2 then player.x = job.x else player.y = job.y end
+					player.xvel, player.yvel = job.xvel, job.yvel
+				end
+				job.steer()
+			end,
+			each = function(job)
+				if job.s.fired then job.thrown = true end
+				if not job.thrown then job.steer() end
+			end,
+			finish = function(job)
+				T.check(job.thrown, "facing %d at %dfps, the spring didn't throw the player: at %.0f,%.0f, it at %.0f,%.0f",
+					dir, fps, player.x, player.y, job.s.x, job.s.y)
+			end,
+		})
+	end
+end
+
 T.job("springs stay still in the editor, kinds in palette order", {
 	frames = 10,
 	setup = function(job)

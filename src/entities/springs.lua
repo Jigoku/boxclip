@@ -111,8 +111,7 @@ function springs:update(dt)
 		end
 
 		if world:inview(spring) then
-			if collision:check(player.x,player.y,player.w,player.h,
-				spring.x, spring.y,spring.w,spring.h) then
+			if self:touched(spring) then
 				player.jumping = true
 				if spring.dir == 0 or spring.dir == 2 then
 					player.sliding = false
@@ -120,6 +119,8 @@ function springs:update(dt)
 				end
 				joystick:vibrate(1,1,0.25)
 				self:throw(spring, player, dt)
+				-- moved out of it: its step is no longer a path to test
+				player.fromx = nil
 			end
 		end
 
@@ -135,6 +136,34 @@ function springs:update(dt)
 			end
 		end
 	end
+end
+
+
+-- the part t0..t1 of a step from..to (along one axis) that is strictly
+-- inside lo..hi; nil if none
+local function slab(from, to, lo, hi, t0, t1)
+	local d = to - from
+	if d == 0 then
+		if from <= lo or from >= hi then return end
+		return t0, t1
+	end
+	local a, b = (lo - from) / d, (hi - from) / d
+	if a > b then a, b = b, a end
+	t0, t1 = math.max(t0, a), math.min(t1, b)
+	if t0 < t1 then return t0, t1 end
+end
+
+
+-- whether the player touches spring: where it is now, or anywhere along
+-- its step this update (player.fromx, fromy to where it is), so a fast
+-- step at a low frame rate can't pass right across it. The step is the
+-- start point against the spring grown by the player's size
+function springs:touched(spring)
+	local p = player
+	if collision:check(p.x, p.y, p.w, p.h, spring.x, spring.y, spring.w, spring.h) then return true end
+	if not p.fromx or not p.alive then return false end
+	local t0, t1 = slab(p.fromx, p.x, spring.x - p.w, spring.x + spring.w, 0, 1)
+	return t0 ~= nil and slab(p.fromy, p.y, spring.y - p.h, spring.y + spring.h, t0, t1) ~= nil
 end
 
 
