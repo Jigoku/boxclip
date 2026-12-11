@@ -47,8 +47,9 @@ function blob:checkCollision(enemy, dt)
 	-- NOT ACTIVE WHILST EDITING
 	if mode == "game" and player.alive and collision:check(player.newX,player.newY,player.w,player.h,
 		enemy.x+5,enemy.y+5,enemy.w-10,enemy.h-10) then
-		-- if we land on top, kill enemy
-		if collision:above(player,enemy) then	
+		-- landing on top, or a slide into it anywhere (one taller than
+		-- twice the slide, or up a slope above it), kills it
+		if collision:above(player,enemy) or player.sliding then
 			if player.jumping or player.invincible or player.sliding then 
 				
 				if player.sliding and player.carried then

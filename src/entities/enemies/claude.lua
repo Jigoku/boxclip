@@ -98,7 +98,7 @@ function claude:checkCollision(enemy, dt)
 	if mode == "game" and player.alive and collision:check(player.newX, player.newY, player.w, player.h,
 		enemy.x + 6, enemy.y + 6, enemy.w - 12, enemy.h - 8) then
 		-- landed on from above: killed
-		if collision:above(player, enemy) then
+		if collision:above(player, enemy) or player.sliding then
 			if player.jumping or player.invincible or player.sliding then
 				if player.sliding and player.carried then
 					-- a slide along the ground carries on: no bounce (down a

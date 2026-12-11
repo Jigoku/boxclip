@@ -6,7 +6,8 @@
 	enemies: sliding down a slope into one that a slide kills kills it, and
 	the slide carries on down the slope: no bounce up, as a jump onto it
 	gives (lower down the slope, its top is below the player's). Falling
-	onto one still sliding (eg; off an edge) bounces, as a jump does
+	onto one still sliding (eg; off an edge) bounces, as a jump does. A slide
+	hits one taller than twice its own height (a blob) too
 --]]
 
 for _, name in ipairs({ "walker", "goblin", "shadow" }) do
@@ -80,5 +81,38 @@ T.job("falling onto a walker still sliding", {
 	finish = function(job)
 		T.check(not job.e.alive, "falling onto the walker didn't kill it")
 		T.check(job.after and job.after > 0, "falling onto the walker sliding didn't bounce (yvel %s)", tostring(job.after))
+	end,
+})
+
+
+T.job("sliding into a blob", {
+	seconds = 1.2,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		for _, group in pairs(world.entities) do
+			for i = #group, 1, -1 do table.remove(group, i) end
+		end
+		world.deadzone = 100000
+		platforms:add({ x = -500, y = 0, w = 2000, h = 40, clip = true })
+		collision:rebuild()
+		enemies:add(400, -150, 0, 0, 0, "blob")
+		job.e = world.entities.enemy[#world.entities.enemy]
+		player.x, player.y = 0, -player.h
+		player.newX, player.newY = player.x, player.y
+		player.xvel, player.yvel = 0, 0
+	end,
+	each = function(job)
+		if job.t >= 0.4 and not job.slid and player.carried then
+			player.xvel, player.sliding, player.lastdir, player.dir = 700, true, 1, 0
+			job.slid = true
+		elseif job.slid then
+			job.highest = math.max(job.highest or 0, player.yvel)
+		end
+	end,
+	finish = function(job)
+		T.check(job.e.h > 2 * 50, "the blob is %dpx, no taller than twice a slide", job.e.h)
+		T.check(not job.e.alive, "the slide passed through the blob (%dpx tall)", job.e.h)
+		T.check(player.alive, "the slide into the blob killed the player")
+		T.check((job.highest or 0) <= 0, "sliding into the blob threw the player up at %.0f px/s", job.highest or 0)
 	end,
 })
