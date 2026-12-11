@@ -293,3 +293,32 @@ T.job("move several points", {
 		T.check(selected() == "", "the selection outlived shaping: %s", selected())
 	end,
 })
+
+
+-- a click on an edge adds a point at the snapped pointer, which may be just
+-- outside the box: the outline is fitted to it at once, not at the next move
+T.job("a point added outside the box", {
+	setup = function()
+		editmap()
+		-- its left edge off the grid (10), so a click by it snaps outside
+		local cx, cy = -295, -250
+		platforms:add({ x = cx, y = cy, w = 200, h = 100, clip = true })
+		local p = world.entities.platform[#world.entities.platform]
+		T.check(hover(p), "could not point at the platform")
+		love.keypressed(editor.binds.shape)
+		T.check(editor.shaping == p, "Q didn't start shaping")
+
+		-- just outside the left edge, between the corners: snaps to -300
+		point(cx - 3, cy + 50)
+		local sx, sy = camera:toCameraCoords(cx - 3, cy + 50)
+		editor:mousepressed(sx, sy, 1)
+		editor:mousereleased(sx, sy, 1)
+		T.check(#p.points == 10, "the click added %d points, not 1", #p.points / 2 - 4)
+		local low = math.huge
+		for i = 1, #p.points do low = math.min(low, p.points[i]) end
+		T.check(low == 0, "a point at %d, outside the box", low)
+		T.check(p.x == cx - 5 and p.w == 205, "the box is at x %d, %d wide (want %d, 205)", p.x, p.w, cx - 5)
+		T.check(p.shape_w == p.w, "the collision box is %d wide, the platform %d", p.shape_w or -1, p.w)
+		love.keypressed(editor.binds.shape)
+	end,
+})

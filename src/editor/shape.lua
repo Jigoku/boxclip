@@ -334,7 +334,11 @@ function editor:shapepressed(x, y, button)
 			if collision.polyvalid(e.points) then
 				self.shapedrag = i
 				self.shapesel = { [i] = true }
+				-- (it may be just outside the box: fitted to it now, not at
+				-- the next move)
+				self.shaper:refit(e)
 				self.shaper:reshape(e)
+				self:syncentity(e)
 			else
 				table.remove(e.points, i); table.remove(e.points, i)
 				table.remove(self.shapecorner, (i + 1) / 2)
