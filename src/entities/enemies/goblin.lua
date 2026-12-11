@@ -51,7 +51,11 @@ function goblin:checkCollision(enemy, dt)
 		if collision:above(player,enemy) then
 			if player.jumping or player.invincible or player.sliding then
 
-				if player.y > enemy.y then
+				if player.sliding and player.carried then
+					-- a slide along the ground carries on: no bounce (down a
+					-- slope, the player's top is above its top). Falling onto
+					-- it still sliding bounces, as a jump does
+				elseif player.y > enemy.y then
 					player.yvel = -player.jumpheight
 				elseif player.y < enemy.y then
 					player.yvel = player.jumpheight
