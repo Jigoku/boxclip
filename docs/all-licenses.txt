@@ -278,7 +278,8 @@ SOUND EFFECTS
 data/sounds/effect/*.ogg with their .sfxr sources: beep, blip, brick,
   bumper, checkpoint, crate, creak, crush, die, gem, goal, hit, jump, kill,
   lifeup, magnet, move, shield, slice, slide, spring, steam
-data/sounds/effect/bounce.ogg, slide_loop.wav  (no .sfxr source)
+data/sounds/effect/bounce.ogg  (no .sfxr source)
+data/sounds/effect/slide_loop.wav  (tools/genslide.py)
   Author:  project's own, made with sfxr by DrPetter
            (data/sounds/effect/README)
   Licence: CC BY-SA 4.0 (data/sounds/effect/LICENSE)
@@ -352,15 +353,8 @@ happysynth.ogg       3xBlast               CC0
 MAPS
 ----
 
-maps/1_act1.lua, 1_act2.lua, 1_act3.lua, 2_act1.lua, 2_act2.lua,
-  2_act3.lua, tutorial.lua, newmap.lua, showcase.lua, showcase_bonus.lua,
-  debug_claws.lua, debug_crates.lua, debug_crusher.lua, debug_goal.lua,
-  debug_holes.lua, debug_icicles.lua, debug_pinball.lua,
-  debug_platform_f.lua, debug_slide_attack.lua, debug_slopes.lua,
-  debug_slopes2.lua, debug_sound.lua, debug_spikes.lua, debug_traps.lua,
-  debug_turrets.lua
-  Author:  Ricky Thomson; Andrea M contributed to 1_act2, 2_act1,
-           newmap and tutorial
+maps/  (every map)
+  Author:  Ricky Thomson, with contributions from Andrea M
   Licence: CC BY-SA 4.0 (LICENSE.md: content with no stated licence)
 
 
