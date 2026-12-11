@@ -480,3 +480,59 @@ T.job("a new entity type needs only its own registration", {
 		testkinds = nil
 	end,
 })
+
+
+-- spikes and icicles: the wheel steps their style (default, winter, hell),
+-- new ones take the last chosen, and it saves only when not the default
+T.job("spike and icicle styles", {
+	frames = 3,
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local def = entities.lists.enemy
+		for _, name in ipairs({ "spike", "spike_large", "spike_timer", "icicle" }) do
+			T.check(enemies.styled[name] and #enemies.styled[name] == 3, "%s has no styles", name)
+		end
+		enemies:add(0, -400, 0, 0, 0, "spike")
+		local e = world.entities.enemy[#world.entities.enemy]
+		T.check(e.style == 1 and enemies:image(e) == enemies.styled.spike[1], "a new spike isn't the default style")
+		T.check(def.save(e) == 'enemies:add(0,-400,0,0,0,"spike")', "the default style saved as %s", def.save(e))
+		T.check(def.texture(e, -1) and e.style == 2 and enemies.style.spike == 2, "wheel down: style %d", e.style)
+		def.texture(e, -5)
+		T.check(e.style == 3, "past the last: style %d", e.style)
+		def.texture(e, 5)
+		T.check(e.style == 1, "past the first: style %d", e.style)
+		def.texture(e, -2)
+		T.check(enemies:image(e) == enemies.styled.spike[3], "style 3 doesn't draw the hell art")
+		T.check(def.save(e) == 'enemies:add(0,-400,0,0,0,"spike",0,3)', "style 3 saved as %s", def.save(e))
+
+		-- loaded back, and a bad style kept in range
+		local line = def.save(e)
+		world.entities.enemy = {}
+		assert(loadstring(line))()
+		T.check(world.entities.enemy[1].style == 3, "loaded back as style %s", tostring(world.entities.enemy[1].style))
+		enemies:add(0, 0, 0, 0, 0, "spike", 0, 9)
+		enemies:add(0, 0, 0, 0, 0, "spike", 0, "x")
+		local list = world.entities.enemy
+		T.check(list[2].style == 3 and list[3].style == 1, "a bad style isn't kept in range")
+
+		-- a new one from the palette takes the last chosen; selecting one
+		-- makes its style the last chosen
+		for _, entry in ipairs(editor.entities) do
+			if entry[1] == "spike" then entry.place(200, -400) end
+		end
+		T.check(list[#list].style == 3, "placed with style %s, not the last chosen", tostring(list[#list].style))
+		def.select(list[3])
+		T.check(enemies.style.spike == 1, "selecting didn't take its style")
+
+		-- an icicle keeps its style when it lands; one without styles has no wheel
+		enemies:add(0, -400, 0, 0, 0, "icicle", 0, 2)
+		local ice = list[#list]
+		ice.landed = true
+		T.check(enemies:image(ice, "icicle_d") == enemies.styled.icicle_d[2],
+			"a landed icicle doesn't keep its style")
+		enemies:add(0, -400, 100, 100, 0, "walker")
+		local walker = list[#list]
+		T.check(walker.style == nil and not def.texture(walker, -1), "a walker took a style")
+		T.check(def.save(walker) == 'enemies:add(0,-400,100,100,0,"walker")', "the walker saved as %s", def.save(walker))
+	end,
+})

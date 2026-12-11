@@ -3,6 +3,7 @@
  
 local spike_large = enemies:register("spike_large", {})
 enemies.textures["spike_large"] = {love.graphics.newImage( "data/images/enemies/spike_large.png"),}
+enemies:styles("spike_large", "spike_large")
 
 function spike_large:worldInsert(x,y,movespeed,movedist,dir,name)
 	-- turned on its side (dir 1 or 3), its width and height swap
@@ -42,7 +43,7 @@ function spike_large:checkCollision(enemy, dt)
 end
 
 function spike_large:draw(enemy) 
-	local texture = enemies.textures[enemy.type][1]
+	local texture = enemies:image(enemy)
 	love.graphics.setColor(1,1,1,1)
 	if enemy.dir == 1 then
 		love.graphics.draw(texture, enemy.x, enemy.y, math.rad(90),1,(enemy.flip and -1 or 1),0,(enemy.flip and 0 or enemy.w))

@@ -3,6 +3,7 @@
  
 local icicle = enemies:register("icicle", {})
 enemies.textures["icicle"] = { love.graphics.newImage( "data/images/enemies/icicle.png"),}
+enemies:styles("icicle", "icicle")
 
 function icicle:worldInsert(x,y,movespeed,movedist,dir,name)
 	table.insert(world.entities.enemy, {		
@@ -87,7 +88,7 @@ end
 
 
 function icicle:draw(enemy)
-	local texture = enemies.textures[enemy.landed and "icicle_d" or "icicle"][1]
+	local texture = enemies:image(enemy, enemy.landed and "icicle_d" or "icicle")
 	love.graphics.setColor(1,1,1,1)
 	love.graphics.draw(texture, enemy.x, enemy.y, 0,1,1)
 end

@@ -9,6 +9,11 @@ enemies = {}
 -- registered enemy types, keyed by name (see enemies:register)
 enemies.types = {}
 enemies.textures = {}
+-- the art of a type with styles, one image per style (enemies:styles), for
+-- the texture wheel; and the style new ones of a type take: the last chosen
+enemies.styled = {}
+enemies.style = {}
+enemies.stylesuffixes = { "", "_winter", "_hell" }
 
 entities:register("enemy", enemies, {
 	draworder = 110, updateorder = 110, saveorder = 70,
@@ -18,8 +23,22 @@ entities:register("enemy", enemies, {
 	-- direction it was added with, not the way it's going now
 	save = function(e)
 		local angle = e.angleorigin and e.angleorigin ~= 0 and ","..math.round(e.angleorigin * 1000) / 1000 or ""
-		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..(e.speedorigin or e.movespeed)..","..e.movedist ..","..(e.dirorigin or e.dir)..","..mapio.quote(e.type)..angle..")"
+		-- a style other than the first, after the angle (0 if it has none)
+		local style = e.style and e.style ~= 1 and ","..e.style or ""
+		if style ~= "" and angle == "" then angle = ",0" end
+		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..(e.speedorigin or e.movespeed)..","..e.movedist ..","..(e.dirorigin or e.dir)..","..mapio.quote(e.type)..angle..style..")"
 	end,
+	-- the wheel steps through a styled type's art; new ones take the last
+	-- chosen
+	texture = function(e, dy)
+		local images = enemies.styled[e.type]
+		if not (images and e.style) then return end
+		e.style = math.max(1, math.min(#images, e.style - dy))
+		enemies.style[e.type] = e.style
+		editor:showtexmenu(images, e.style)
+		return true
+	end,
+	select = function(e) if e.style then enemies.style[e.type] = e.style end end,
 	-- [ / ] as the enemy's type has it
 	attribute = function(e, dir, dt)
 		local def = enemies.types[e.type]
@@ -57,6 +76,26 @@ function enemies:blocked(x1, y1, x2, y2)
 end
 
 
+-- give a type styles: its art from data/images/enemies/<file><suffix>.png
+-- for each of stylesuffixes (default, winter, hell), all the same size
+function enemies:styles(name, file)
+	self.styled[name] = {}
+	for i, suffix in ipairs(self.stylesuffixes) do
+		self.styled[name][i] = love.graphics.newImage("data/images/enemies/" .. file .. suffix .. ".png")
+	end
+	self.style[name] = 1
+end
+
+
+-- an enemy's art: in its style if its type (or the type named, eg; a
+-- landed icicle's) has styles, else that type's first frame
+function enemies:image(e, name)
+	name = name or e.type
+	local images = self.styled[name]
+	return images and images[e.style or 1] or self.textures[name][1]
+end
+
+
 -- an enemy type's fixed selectable area, if it has one (see editor:bounds)
 function enemies:selectbounds(e)
 	local def = self.types[e.type]
@@ -74,7 +113,7 @@ function enemies:register(name, def, opts)
 		-- movespeed/movedist shouldn't be hardcoded here
 		entities:palette(name, "enemy", {
 			place = function(x, y)
-				enemies:add(x, y, 100, opts and opts.movedist or 100, editor.entdir, name)
+				enemies:add(x, y, 100, opts and opts.movedist or 100, editor.entdir, name, nil, enemies.style[name])
 			end,
 		})
 	end
@@ -82,8 +121,9 @@ function enemies:register(name, def, opts)
 end
 
 
--- angle: where it starts, for types that go round (a spikeball)
-function enemies:add(x,y,movespeed,movedist,dir,name,angle)
+-- angle: where it starts, for types that go round (a spikeball); style:
+-- for a type with styles, which (1, the default, if not given)
+function enemies:add(x,y,movespeed,movedist,dir,name,angle,style)
 	local def = self.types[name]
 	if not def then
 		console:warn("enemy", "unknown type %q", tostring(name))
@@ -96,6 +136,10 @@ function enemies:add(x,y,movespeed,movedist,dir,name,angle)
 	-- as added (movers turn, flipping these): what's saved
 	local e = world.entities.enemy[#world.entities.enemy]
 	e.speedorigin, e.dirorigin = e.movespeed, e.dir
+	local images = self.styled[e.type]
+	if images then
+		e.style = math.max(1, math.min(#images, math.floor(tonumber(style) or 1)))
+	end
 	return true
 end
 

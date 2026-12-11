@@ -3,6 +3,7 @@
  
 local spike_timer = enemies:register("spike_timer", {})
 enemies.textures["spike_timer"] = {love.graphics.newImage( "data/images/enemies/spike.png"),}
+enemies:styles("spike_timer", "spike")
 
 function spike_timer:worldInsert(x,y,movespeed,movedist,dir,name)
 	-- turned on its side (dir 1 or 3), its width and height swap
@@ -94,7 +95,7 @@ end
 
 
 function spike_timer:draw(enemy) 
-	local texture = enemies.textures[enemy.type][1]
+	local texture = enemies:image(enemy)
 	love.graphics.setColor(1,1,1,1)
 	local x,y = camera:toCameraCoords(enemy.xorigin, enemy.yorigin)
 	love.graphics.setScissor( x,y,enemy.w*camera.scale,enemy.h*camera.scale)
