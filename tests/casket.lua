@@ -207,6 +207,90 @@ for _, fps in ipairs({ 144, 60, 20 }) do
 	})
 end
 
+-- an open, empty casket already resting on the 30 degree slope, tilted
+-- to it
+local function tilted()
+	T.loadmap(mapio.newmap, "game")
+	world.splash.opacity = 0
+	local angle = slope()
+	local e = caskets:add(-25, -600)
+	e.opened, e.time, e.thrown = true, 1, caskets.gems
+	e.angle = angle
+	e.y = collision.edgeat(world.entities.platform[1], "floor", e.x + e.w / 2, -1000) - e.h
+	collision:updateShape(e)
+	return e
+end
+
+-- the player's feet against casket e's top under their middle: how far
+-- off it, or nil past its ends
+local function offtop(e)
+	local mid = player.x + player.w / 2
+	local top, x1, x2 = caskets:top(e, mid)
+	if mid < x1 or mid > x2 then return nil end
+	return player.y + player.h - top
+end
+
+for _, fps in ipairs({ 60, 10 }) do
+	for _, side in ipairs({ "uphill", "downhill" }) do
+		T.job(("dropped on the %s end of a tilted casket, the player stands on its top, at %dfps"):format(side, fps), {
+			seconds = 1.5,
+			dt = function() return 1 / fps end,
+			setup = function(job)
+				local e = tilted()
+				job.e = e
+				local top, x1, x2 = caskets:top(e, 0)
+				-- the slope rises to the right: uphill is the left end
+				local mid = side == "uphill" and x1 + 6 or x2 - 6
+				player.x, player.y = mid - player.w / 2, caskets:top(e, mid) - player.h - 150
+				player.xvel, player.yvel = 0, 0
+			end,
+			each = function() player.xvel = 0 end,
+			finish = function(job)
+				local off = offtop(job.e)
+				T.check(off and math.abs(off) < 2, "the player's feet are %s px off its top",
+					off and ("%.1f"):format(off) or "(past its ends)")
+				T.check(player.oncasket == job.e, "the player isn't standing on it")
+			end,
+		})
+	end
+
+	for _, dir in ipairs({ "left", "right" }) do
+		T.job(("walking %s across a tilted casket stays on its top, at %dfps"):format(dir, fps), {
+			seconds = 3,
+			dt = function() return 1 / fps end,
+			setup = function(job)
+				local e = tilted()
+				job.e = e
+				local _, x1, x2 = caskets:top(e, 0)
+				-- from the end it walks away from
+				local mid = dir == "left" and x2 - 2 or x1 + 2
+				player.x, player.y = mid - player.w / 2, caskets:top(e, mid) - player.h
+				player.xvel, player.yvel = 0, 0
+				job.off, job.on, job.worst = 0, 0, 0
+			end,
+			each = function(job)
+				if job.across then player.xvel = 0 return end
+				local off = offtop(job.e)
+				if off then
+					job.on = job.on + 1
+					if math.abs(off) > 2 then job.off = job.off + 1 end
+					if math.abs(off) > math.abs(job.worst) then job.worst = off end
+					T.hold(binds[dir])
+				else
+					job.across = true
+					T.releaseall()
+				end
+			end,
+			finish = function(job)
+				T.check(job.across, "the player didn't get across it")
+				T.check(job.on > 1, "the player was on it for %d frames", job.on)
+				T.check(job.off == 0, "the player's feet were off its top %d of %d frames (worst %.1f px)",
+					job.off, job.on, job.worst)
+			end,
+		})
+	end
+end
+
 T.job("a casket on a crate drops when the crate breaks", {
 	seconds = 1.5,
 	setup = function(job)

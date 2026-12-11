@@ -250,13 +250,32 @@ function physics:crates(object,dt)
 
 	-- caskets are solid only from above, as a one-way platform, so they
 	-- can be walked past and jumped up through; they don't break. The
-	-- player landing on a closed one opens it, and hops off it
+	-- player landing on a closed one opens it, and hops off it. Its top
+	-- follows its tilt: what is on it stands at the top's height under
+	-- its feet's middle, and walking down a tilted one stays on it, as on
+	-- a slope (object.oncasket: the one it stood on last update)
+	local was = object.oncasket
+	object.oncasket = nil
 	for _, casket in ipairs(world.entities.casket) do
 		local box = casket ~= object and caskets:solid(casket)
-		if box and object.yvel and object.yvel <= 0 and collision:swept(object, box) and collision:top(object, box) then
+		local top, x1, x2, landed
+		if box and object.yvel and object.yvel <= 0 and collision:swept(object, box) then
+			local w, feet, newfeet = object.w, object.y + object.h, object.newY + object.h
+			top, x1, x2 = caskets:top(casket, object.newX + w / 2)
+			if object.newX < x2 and x1 < object.newX + w then
+				if newfeet > top and feet - 10 < caskets:top(casket, object.x + w / 2) then
+					landed = true
+				elseif was == casket and not object.jumping then
+					local reach = 10 + math.abs(object.newX - object.x) * math.tan(platforms.maxslope)
+					landed = top - newfeet <= self.stepup + reach
+				end
+			end
+		end
+		if landed then
 			local opens = object == player and mode == "game" and not casket.opened and not object.sliding
 			object.carried, object.candrop = true, false
-			object.newY = box.y - object.h -self.gap
+			object.oncasket = casket
+			object.newY = top - object.h -self.gap
 			if object.bounce then
 				self:bounce(object)
 			else

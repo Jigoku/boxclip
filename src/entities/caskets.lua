@@ -86,11 +86,34 @@ end
 
 
 -- what is solid of casket e: its whole, or once open only the box (the
--- lid's place left empty); the same table each time
+-- lid's place left empty), turned with it about its bottom middle; as
+-- an upright box around that, the same table each time (on the level,
+-- just the box)
 function caskets:solid(e)
-	local b, top = e.box, e.opened and self.lid or 0
-	b.x, b.y, b.w, b.h = e.x, e.y + top, e.w, e.h - top
+	local b, up = e.box, e.h - (e.opened and self.lid or 0)
+	local c, s = math.cos(e.angle), math.sin(e.angle)
+	local px, py = e.x + e.w / 2, e.y + e.h
+	local hx, hy = c * e.w / 2, s * e.w / 2
+	local mx, my = px + s * up, py - c * up
+	local x1 = math.min(px - hx, px + hx, mx - hx, mx + hx)
+	local x2 = math.max(px - hx, px + hx, mx - hx, mx + hx)
+	local y1 = math.min(py - hy, py + hy, my - hy, my + hy)
+	local y2 = math.max(py - hy, py + hy, my - hy, my + hy)
+	b.x, b.y, b.w, b.h = x1, y1, x2 - x1, y2 - y1
 	return b
+end
+
+
+-- the y of casket e's solid top (the lid, or once open the box's top)
+-- along its tilt, at x or, past its ends, at the end nearer x; and the
+-- x of its ends. physics:crates stands things on it
+function caskets:top(e, x)
+	local up = e.h - (e.opened and self.lid or 0)
+	local c, s = math.cos(e.angle), math.sin(e.angle)
+	local mx, my = e.x + e.w / 2 + s * up, e.y + e.h - c * up
+	local x1, x2 = mx - c * e.w / 2, mx + c * e.w / 2
+	x = math.max(x1, math.min(x2, x))
+	return my + (x - mx) * s / c, x1, x2
 end
 
 
