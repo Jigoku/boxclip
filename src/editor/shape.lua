@@ -520,7 +520,8 @@ function editor:drawshape()
 end
 
 
--- the hint while shaping, or a moment's notice, at the top (on screen)
+-- the hint while shaping, or a moment's notice, or link mode's hint, at
+-- the top (on screen)
 function editor:drawshapehint()
 	local f = ui.theme.fonts.body
 	local x, y = love.graphics.getWidth() / 2, 70
@@ -531,5 +532,7 @@ function editor:drawshapehint()
 			self.shapelevel == 0 and "points: corners only," or ("points every " .. math.round(self.shapespacing) .. "px,"), { key = editor:keyname(self.binds.shape) }, "done" }, x, y, 1, f)
 	elseif self.notetime > 0 then
 		ui.toast(self.note, x, y, math.min(1, self.notetime * 2), f)
+	elseif self.linking then
+		self:drawlinkhint(x, y, f)
 	end
 end

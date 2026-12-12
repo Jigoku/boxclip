@@ -74,6 +74,7 @@ editor.help = {
 		{ { key(b.surfacesel), "+", mouse("Wheel") }, "platform surface (0: none)" },
 		{ { mouse("Middle click") }, "send it to the back" },
 		{ { key(b.shape) }, "shape a platform or hole (its hint shows how)" },
+		{ { key(b.link) }, "link a gate to a brute (its hint shows how)" },
 		{ { key(b.showinfo) }, "show its position" },
 	} },
 	{ "General", {

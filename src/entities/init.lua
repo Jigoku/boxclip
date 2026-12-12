@@ -35,6 +35,11 @@ local path = "entities/"
 		label(e)          its name as the editor shows it (default: type or
 		                  group)
 		behind(e)         B over it (eg; a platform solid or one-way)
+		link(e, target)   link mode (K, editor/link.lua) linked it to target,
+		                  or to nothing (nil); return false and why (a
+		                  line) to refuse
+		links(e)          the entities it's linked to, for the lines the
+		                  editor draws to them
 	and shape, a module with refit(e), reshape(e) and unshape(e): shape mode
 	(Q, editor/shape.lua) can give its entities an outline (as platforms)
 	module:selectbounds(e) may give its fixed selectable area (editor:bounds)

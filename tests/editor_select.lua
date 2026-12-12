@@ -565,3 +565,73 @@ T.job("nudge", {
 		editor.gridscale = 1
 	end,
 })
+
+
+-- link mode (K): from a gate, a crate is refused (a toast, and it goes
+-- on), a brute links (taking the lowest free link id), a click on nothing
+-- links to nothing and places nothing, Escape cancels without leaving
+-- the editor; the link is saved
+T.job("link mode", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local g = put("gate", -250, -300, 32, 200)
+		local c = put("crate", -100, -300)
+		local b = put("brute", 100, -400)
+		local k = editor.binds.link
+		local function startlink()
+			T.check(hover(g), "could not point at the gate")
+			love.keypressed(k)
+			T.check(editor.linking == g, "K over the gate didn't start linking")
+		end
+		-- a click, through the game's handlers, at world x, y
+		local function click(x, y)
+			point(x, y)
+			editor:selection()
+			local sx, sy = camera:toCameraCoords(x, y)
+			T.mouse.pressed(sx, sy, 1)
+			T.mouse.released(sx, sy, 1)
+		end
+
+		startlink()
+		T.check(hover(c), "could not point at the crate")
+		love.keypressed(k)
+		T.check(editor.linking == g and g.link == nil, "a gate linked to a crate: link %s", tostring(g.link))
+		T.check(editor.notetime > 0, "no toast for a refused link")
+
+		T.check(hover(b), "could not point at the brute")
+		love.keypressed(k)
+		T.check(not editor.linking, "linking went on after linking to a brute")
+		T.check(g.link == 1 and b.movespeed == 1 and b.speedorigin == 1, "gate link %s, brute id %s (saved %s), want 1",
+			tostring(g.link), tostring(b.movespeed), tostring(b.speedorigin))
+		T.check(#gates:brutes(g) == 1, "the gate waits for %d brutes, not 1", #gates:brutes(g))
+
+		local n = E.count()
+		startlink()
+		click(-150, -150)
+		T.check(not editor.linking and g.link == nil, "a click on nothing: linking %s, link %s",
+			tostring(editor.linking ~= nil), tostring(g.link))
+		T.check(E.count() == n, "a click on nothing while linking placed something")
+
+		startlink()
+		love.keypressed(binds.exit)
+		T.check(not editor.linking and mode == "editing", "Escape: linking %s, mode %s", tostring(editor.linking ~= nil), mode)
+
+		startlink()
+		local bx, by, bw, bh = editor:bounds(b)
+		click(bx + bw / 2, by + bh / 2)
+		T.check(not editor.linking and g.link == 1 and b.movespeed == 1, "a click on the brute: link %s, id %s",
+			tostring(g.link), tostring(b.movespeed))
+		T.check(E.count() == n, "a click on the brute while linking placed something")
+
+		editor:clearsel()
+		mapio:savemap("test_link.lua")
+		T.check(T.loadmap("test_link.lua", "editing"), "saved map did not load")
+		local lg, lb = world.entities.gate[1], nil
+		for _, e in ipairs(world.entities.enemy) do
+			if e.type == "brute" then lb = e end
+		end
+		T.check(lg and lg.link == 1 and lb and lb.movespeed == 1, "after reload: gate link %s, brute id %s",
+			tostring(lg and lg.link), tostring(lb and lb.movespeed))
+	end,
+})

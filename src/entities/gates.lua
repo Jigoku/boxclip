@@ -34,6 +34,9 @@ entities:register("gate", gates, {
 		local link = e.link and "," .. e.link or ""
 		return "gates:add(" .. math.round(e.x) .. "," .. math.round(e.y) .. "," .. math.round(e.h) .. link .. ")"
 	end,
+	-- link mode (K): to a brute, or to nothing (every brute)
+	link = function(e, target) return gates:link(e, target) end,
+	links = function(e) return gates:brutes(e) end,
 })
 entities:palette("gate", "gate", {
 	drag = function(x, y, w, h) gates:add(x, y, h) end,
@@ -81,6 +84,32 @@ function gates:solid(e)
 	if e.open >= 1 then return nil end
 	local b = e.box
 	return b.x, b.y, b.w, b.h
+end
+
+
+-- link gate e to a brute (nil: to every brute); a brute with no link id
+-- takes the lowest free one (none a brute or gate has)
+function gates:link(e, target)
+	if not target then
+		e.link = nil
+		return true
+	end
+	if target.type ~= "brute" then return false, "A gate links to a brute" end
+	if not target.movespeed or target.movespeed == 0 then
+		local used = {}
+		for _, enemy in ipairs(world.entities.enemy) do
+			if enemy.type == "brute" then used[enemy.movespeed] = true end
+		end
+		for _, g in ipairs(world.entities.gate) do
+			if g.link then used[g.link] = true end
+		end
+		local id = 1
+		while used[id] do id = id + 1 end
+		-- (speedorigin is what's saved)
+		target.movespeed, target.speedorigin = id, id
+	end
+	e.link = target.movespeed
+	return true
 end
 
 

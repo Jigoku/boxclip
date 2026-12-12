@@ -63,7 +63,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | Test | Covers | Run for |
 |---|---|---|
 | `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps; `docs/codemap.md` names every Lua file in `src/` (but `maps/`, `themes/` and the submodules) | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
-| `editor_select` | selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N) | `src/editor/` init, selection, snap, draw |
+| `editor_select` | selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N), link mode (K) | `src/editor/` init, selection, snap, draw, `link.lua` |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |
 | `editor_view` | grid fade, zoom, zoom while play testing, the camera at any frame rate | the editor's camera, zoom, grid |

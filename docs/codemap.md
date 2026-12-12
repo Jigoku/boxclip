@@ -36,7 +36,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 
 | File | What it holds |
 |---|---|
-| `entities/init.lua` | the registry: `entities:register(list, module, def)` (editor hooks: texture, surface, rotate, select, attribute, paste, label, behind); `entities:palette`; `entities:owner(e)`; `entities:debugbox` for each type's `drawdebug` |
+| `entities/init.lua` | the registry: `entities:register(list, module, def)` (editor hooks: texture, surface, rotate, select, attribute, paste, label, behind, link, links); `entities:palette`; `entities:owner(e)`; `entities:debugbox` for each type's `drawdebug` |
 | `entities/platforms.lua` | platforms: solid or one-way (`clip`, `platforms.placeclip`, B), moving and swinging, surfaces and textures, shaped outlines; `platforms:add` takes a table of fields (`platforms.fields`), `platforms:savetext` writes one |
 | `entities/holes.lua` | holes cut out of platforms |
 | `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type. A type's `drawdebug` is optional: `enemies:debugbox` is drawn without one; `enemies:debugpath` draws a path. `enemies:kill(e)` calls its type's optional `kill`. Spikes and icicles have styles (`enemies:styles`, `e.style`, `enemies:image`) on the texture wheel. A type's optional `drawhud` draws over the game, on screen (`enemies:drawhud`, from `world:drawhud`): the brute's health bar (`enemies/brute.lua`, a boss that throws boulders; its throws in `movedist`, its link id in `movespeed`; art from `tools/genbrute.py`) |
@@ -59,6 +59,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
 | `editor/mapsettings.lua`, `saveprompt.lua` | map settings (F2), the save prompt (F3) |
 | `editor/shape.lua` | shape mode (Q): outlines of platforms and holes, their handles (`cursorat`, `shapesel`), the fog over the rest |
+| `editor/link.lua` | link mode (K): linking an entity whose list has a `link` hook (a gate) to another (a brute), its hint, and the dashed lines to what each is linked to (`links` hook, `drawlinks`) |
 | `editor/toolbar.lua` | the bar along the bottom |
 | `editor/undo.lua` | undo and redo (below) |
 

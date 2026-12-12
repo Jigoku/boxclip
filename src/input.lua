@@ -156,6 +156,10 @@ function keypressed(key)
 		--and shaping a platform (Escape ends it, not the editor)
 		editor:shapekey(key)
 		return
+	elseif mode == "editing" and editor.linking and key ~= binds.console then
+		--and linking (Escape cancels it, not the editor)
+		editor:linkkey(key)
+		return
 	else
 		if key == binds.console then
 			console:toggle()

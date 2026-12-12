@@ -185,6 +185,7 @@ function editor:update(dt)
 	--update active entity selection (not under the save prompt or settings)
 	if not self:modal() then self:selection() end
 	self:updateshape(dt)
+	self:updatelink()
 
 	--adjust mmap scale
 	self.mmapscale = camera.scale*self.mmapzoom
@@ -311,6 +312,7 @@ function editor:keypressed(key)
 		if key == self.binds.entseldown then self.entsel = math.max(1, self.entsel - 1) end
 		if key == self.binds.pause then self.paused = not self.paused end
 		if key == self.binds.shape then self:startshape() end
+		if key == self.binds.link then self:startlink() end
 		if key == self.binds.delete then self:remove() end
 		if key == self.binds.entcopy then self:copy() end
 		if key == self.binds.entpaste then self:paste() end
@@ -524,7 +526,7 @@ end
 
 function editor:mousepressed(x,y,button)
 	--a press is only ever the toolbar's or a form's until its own release
-	self.toolbarpress, self.modalpress = nil, nil
+	self.toolbarpress, self.modalpress, self.linkpress = nil, nil, false
 	--a press under a form is the form's, and so is its release, even if
 	--the press closed the form (Cancel, Save)
 	if self:modal() then
@@ -561,6 +563,10 @@ function editor:mousepressed(x,y,button)
 		self:shapepressed(world_x, world_y, button)
 		return
 	end
+	if self.linking then
+		self:linkpressed(button)
+		return
+	end
 	self.mouse.pressed.x = self:snap(world_x)
 	self.mouse.pressed.y = self:snap(world_y)
 	self.mouse.old_pos.x = self.mouse.pressed.x
@@ -583,6 +589,11 @@ function editor:mousereleased(x,y,button)
 	self.modalpress, self.toolbarpress = nil, nil
 	if modal or toolbar or self:modal() then return end
 	if not editing then return end
+	-- the release of a press that linked (or of one while linking)
+	if self.linkpress or self.linking then
+		self.linkpress = false
+		return
+	end
 	if self.shaping then
 		self:shapereleased(self:mouseworld(x, y))
 		return
@@ -745,6 +756,7 @@ function editor:draw()
 		camera:attach()
 			self:drawshapefog()
 			self:drawgrid()
+			if not self.shaping then self:drawlinks() end
 			if self.shaping then
 				self:drawshape()
 			else
@@ -981,6 +993,7 @@ require "editor/browser"
 require "editor/toolbar"
 require "editor/help"
 require "editor/shape"
+require "editor/link"
 require "editor/undo"
 
 

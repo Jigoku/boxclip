@@ -151,3 +151,30 @@ T.job("no undo reads for play testing, zoom or the palette", {
 		camera.scale = scale
 	end,
 })
+
+
+-- a link (K, link mode) is one step: undone, the gate and brute are as
+-- they were
+T.job("undoing a link", {
+	setup = function()
+		editmap()
+		local g = E.put("gate", -250, -300, 32, 200)
+		local b = E.put("brute", 100, -400)
+		local steps = #editor.undos
+		T.check(hover(g), "could not point at the gate")
+		love.keypressed(editor.binds.link)
+		T.check(hover(b), "could not point at the brute")
+		love.keypressed(editor.binds.link)
+		T.check(g.link == 1, "the gate didn't link: %s", tostring(g.link))
+		T.check(#editor.undos == steps + 1, "%d steps for a link, not 1", #editor.undos - steps)
+		T.hold("lctrl")
+		love.keypressed(editor.binds.undo)
+		T.releaseall()
+		local ug, ub = world.entities.gate[1], nil
+		for _, e in ipairs(world.entities.enemy) do
+			if e.type == "brute" then ub = e end
+		end
+		T.check(ug and ug.link == nil and ub and ub.movespeed == 0, "after undo: gate link %s, brute id %s",
+			tostring(ug and ug.link), tostring(ub and ub.movespeed))
+	end,
+})
