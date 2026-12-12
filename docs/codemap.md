@@ -28,7 +28,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `game/hud.lua` | drawing over the game: act splash (`world:initsplash`, `drawsplash`), `world:drawhud` (and `enemies:drawhud`), `drawpause`, `drawscoreboard`, the debug overlay (`world:drawdebug`) |
 | `game/doors.lua` | doorways (`world:enterdoor` / `leavedoor`, through `world.stack`) and `world.mapsettings`, the settings a map file sets |
 | `game/player.lua` | the player: movement, states and sprites (`player.sprite.idle`, …), and the camera following it |
-| `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`); crates as solid boxes (`physics:crates`, `physics:solidbox`), caskets solid only from above |
+| `game/physics.lua` | movement against platforms, slopes (`physics:shaped`), falls (`physics.maxfall`); crates as solid boxes (`physics:crates`, `physics:solidbox`), caskets solid only from above, shut gates as walls (`physics:wall`, also from `physics:crates`) |
 | `game/collision.lua` | AABB and polygon tests, wrapping HC |
 | `game/particles.lua`, `weather.lua`, `popups.lua` | dust and debris; snow, rain and wisps; score popups |
 
@@ -41,6 +41,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `entities/holes.lua` | holes cut out of platforms |
 | `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type. A type's `drawdebug` is optional: `enemies:debugbox` is drawn without one; `enemies:debugpath` draws a path. `enemies:kill(e)` calls its type's optional `kill`. Spikes and icicles have styles (`enemies:styles`, `e.style`, `enemies:image`) on the texture wheel. A type's optional `drawhud` draws over the game, on screen (`enemies:drawhud`, from `world:drawhud`): the brute's health bar (`enemies/brute.lua`, a boss that throws boulders; its throws in `movedist`, its link id in `movespeed`; art from `tools/genbrute.py`) |
 | `entities/caskets.lua` | caskets: tilt to a slope they rest on (`e.angle`, from `physics:shaped`'s `object.slope`); solid only from above, through `physics:crates` (`caskets:solid`; `caskets:top`, its tilted top, `object.oncasket`); landing on one opens it (`caskets:open`) and throws gems (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; styles on the texture wheel |
+| `entities/gates.lua` | gates: a portcullis, shut until the brutes it waits for (`link`, their `movespeed`; none: every brute) are beaten, then open (`e.open`, 0 to 1, opening only in game mode); its shut part's box (`e.box`, `gates:solid`) is a wall to everything `physics:crates` moves; art from `tools/gengate.py` |
 | `entities/pickups.lua`, `coins.lua`, `crates.lua`, `props.lua`, `decals.lua`, `springs.lua`, `bumpers.lua`, `traps.lua`, `portals.lua`, `checkpoints.lua`, `materials.lua`, `tips.lua`, `chainlink.lua` | one file per entity list (portals: doorways too, `portals:targets`; materials: lava, death; springs: `springs:touched` tests the player's whole step, from `player.fromx`/`fromy`) |
 
 ## Editor (`editor/`)
@@ -52,7 +53,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `editor/selection.lua` | selecting: what's under the pointer (`editor:selection`, `entityat`, `onentity`), an entity's selectable area (`bounds`, or its `selectbounds`), `entname`, `behind`, `clearsel`, `selected`, `isdraggable` |
 | `editor/draw/grid.lua` | drawing the grid (`drawgrid`) and the checkerboard while editing (`drawchecker`, `editor.checker*`) |
 | `editor/draw/selection.lua` | drawing selection: the selection box or a shaped platform's outline (`drawselbox`), what a click would place, the pointer (`drawcursor`), swing pivots (`drawpivots`) |
-| `editor/draw/status.lua` | the overlays: the key strip at the top left (`editor.keystripkeys`, `keystrip`, `drawkeystrip`, `keystripbottom`), the status box (`drawstatus`), entity coordinates (`drawinfo`), the minimap (`drawmmap`, `mmapbox`, `drawmmappanel`; each list's colour is its `mmap`, by kind: platforms grey (whatever the theme), treasure yellow, green, amber; danger red; bouncy magenta, pink; wooden brown, tan; progress cyan, blue, the goal white; scenery none), the texture and music menus, `editor:toast` |
+| `editor/draw/status.lua` | the overlays: the key strip at the top left (`editor.keystripkeys`, `keystrip`, `drawkeystrip`, `keystripbottom`), the status box (`drawstatus`), entity coordinates (`drawinfo`), the minimap (`drawmmap`, `mmapbox`, `drawmmappanel`; each list's colour is its `mmap`, by kind: platforms grey (whatever the theme), treasure yellow, green, amber; danger red; bouncy magenta, pink; wooden brown, tan; iron pale steel; progress cyan, blue, the goal white; scenery none), the texture and music menus, `editor:toast` |
 | `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
 | `editor/help.lua` | the help window (H), built from the binds (`helplayout`, `helpscroll`) |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |

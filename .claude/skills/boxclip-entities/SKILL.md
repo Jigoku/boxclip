@@ -21,6 +21,7 @@ Start from `bumpers.lua` (register, palette, `add`, `update`, `draw` in about 90
 - **`save(e)`** returns the `add` call that makes it again, or nil. Arguments added later are optional, saved only when set, so existing maps still load (AGENTS.md, Maps). Change `src/maps/` if a signature changes.
 - **Draw** only what `world:inview(e)` says is on screen; count them into `world.<list>s` as the others do; debug outline when `editing or game.debug`.
 - **Collision** in update paths with `collision:check` (plain AABB), not new HC shapes.
+- **Solid things:** `physics:crates` is what moving things call to be stopped by crates, caskets and shut gates (`physics:wall`). Something new that should stop them goes there; a mover that should be stopped calls it.
 - **Fields to leave alone:** `e.shape` is the HC shape `collision:rebuild` gives anything with `w` and `h`; `selected` is the editor's.
 
 ## A new enemy type

@@ -151,7 +151,7 @@ end
 
 -- where along a boulder's step from x1, y1 to x2, y2 it first hits
 -- something solid: a solid platform (a shaped one by its outline), the
--- top of a one-way one coming down, or a crate; or nil
+-- top of a one-way one coming down, a crate or a shut gate; or nil
 function brute:solidat(x1, y1, x2, y2)
 	local r = self.radius * 0.6
 	local first
@@ -171,6 +171,10 @@ function brute:solidat(x1, y1, x2, y2)
 	end
 	for _, c in ipairs(world.entities.crate) do
 		if not c.destroyed then hit(segbox(x1, y1, x2, y2, c.x, c.y, c.w, c.h, r)) end
+	end
+	for _, g in ipairs(world.entities.gate) do
+		local x, y, w, h = gates:solid(g)
+		if x then hit(segbox(x1, y1, x2, y2, x, y, w, h, r)) end
 	end
 	return first
 end

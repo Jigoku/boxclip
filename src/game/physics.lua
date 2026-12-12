@@ -248,6 +248,16 @@ function physics:crates(object,dt)
 		end
 	end
 
+	-- shut gates are walls (gates.lua)
+	for _, gate in ipairs(world.entities.gate) do
+		if gate.open < 1 then
+			local box = gate.box
+			if collision:swept(object, box) or collision:crossed(object, box) then
+				self:wall(object, box)
+			end
+		end
+	end
+
 	-- caskets are solid only from above, as a one-way platform, so they
 	-- can be walked past and jumped up through; they don't break. The
 	-- player landing on a closed one opens it, and hops off it. Its top
@@ -341,6 +351,32 @@ function physics:solidbox(object, box, dt)
 				object.xvel = 0
 			end
 		end
+	end
+end
+
+
+-- object against a wall's box (a shut gate): stopped at its sides, its
+-- top and its bottom. Unlike a crate's, sliding doesn't pass it and a
+-- jump onto it doesn't bounce
+function physics:wall(object, box)
+	if collision:top(object, box) and object.yvel <= 0 then
+		object.carried, object.candrop = true, false
+		object.newY = box.y - object.h - self.gap
+		if object.bounce then
+			self:bounce(object)
+		else
+			object.jumping = false
+			object.yvel = 0
+		end
+	elseif collision:bottom(object, box) and not collision:left(object, box) and not collision:right(object, box) then
+		object.newY = box.y + box.h + self.gap
+		if object.yvel > 0 then object.yvel = 0 end
+	elseif collision:right(object, box) then
+		object.newX = box.x + box.w + self.gap
+		object.xvel, object.xvelboost = 0, 0
+	elseif collision:left(object, box) then
+		object.newX = box.x - object.w - self.gap
+		object.xvel, object.xvelboost = 0, 0
 	end
 end
 

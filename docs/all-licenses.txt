@@ -186,6 +186,7 @@ data/images/enemies/claude/idle.png, jump.png, squash.png, step.png
   (tools/genclaude.py)
 data/images/enemies/claw/body.png, mount.png, pincer.png  (tools/genclaw.py)
 data/images/enemies/turret/base.png, head.png  (tools/genturret.py)
+data/images/gates/housing.png, bars.png, tips.png  (tools/gengate.py)
 data/images/materials/lava.png  (tools/genlava.py), death.png
 data/images/pickups/gem.png, gems/  (tools/gengems.py)
 data/images/springs/spring_s.png, spring_m.png, spring_l.png,
