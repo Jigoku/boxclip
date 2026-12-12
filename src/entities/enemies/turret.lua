@@ -231,7 +231,7 @@ function turret:checkCollision(enemy, dt)
 	if mode == "game" and player.alive and collision:check(player.newX,player.newY,player.w,player.h,
 		enemy.x+4,enemy.y+4,enemy.w-8,enemy.h-8)
 	and collision:above(player,enemy) and (player.jumping or player.invincible or player.sliding) then
-		player.yvel = -player.jumpheight
+		player.yvel = player.jumpheight
 		popups:add(enemy.x+enemy.w/2,enemy.y+enemy.h/2,"+"..enemy.score)
 		player.score = player.score + enemy.score
 		enemies:kill(enemy)

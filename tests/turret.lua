@@ -5,8 +5,8 @@
 	turret: stays where it is placed, sweeps idle, and when the player
 	comes close it tracks them and fires shots that kill them, at any
 	frame rate; not through a platform, not behind it, not out of range,
-	not in the editor. A jump on it breaks it. Its direction is kept on
-	save and reload
+	not in the editor. A jump on it breaks it, bouncing the player up.
+	Its direction is kept on save and reload
 --]]
 
 -- the widest solid platform the player stands over
@@ -135,6 +135,8 @@ T.job("a jump on a turret breaks it", {
 		T.check(not t.alive, "a jump on the turret didn't break it")
 		T.check(player.score > score, "breaking the turret scored nothing")
 		T.check(player.alive, "the player died breaking it")
+		-- up is positive yvel
+		T.check(player.yvel == player.jumpheight, "the player didn't bounce up off it (yvel %d)", player.yvel)
 	end,
 })
 
