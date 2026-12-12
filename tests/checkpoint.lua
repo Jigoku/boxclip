@@ -4,7 +4,8 @@
 --[[
 	checkpoint: touching one switches it on once, sets the spawn and saves
 	the world; after a death the player respawns at it, still on (not
-	switched on a second time), and it plays its respawn effect. Each
+	switched on a second time), and it plays its respawn effect; touched
+	mid-slide, the respawn still stands on the ground. Each
 	style, saved and loaded with it; the wheel changes it keeping the
 	bottom middle in place; its animation is the same at any frame rate
 --]]
@@ -113,6 +114,33 @@ for s, name in ipairs(styles) do
 		end,
 	})
 end
+
+-- touched mid-slide (the player shorter and wider), the spawn is still
+-- for standing on it: after a death the player lands on the ground, not
+-- in it and through it
+T.job("touched mid-slide, the respawn stands on the ground", {
+	seconds = 6,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		world.splash.opacity = 0
+		player.lives = 3
+		local e = checkpoints:add(player.x + 120, 0, 1)
+		e.y = -e.h
+		collision:rebuild()
+		local slide = player.sprite.slide[1]
+		player.w, player.h = slide:getWidth(), slide:getHeight()
+		checkpoints:activate(e)
+		job.stand = player.sprite.idle[1]:getHeight()
+		T.check(player.spawnY == -job.stand, "spawn y %s, not %d (standing on the ground)", tostring(player.spawnY), -job.stand)
+		player:die("test")
+	end,
+	finish = function(job)
+		T.check(player.alive, "never respawned")
+		local feet = player.y + player.h
+		T.check(math.abs(feet) < 1, "the player's feet are at %.1f after the respawn, not on the ground at 0", feet)
+	end,
+})
+
 
 -- the same seconds switched on at different frame rates move it as far
 T.job("the animation is the same at any frame rate", {

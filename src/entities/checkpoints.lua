@@ -132,8 +132,12 @@ function checkpoints:activate(e)
 	e.activated = true
 	e.current = true
 	e.t = 0
-	player.spawnX = e.x+(e.w/2)-player.w/2
-	player.spawnY = e.y+e.h-player.h
+	-- standing on it, by the standing sprite's size: touched mid-slide, the
+	-- player's own is the slide's, shorter, and the spawn would be in the
+	-- ground, too far down to land on after a respawn
+	local stand = player.sprite.idle[1]
+	player.spawnX = e.x+(e.w/2)-stand:getWidth()/2
+	player.spawnY = e.y+e.h-stand:getHeight()
 	e.spawnx, e.spawny = player.spawnX, player.spawnY
 	world:savestate()
 	popups:add(e.x+e.w/2, e.y+e.h/2, "CHECKPOINT")
