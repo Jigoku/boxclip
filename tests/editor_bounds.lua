@@ -11,7 +11,7 @@
 -- enemies moved by physics (gravity, walking, hopping); their bounds
 -- follow real movement, not an animation, so they are allowed to change
 -- (a claude's follow its falls, not its hops: its own job, below)
-local physicsmovers = { walker = true, hopper = true, blob = true, goblin = true, shadow = true, claude = true }
+local physicsmovers = { walker = true, hopper = true, blob = true, goblin = true, shadow = true, claude = true, brute = true }
 
 local function key(e)
 	return e.group .. (e.type and ":" .. e.type or "")

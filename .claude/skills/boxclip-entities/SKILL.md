@@ -25,7 +25,7 @@ Start from `bumpers.lua` (register, palette, `add`, `update`, `draw` in about 90
 
 ## A new enemy type
 
-Start from `spike.lua` (57 lines). Register with `local t = enemies:register(name, {}, opts)`; `opts.hidden` keeps it off the palette, `opts.movedist` is a placed one's starting travel (100).
+Start from `spike.lua` (57 lines). Register with `local t = enemies:register(name, {}, opts)`; `opts.hidden` keeps it off the palette, `opts.movedist` and `opts.movespeed` are a placed one's starting travel and speed (100 each).
 
 | Field | | |
 |---|---|---|
@@ -37,6 +37,7 @@ Start from `spike.lua` (57 lines). Register with `local t = enemies:register(nam
 | `t:selectbounds(e)` | optional | a fixed selection area if it animates |
 | `t:kill(e)` | optional | let go of what it holds or fired |
 | `t:drawdebug(e, i)`, `t:drawshots(e)` | optional | own debug boxes; shots drawn even when it's out of view |
+| `t:drawhud(e)` | optional | drawn on screen over the game while it's alive (`enemies:drawhud`), eg; the brute's health bar |
 | `enemies:styles(name, file)` | optional | default, winter and hell art (`file.png`, `file_winter.png`, `file_hell.png`) for the texture wheel |
 
 - **One save line for all types** (`enemies.lua`, `save`): x, y, movespeed, movedist, dir, type, then angle (`e.angleorigin`) and style. A type can't add arguments of its own; fit its settings into those.

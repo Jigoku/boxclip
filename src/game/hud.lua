@@ -123,6 +123,9 @@ function world:drawhud()
 	end
 
 	love.graphics.draw(pickups.textures[pickups.slot("life")],20,h-40,0,0.5,0.5)
+
+	-- eg; a boss's health bar
+	enemies:drawhud()
 end
 
 --[[

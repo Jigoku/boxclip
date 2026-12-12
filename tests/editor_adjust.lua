@@ -214,6 +214,37 @@ T.job("a spikeball goes round from its start angle in the game", {
 })
 
 
+-- [ / ] set a brute's throws before it tires, 1 to 9 (placed with 3 and no
+-- link id), kept on save and reload
+T.job("a brute's throws", {
+	frames = 2,
+	setup = function()
+		editmap()
+		local e = put("brute", 200, -400)
+		T.check(e.movedist == 3 and e.movespeed == 0, "a placed brute: %s throws, link %s",
+			tostring(e.movedist), tostring(e.movespeed))
+		pick(e)
+		for _ = 1, 30 do editor:setattribute(1, 1 / 60) end
+		T.check(e.movedist == 5, "%d throws after half a second of ], want 5", e.movedist)
+		for _ = 1, 600 do editor:setattribute(1, 1 / 60) end
+		T.check(e.movedist == 9, "%d throws after holding ], want 9 at most", e.movedist)
+		for _ = 1, 1200 do editor:setattribute(-1, 1 / 60) end
+		T.check(e.movedist == 1, "%d throws after holding [, want 1 at least", e.movedist)
+		for _ = 1, 60 do editor:setattribute(1, 1 / 60) end
+		local want = e.movedist
+		editor:clearsel()
+		mapio:savemap("test_brute.lua")
+		T.check(T.loadmap("test_brute.lua", "game"), "saved map did not load")
+		local got
+		for _, other in ipairs(world.entities.enemy) do
+			if other.type == "brute" then got = other end
+		end
+		T.check(got and got.movedist == want and got.movespeed == 0, "after reload: %s throws (want %d), link %s",
+			tostring(got and got.movedist), want, tostring(got and got.movespeed))
+	end,
+})
+
+
 -- everything that swings (a platform, a spikeball) shows a yellow square
 -- on its pivot, the area a click selects it by; pointing there selects it
 T.job("swing pivots marked", {

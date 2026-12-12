@@ -81,6 +81,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | `pause` | pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide | `sound.lua`, pausing in `input.lua`, the slide sound |
 | `checkpoint` | switching on once, the spawn, respawning at one still on and its effect, each style saved and changed with the wheel, at any frame rate | `checkpoints.lua`, `player:respawn` |
 | `casket` | opening by landing, passing and standing on one, falling and tilting to slopes, its gems, saving its style, at any frame rate | `caskets.lua`, `physics:crates`/`solidbox`, thrown pickups |
+| `brute` | the boss: throws, then tires; a jump on it while tired, a touch while it fights, beaten at no health; a boulder's arc at any frame rate | `enemies/brute.lua`, `enemies:drawhud` |
 | `enemies` | a slide kill down a slope carries on, with no bounce (walker, goblin, shadow) | enemy kill checks (`entities/enemies/*.lua`) |
 | `springs`, `turret`, `claw`, `crusher`, `debris`, `weather` | their entity or system, at any frame rate (`debris`: crate debris and slide dust) | `springs.lua`, `enemies/turret.lua`, `enemies/claw.lua`, `enemies/crusher.lua`, `player.grabbed`, crates, `particles.lua`, `weather.lua` |
 | `screens` | screenshots of UI scenes (`SCENES=<text>`; `SHOTS=<file>` for one-off scenes) | `src/ui/`, `console.lua`, title, other drawing |

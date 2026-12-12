@@ -178,6 +178,8 @@ data/images/enemies/crusher.png, icicle.png, icicle_hell.png,
   Licence: CC BY-SA 4.0
 
 data/images/caskets/  (tools/gencasket.py)
+data/images/enemies/brute/idle.png, windup.png, tired.png, boulder.png
+  (tools/genbrute.py)
 data/images/checkpoints/beacon.png, gyro.png, pad.png, *_on.png,
   glow.png  (tools/gencheckpoint.py)
 data/images/enemies/claude/idle.png, jump.png, squash.png, step.png

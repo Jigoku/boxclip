@@ -14,7 +14,7 @@ Each generator's docstring already gives its usage, default output path, sizes a
 
 ## A new generator
 
-- **Sprites and props:** build on `genprops.py`'s base, as `gencasket`, `gencheckpoint`, `genclaw`, `gengems`, `gensprings` and `genturret` do:
+- **Sprites and props:** build on `genprops.py`'s base, as `genbrute`, `gencasket`, `gencheckpoint`, `genclaw`, `gengems`, `gensprings` and `genturret` do:
   ```python
   sys.dont_write_bytecode = True
   sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

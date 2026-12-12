@@ -104,8 +104,9 @@ end
 
 
 -- register an enemy type; called by each file in entities/enemies/
--- opts.hidden keeps the type out of the editor palette; opts.movedist is
--- the travel a placed one starts with (100 if not given)
+-- opts.hidden keeps the type out of the editor palette; opts.movedist and
+-- opts.movespeed are the travel and speed a placed one starts with (100
+-- if not given)
 function enemies:register(name, def, opts)
 	assert(not self.types[name], "duplicate enemy type: " .. name)
 	self.types[name] = def
@@ -113,7 +114,7 @@ function enemies:register(name, def, opts)
 		-- movespeed/movedist shouldn't be hardcoded here
 		entities:palette(name, "enemy", {
 			place = function(x, y)
-				enemies:add(x, y, 100, opts and opts.movedist or 100, editor.entdir, name, nil, enemies.style[name])
+				enemies:add(x, y, opts and opts.movespeed or 100, opts and opts.movedist or 100, editor.entdir, name, nil, enemies.style[name])
 			end,
 		})
 	end
@@ -204,6 +205,16 @@ function enemies:draw()
 		if def.drawshots then def:drawshots(enemy) end
 	end
 	world.enemies = count
+end
+
+
+-- what alive enemies draw over the game, on screen (world:drawhud): each
+-- whose type has a drawhud (eg; a boss's health bar)
+function enemies:drawhud()
+	for _, enemy in ipairs(world.entities.enemy) do
+		local def = self.types[enemy.type]
+		if enemy.alive and def.drawhud then def:drawhud(enemy) end
+	end
 end
 
 
