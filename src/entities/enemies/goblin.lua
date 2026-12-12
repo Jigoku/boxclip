@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
-local goblin = enemies:register("goblin", {})
+local goblin = enemies:register("goblin", { killable = true })
 enemies.textures["goblin" ] = textures:load("data/images/enemies/goblin/")
 
 function goblin:worldInsert(x,y,movespeed,movedist,dir,name)

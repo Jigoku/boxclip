@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
-local walker = enemies:register("walker", {})
+local walker = enemies:register("walker", { killable = true })
 
 walker.sprite = love.graphics.newImage("data/images/enemies/walker/walker.png")
 walker.size = 50   -- size of each frame

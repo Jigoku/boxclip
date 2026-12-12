@@ -11,7 +11,7 @@
 	The images are made by tools/genturret.py
 --]]
 
-local turret = enemies:register("turret", {})
+local turret = enemies:register("turret", { killable = true })
 turret.base = love.graphics.newImage("data/images/enemies/turret/base.png")
 turret.head = love.graphics.newImage("data/images/enemies/turret/head.png")
 enemies.textures["turret"] = { turret.base }

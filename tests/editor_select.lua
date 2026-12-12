@@ -567,10 +567,11 @@ T.job("nudge", {
 })
 
 
--- link mode (K): from a gate, a crate is refused (a toast, and it goes
--- on), a brute links (taking the lowest free link id), a click on nothing
--- links to nothing and places nothing, Escape cancels without leaving
--- the editor; the link is saved
+-- link mode (K): from a gate, a crate and a spike are refused (a toast,
+-- and it goes on), a brute links (taking the lowest free link id), a
+-- walker joins it, K on a linked one again unlinks it; a click on nothing
+-- unlinks the gate and places nothing, Escape cancels without leaving
+-- the editor; the links are saved
 T.job("link mode", {
 	frames = 2,
 	setup = function()
@@ -578,6 +579,8 @@ T.job("link mode", {
 		local g = put("gate", -250, -300, 32, 200)
 		local c = put("crate", -100, -300)
 		local b = put("brute", 100, -400)
+		local w = put("walker", 400, -300)
+		local sp = put("spike", -600, -300)
 		local k = editor.binds.link
 		local function startlink()
 			T.check(hover(g), "could not point at the gate")
@@ -598,19 +601,33 @@ T.job("link mode", {
 		love.keypressed(k)
 		T.check(editor.linking == g and g.link == nil, "a gate linked to a crate: link %s", tostring(g.link))
 		T.check(editor.notetime > 0, "no toast for a refused link")
+		T.check(hover(sp), "could not point at the spike")
+		love.keypressed(k)
+		T.check(editor.linking == g and sp.link == nil, "a gate linked to a spike: link %s", tostring(sp.link))
 
 		T.check(hover(b), "could not point at the brute")
 		love.keypressed(k)
 		T.check(not editor.linking, "linking went on after linking to a brute")
-		T.check(g.link == 1 and b.movespeed == 1 and b.speedorigin == 1, "gate link %s, brute id %s (saved %s), want 1",
-			tostring(g.link), tostring(b.movespeed), tostring(b.speedorigin))
-		T.check(#gates:brutes(g) == 1, "the gate waits for %d brutes, not 1", #gates:brutes(g))
+		T.check(g.link == 1 and b.link == 1 and b.movespeed == 0, "gate link %s, brute link %s (movespeed %s), want 1",
+			tostring(g.link), tostring(b.link), tostring(b.movespeed))
+		T.check(#gates:waitlist(g) == 1, "the gate waits for %d enemies, not 1", #gates:waitlist(g))
+
+		-- a walker joins, then K on it again takes it out, then back in
+		for _, want in ipairs({ 1, false, 1 }) do
+			startlink()
+			T.check(hover(w), "could not point at the walker")
+			love.keypressed(k)
+			T.check(not editor.linking and g.link == 1 and w.link == (want or nil), "the walker's link %s, want %s",
+				tostring(w.link), tostring(want or nil))
+		end
+		T.check(#gates:waitlist(g) == 2, "the gate waits for %d enemies, not 2", #gates:waitlist(g))
+		T.check(w.movespeed == 100, "linking changed the walker's speed to %s", tostring(w.movespeed))
 
 		local n = E.count()
 		startlink()
 		click(-150, -150)
-		T.check(not editor.linking and g.link == nil, "a click on nothing: linking %s, link %s",
-			tostring(editor.linking ~= nil), tostring(g.link))
+		T.check(not editor.linking and g.link == nil and b.link == 1, "a click on nothing: linking %s, link %s, brute's %s",
+			tostring(editor.linking ~= nil), tostring(g.link), tostring(b.link))
 		T.check(E.count() == n, "a click on nothing while linking placed something")
 
 		startlink()
@@ -620,18 +637,19 @@ T.job("link mode", {
 		startlink()
 		local bx, by, bw, bh = editor:bounds(b)
 		click(bx + bw / 2, by + bh / 2)
-		T.check(not editor.linking and g.link == 1 and b.movespeed == 1, "a click on the brute: link %s, id %s",
-			tostring(g.link), tostring(b.movespeed))
+		T.check(not editor.linking and g.link == 1 and b.link == 1, "a click on the brute: link %s, its %s",
+			tostring(g.link), tostring(b.link))
 		T.check(E.count() == n, "a click on the brute while linking placed something")
 
 		editor:clearsel()
 		mapio:savemap("test_link.lua")
 		T.check(T.loadmap("test_link.lua", "editing"), "saved map did not load")
-		local lg, lb = world.entities.gate[1], nil
+		local lg, lb, lw = world.entities.gate[1], nil, nil
 		for _, e in ipairs(world.entities.enemy) do
-			if e.type == "brute" then lb = e end
+			if e.type == "brute" then lb = e elseif e.type == "walker" then lw = e end
 		end
-		T.check(lg and lg.link == 1 and lb and lb.movespeed == 1, "after reload: gate link %s, brute id %s",
-			tostring(lg and lg.link), tostring(lb and lb.movespeed))
+		T.check(lg and lg.link == 1 and lb and lb.link == 1 and lw and lw.link == 1,
+			"after reload: gate link %s, brute's %s, walker's %s",
+			tostring(lg and lg.link), tostring(lb and lb.link), tostring(lw and lw.link))
 	end,
 })

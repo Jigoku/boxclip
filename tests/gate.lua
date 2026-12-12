@@ -4,9 +4,11 @@
 --[[
 	gate: shut, it stops the player walking into it from either side and
 	thrown fast at it at 10fps, a walker, and a boulder; it opens when the
-	brutes it waits for are beaten (linked, or every brute without a
-	link), not for another's; a death after the checkpoint brings the
-	brute back and shuts it again; it's saved and loaded with its link
+	enemies linked to it are all killed (brutes, or a group of other
+	types), not for another's; with no link, or no enemy linked, it stays
+	shut; an old map's brute (its link in movespeed) still opens its gate;
+	a death after the checkpoint brings the brute back and shuts it again;
+	it's saved and loaded with its link, and an enemy with its own
 --]]
 
 -- New Map with a wide floor at y 0 and nothing else, the player on it at
@@ -26,15 +28,19 @@ end
 
 -- a brute far from the player (so it doesn't fight), its link id link
 local function brute(x, link)
-	enemies:add(x, -113, link or 0, 3, 0, "brute")
+	enemies:add(x, -113, 0, 3, 0, "brute", nil, nil, link)
 	local e = world.entities.enemy[#world.entities.enemy]
 	collision:newShape(e)
 	return e
 end
 
--- a brute far away, so a gate with no link stays shut
-local function keepshut()
-	brute(3000, 99)
+-- an enemy of type name at x, standing on the floor, its link id link
+local function enemy(name, x, link)
+	enemies:add(x, -200, 100, 100, 0, name, nil, nil, link)
+	local e = world.entities.enemy[#world.entities.enemy]
+	e.y = -e.h
+	collision:newShape(e)
+	return e
 end
 
 
@@ -44,7 +50,6 @@ local function walk(label, from, key)
 		seconds = 2,
 		setup = function(job)
 			job.gate = arena(200)
-			keepshut()
 			player.x, player.newX = from, from
 			T.hold(binds[key])
 		end,
@@ -75,7 +80,6 @@ T.job("a shut gate stops the player thrown fast at it at 10fps", {
 	dt = function() return 1 / 10 end,
 	setup = function(job)
 		job.gate = arena(400)
-		keepshut()
 		player.xvel = 3000
 	end,
 	each = function(job)
@@ -91,7 +95,6 @@ T.job("a shut gate stops a walker", {
 	seconds = 4,
 	setup = function(job)
 		job.gate = arena(-200)
-		keepshut()
 		player.x, player.newX = 600, 600
 		enemies:add(-500, -51, 200, 600, 0, "walker")
 		local w = world.entities.enemy[#world.entities.enemy]
@@ -131,7 +134,7 @@ T.job("a shut gate breaks a boulder", {
 
 
 -- linked and unlinked gates, and when they open
-T.job("a gate opens when its brutes are beaten, not another's", {
+T.job("a gate opens when its brutes are beaten, not another's, and never unlinked", {
 	seconds = 5,
 	setup = function(job)
 		job.linked = arena(-300, 300, 1)
@@ -149,14 +152,14 @@ T.job("a gate opens when its brutes are beaten, not another's", {
 			job.killedtwo = true
 		elseif job.t >= 2.5 and not job.killedone then
 			T.check(job.linked.open == 0, "the linked gate opened for another brute: %.2f", job.linked.open)
-			T.check(job.any.open == 0, "the unlinked gate opened with a brute alive: %.2f", job.any.open)
+
 			enemies:kill(job.one)
 			job.killedone = true
 		end
 	end,
 	finish = function(job)
 		T.check(job.linked.open == 1, "the linked gate isn't open after its brute was beaten: %.2f", job.linked.open)
-		T.check(job.any.open == 1, "the unlinked gate isn't open after every brute was beaten: %.2f", job.any.open)
+		T.check(job.any.open == 0, "the unlinked gate opened: %.2f", job.any.open)
 		T.check(gates:solid(job.linked) == nil, "an open gate is still solid")
 	end,
 })
@@ -173,11 +176,73 @@ T.job("a gate stays shut in the editor", {
 	end,
 })
 
-T.job("a gate with no brute to wait for opens in the game", {
+T.job("a gate with no link, or no enemy with its link, stays shut", {
 	seconds = 2,
-	setup = function(job) job.gate = arena(-300) end,
+	setup = function(job)
+		job.gate = arena(-300)
+		job.empty = gates:add(-400, -300, 300, 5)
+	end,
 	finish = function(job)
-		T.check(job.gate.open == 1, "a gate with no brutes isn't open: %.2f", job.gate.open)
+		T.check(job.gate.open == 0, "a gate with no link opened: %.2f", job.gate.open)
+		T.check(job.empty.open == 0, "a gate with no enemy linked opened: %.2f", job.empty.open)
+	end,
+})
+
+
+-- a group: a walker and a goblin (far off, so they don't come near the
+-- player), and a spike (not killable, so never linked)
+T.job("a gate opens once every enemy in its group is killed", {
+	seconds = 4,
+	setup = function(job)
+		job.gate = arena(-300, 300, 1)
+		job.walker = enemy("walker", 1200, 1)
+		job.goblin = enemy("goblin", 1600, 1)
+		job.spike = enemy("spike", 2000, 1)
+		job.other = enemy("walker", 2300, 2)
+		collision:rebuild()
+	end,
+	each = function(job)
+		player.xvel = 0
+		if job.t >= 1 and not job.killedone then
+			T.check(job.spike.link == nil, "a spike took a link: %s", tostring(job.spike.link))
+			T.check(#gates:waitlist(job.gate) == 2, "the gate waits for %d enemies, not 2", #gates:waitlist(job.gate))
+			T.check(job.gate.open == 0, "the gate opened with its group alive: %.2f", job.gate.open)
+			enemies:kill(job.walker)
+			job.killedone = true
+		elseif job.t >= 2 and not job.killedtwo then
+			T.check(job.gate.open == 0, "the gate opened with one of its group alive: %.2f", job.gate.open)
+			enemies:kill(job.goblin)
+			job.killedtwo = true
+		end
+	end,
+	finish = function(job)
+		T.check(job.gate.open == 1, "the gate isn't open with its group killed: %.2f", job.gate.open)
+		T.check(job.other.alive, "the other walker died")
+	end,
+})
+
+
+-- a map saved before enemies had a link: a brute's link id in movespeed
+T.job("an old map's brute still opens its gate", {
+	seconds = 3,
+	setup = function(job)
+		job.gate = arena(-300, 300, 4)
+		enemies:add(2000, -113, 4, 3, 0, "brute")
+		job.brute = world.entities.enemy[#world.entities.enemy]
+		collision:newShape(job.brute)
+		T.check(job.brute.link == 4 and job.brute.movespeed == 0, "old brute: link %s, movespeed %s",
+			tostring(job.brute.link), tostring(job.brute.movespeed))
+	end,
+	each = function(job)
+		player.xvel = 0
+		if job.t >= 1 and not job.killed then
+			T.check(job.gate.open == 0, "the gate opened with its brute alive: %.2f", job.gate.open)
+			enemies:kill(job.brute)
+			job.killed = true
+		end
+	end,
+	finish = function(job)
+		T.check(job.gate.open == 1, "the gate isn't open after its old brute was beaten: %.2f", job.gate.open)
 	end,
 })
 
@@ -223,5 +288,33 @@ T.job("a gate is saved and loaded with its link", {
 		T.check(g[1].x == 100 and g[1].y == -300 and g[1].h == 200 and g[1].link == 3,
 			"first gate: %d,%d h %d link %s", g[1].x, g[1].y, g[1].h, tostring(g[1].link))
 		T.check(g[2].h == 150 and g[2].link == nil, "second gate: h %d link %s", g[2].h, tostring(g[2].link))
+	end,
+})
+
+
+-- an enemy's link is last on its save line (the angle and style before it
+-- filled in), and none is saved without one
+T.job("an enemy is saved and loaded with its link", {
+	frames = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		enemies:add(100, -300, 100, 100, 0, "walker", nil, nil, 3)
+		enemies:add(300, -300, 100, 100, 0, "walker")
+		enemies:add(500, -113, 0, 4, 0, "brute", nil, nil, 2)
+		local def = entities.lists.enemy
+		local lines = {}
+		for i, e in ipairs(world.entities.enemy) do lines[i] = def.save(e) end
+		T.check(lines[1]:match(',0,1,3%)$'), "a linked walker saved as %s", lines[1])
+		T.check(lines[2]:match('"walker"%)$'), "an unlinked walker saved as %s", lines[2])
+		T.check(lines[3]:match('^enemies:add%(500,%-113,0,4,0,"brute",0,1,2%)$'), "a linked brute saved as %s", lines[3])
+		mapio:savemap("test_gate_enemies.lua")
+		T.check(T.loadmap("test_gate_enemies.lua", "editing"), "saved map did not load")
+		local e = world.entities.enemy
+		T.check(#e == 3, "%d enemies after reload, not 3", #e)
+		if #e ~= 3 then return end
+		T.check(e[1].link == 3 and e[2].link == nil and e[3].link == 2, "links after reload: %s, %s, %s",
+			tostring(e[1].link), tostring(e[2].link), tostring(e[3].link))
+		T.check(e[1].movespeed == 100 and e[3].movedist == 4, "walker speed %s, brute throws %s",
+			tostring(e[1].movespeed), tostring(e[3].movedist))
 	end,
 })

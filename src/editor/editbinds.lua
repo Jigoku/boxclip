@@ -41,6 +41,6 @@ editor.binds = {
 	cameraboost = "lshift",
 	pause = "p",
 	shape = "q",
-	link = "k", -- link a gate to a brute
+	link = "k", -- link a gate to an enemy
 	undo = "z", -- with Ctrl; Ctrl+Shift for redo
 }

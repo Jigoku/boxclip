@@ -19,8 +19,8 @@ platforms:add({x=1200,y=-250,w=160,h=20,clip=true})
 platforms:add({x=1520,y=-130,w=160,h=20,clip=true})
 checkpoints:add(300,-60,1)
 -- the brute, three throws before it tires, and the gate past it, up to
--- the ceiling, waiting for any brute
-enemies:add(1900,-112,0,3,0,"brute")
-gates:add(2160,-560,560)
+-- the ceiling, linked to it
+enemies:add(1900,-112,0,3,0,"brute",0,1,1)
+gates:add(2160,-560,560,1)
 portals:add(-300,-80,"spawn")
 portals:add(2280,-60,"goal")

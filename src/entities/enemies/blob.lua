@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
  
-local blob = enemies:register("blob", {})
+local blob = enemies:register("blob", { killable = true })
 enemies.textures["blob"] = textures:load("data/images/enemies/blob/")
 
 function blob:worldInsert(x,y,movespeed,movedist,dir,name)

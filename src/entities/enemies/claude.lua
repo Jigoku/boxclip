@@ -8,7 +8,7 @@
 	otherwise, it kills. Art from tools/genclaude.py
 --]]
 
-local claude = enemies:register("claude", {})
+local claude = enemies:register("claude", { killable = true })
 
 claude.hopheight = 90 -- px, a hop's height
 claude.hopwait = 0.8  -- s on the ground between hops (up to a third more)

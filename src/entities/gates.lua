@@ -4,10 +4,10 @@
 --[[
 	Gates: an iron portcullis, 32px wide, its height dragged out in the
 	editor. Shut it's a wall (physics:crates stops what moves into it);
-	once the brutes it waits for are beaten, its bars slide up into its
-	housing and it stays open. It waits for the brutes whose link id
-	(their movespeed) is its link, or with no link, for every brute on the
-	map; with none to wait for it's open. It opens only in game mode, and
+	once the enemies it waits for are killed, its bars slide up into its
+	housing and it stays open. It waits for the enemies (any type that can
+	be killed) whose link id is its link; with no link, or no enemy with
+	it, it stays shut. It opens only in game mode, and
 	how far (open, 0 to 1) is on the gate, so a death puts it back as it
 	was at the checkpoint. The images are made by tools/gengate.py
 --]]
@@ -34,18 +34,18 @@ entities:register("gate", gates, {
 		local link = e.link and "," .. e.link or ""
 		return "gates:add(" .. math.round(e.x) .. "," .. math.round(e.y) .. "," .. math.round(e.h) .. link .. ")"
 	end,
-	-- link mode (K): to a brute, or to nothing (every brute)
+	-- link mode (K): an enemy joins or leaves its group; nothing unlinks it
 	link = function(e, target) return gates:link(e, target) end,
-	links = function(e) return gates:brutes(e) end,
+	links = function(e) return gates:waitlist(e) end,
 })
 entities:palette("gate", "gate", {
 	drag = function(x, y, w, h) gates:add(x, y, h) end,
 	thumbarea = { 32, 120 },
-	subtitle = function() return "opens when its brutes are beaten" end,
+	subtitle = function() return "opens when its enemies are killed" end,
 })
 
 
--- link: the link id of the brutes it waits for (nil: every brute)
+-- link: the link id of the enemies it waits for (nil: none, it stays shut)
 function gates:add(x, y, h, link)
 	local e = {
 		x = x or 0,
@@ -87,41 +87,51 @@ function gates:solid(e)
 end
 
 
--- link gate e to a brute (nil: to every brute); a brute with no link id
--- takes the lowest free one (none a brute or gate has)
+-- the lowest link id no enemy or gate has
+function gates:freelink()
+	local used = {}
+	for _, enemy in ipairs(world.entities.enemy) do
+		if enemy.link then used[enemy.link] = true end
+	end
+	for _, g in ipairs(world.entities.gate) do
+		if g.link then used[g.link] = true end
+	end
+	local id = 1
+	while used[id] do id = id + 1 end
+	return id
+end
+
+
+-- link mode (K) from gate e onto target: nil unlinks the gate; an enemy
+-- that can be killed joins its group (the gate takes the enemy's link id,
+-- or a free one, if it has none), or leaves it if already in it
 function gates:link(e, target)
 	if not target then
 		e.link = nil
 		return true
 	end
-	if target.type ~= "brute" then return false, "A gate links to a brute" end
-	if not target.movespeed or target.movespeed == 0 then
-		local used = {}
-		for _, enemy in ipairs(world.entities.enemy) do
-			if enemy.type == "brute" then used[enemy.movespeed] = true end
-		end
-		for _, g in ipairs(world.entities.gate) do
-			if g.link then used[g.link] = true end
-		end
-		local id = 1
-		while used[id] do id = id + 1 end
-		-- (speedorigin is what's saved)
-		target.movespeed, target.speedorigin = id, id
+	local def = target.group == "enemy" and enemies.types[target.type]
+	if not (def and def.killable) then return false, "A gate links to an enemy that can be killed" end
+	if e.link and target.link == e.link then
+		target.link = nil
+		return true
 	end
-	e.link = target.movespeed
+	e.link = e.link or target.link or self:freelink()
+	target.link = e.link
 	return true
 end
 
 
--- whether a brute is one gate e waits for
-function gates:waitsfor(e, brute)
-	return brute.type == "brute" and (not e.link or brute.movespeed == e.link)
+-- whether gate e waits for an enemy: one with its link id
+function gates:waitsfor(e, enemy)
+	return e.link ~= nil and enemy.link == e.link
 end
 
 
--- the brutes gate e waits for, whether beaten or not
-function gates:brutes(e)
+-- the enemies gate e waits for, dead or alive
+function gates:waitlist(e)
 	local t = {}
+	if not e.link then return t end
 	for _, enemy in ipairs(world.entities.enemy) do
 		if self:waitsfor(e, enemy) then t[#t + 1] = enemy end
 	end
@@ -134,9 +144,11 @@ function gates:update(dt)
 		-- (moved in the editor: the box follows)
 		if mode == "game" and e.open < 1 then
 			if not e.opening then
-				local waiting = false
-				for _, enemy in ipairs(world.entities.enemy) do
-					if enemy.alive and self:waitsfor(e, enemy) then waiting = true break end
+				-- open once it has enemies and every one is dead
+				local list = self:waitlist(e)
+				local waiting = #list == 0
+				for _, enemy in ipairs(list) do
+					if enemy.alive then waiting = true break end
 				end
 				if not waiting then
 					e.opening = true

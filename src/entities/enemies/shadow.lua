@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
-local shadow = enemies:register("shadow", {})
+local shadow = enemies:register("shadow", { killable = true })
 enemies.textures["shadow"] = textures:load("data/images/enemies/shadow/")
 
 function shadow:worldInsert(x,y,movespeed,movedist,dir,name)

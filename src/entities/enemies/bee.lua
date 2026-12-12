@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
  
-local bee = enemies:register("bee", {})
+local bee = enemies:register("bee", { killable = true })
 enemies.textures["bee"] = textures:load("data/images/enemies/bee/")
 
 function bee:worldInsert(x,y,movespeed,movedist,dir,name)

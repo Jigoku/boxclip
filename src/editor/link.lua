@@ -5,10 +5,10 @@
 	Link mode: K over an entity whose list has a link hook (a gate) starts
 	it, a line from it to the pointer. K or a click over another entity
 	links them (def.link(e, target)); one the hook refuses (a gate takes
-	only a brute) is said in a toast, and linking goes on. K or a click on
-	nothing links it to nothing (a gate: back to every brute). Escape or a
-	right click cancels. A link changes the map's text, so it's an undo
-	step as any other change is.
+	only an enemy that can be killed) is said in a toast, and linking goes
+	on. K or a click on nothing links it to nothing (a gate: none, so it
+	stays shut). Escape or a right click cancels. A link changes the map's
+	text, so it's an undo step as any other change is.
 
 	While editing, each entity whose list has a links hook draws a dashed
 	line to each entity it's linked to (def.links(e))

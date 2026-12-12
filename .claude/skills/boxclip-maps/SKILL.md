@@ -65,7 +65,7 @@ usually around y 0.
 | `pickups:add(x,y,type)` | `gem`, `life`, `magnet`, `shield`, `star` |
 | `crates:add(x,y,type)` | what it holds: `gem`, `life`, `shield`, ... |
 | `caskets:add(x,y,style)` | a chest (50x42) that opens when landed on and throws out five gems; `style` 1-3 (chest, jewel box, strongbox), left out at 1. Falls to what's under it, and tilts to a slope. Throws within 45° of its up, so leave room above |
-| `enemies:add(x,y,movespeed,movedist,dir,name,angle,style)` | walkers patrol `movedist` from x; `angle` only for a spikeball's start; `style` 1 to 3 (default, winter, hell) for spikes and icicles, with `angle` 0 before it |
+| `enemies:add(x,y,movespeed,movedist,dir,name,angle,style,link)` | walkers patrol `movedist` from x; `angle` only for a spikeball's start; `style` 1 to 3 (default, winter, hell) for spikes and icicles, with `angle` 0 before it; `link` a killable enemy's link id (the gates with that link open once every enemy with it is dead), with `angle` 0 and `style` 1 before it |
 | `springs:add(x,y,dir,type)` | `spring_s`/`_m`/`_l`; dir 0-3: up, right, down, left |
 | `traps:add(x,y,type,variant)` | `log` (variant 1-4), `bridge`, `brick` |
 | `props:add(x,y,dir,flip,type,angle)` | scenery; `data/images/props/` |

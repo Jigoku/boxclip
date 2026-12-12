@@ -39,9 +39,10 @@ Start from `spike.lua` (57 lines). Register with `local t = enemies:register(nam
 | `t:kill(e)` | optional | let go of what it holds or fired |
 | `t:drawdebug(e, i)`, `t:drawshots(e)` | optional | own debug boxes; shots drawn even when it's out of view |
 | `t:drawhud(e)` | optional | drawn on screen over the game while it's alive (`enemies:drawhud`), eg; the brute's health bar |
+| `t.killable` | optional | `true` (in the def given to `enemies:register`) when the player can kill one (`alive = false`): a gate can link to it (`gates.lua`) |
 | `enemies:styles(name, file)` | optional | default, winter and hell art (`file.png`, `file_winter.png`, `file_hell.png`) for the texture wheel |
 
-- **One save line for all types** (`enemies.lua`, `save`): x, y, movespeed, movedist, dir, type, then angle (`e.angleorigin`) and style. A type can't add arguments of its own; fit its settings into those.
+- **One save line for all types** (`enemies.lua`, `save`): x, y, movespeed, movedist, dir, type, then angle (`e.angleorigin`), style and link (`e.link`, a killable type's link id; set by `enemies:add`). A type can't add arguments of its own; fit its settings into those.
 - **Slide kills** (the player sliding into it): see `blob.lua`; the `enemies` test covers walker, goblin and shadow. Point to that code rather than copying it into another type.
 
 ## State on a death

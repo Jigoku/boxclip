@@ -11,14 +11,15 @@
 	little faster after each hit. At no health it's beaten, and the gates
 	waiting on it open (gates.lua). Touched outside tired, it kills.
 
-	Its one save line has no arguments of its own, so its settings are
-	fitted into it: movedist is how many throws before it tires ([ / ] in
-	the editor), and movespeed its link id (0 for none), set by linking a
-	gate to it (editor/link.lua). It fights only in game mode.
+	Its one save line has no arguments of its own, so its throws before it
+	tires are fitted into movedist ([ / ] in the editor). Its link id is
+	e.link, as any killable enemy's (enemies:add); maps saved before that
+	kept it in movespeed, which it's still read from. It doesn't move, so
+	movespeed is always 0. It fights only in game mode.
 	The images are made by tools/genbrute.py
 --]]
 
-local brute = enemies:register("brute", {}, { movedist = 3, movespeed = 0 })
+local brute = enemies:register("brute", { killable = true }, { movedist = 3, movespeed = 0 })
 brute.path = "data/images/enemies/brute/"
 brute.images = {
 	idle = love.graphics.newImage(brute.path .. "idle.png"),
@@ -78,8 +79,9 @@ function brute:worldInsert(x, y, movespeed, movedist, dir, name)
 		group = "enemy",
 		type = name,
 		alive = true,
-		-- its link id, and its throws before it tires (see the top)
-		movespeed = math.floor(tonumber(movespeed) or 0),
+		-- its throws before it tires, and an old map's link id (see the top)
+		movespeed = 0,
+		link = (tonumber(movespeed) or 0) >= 1 and math.floor(movespeed) or nil,
 		movedist = throws,
 		throwsheld = throws + 0.5,
 		dir = dir or 0,

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Zlib
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
  
-local hopper = enemies:register("hopper", {})
+local hopper = enemies:register("hopper", { killable = true })
 enemies.textures["hopper" ] = textures:load("data/images/enemies/hopper/")
 
 function hopper:worldInsert(x,y,movespeed,movedist,dir,name)

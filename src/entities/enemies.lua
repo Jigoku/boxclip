@@ -25,8 +25,11 @@ entities:register("enemy", enemies, {
 		local angle = e.angleorigin and e.angleorigin ~= 0 and ","..math.round(e.angleorigin * 1000) / 1000 or ""
 		-- a style other than the first, after the angle (0 if it has none)
 		local style = e.style and e.style ~= 1 and ","..e.style or ""
+		-- its link id (gates.lua), last, only when it has one
+		local link = e.link and ","..e.link or ""
+		if link ~= "" and style == "" then style = ","..(e.style or 1) end
 		if style ~= "" and angle == "" then angle = ",0" end
-		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..(e.speedorigin or e.movespeed)..","..e.movedist ..","..(e.dirorigin or e.dir)..","..mapio.quote(e.type)..angle..style..")"
+		return "enemies:add("..math.round(e.xorigin)..","..math.round(e.yorigin)..","..(e.speedorigin or e.movespeed)..","..e.movedist ..","..(e.dirorigin or e.dir)..","..mapio.quote(e.type)..angle..style..link..")"
 	end,
 	-- the wheel steps through a styled type's art; new ones take the last
 	-- chosen
@@ -104,6 +107,7 @@ end
 
 
 -- register an enemy type; called by each file in entities/enemies/
+-- def.killable: the player can kill one, so a gate can wait for it
 -- opts.hidden keeps the type out of the editor palette; opts.movedist and
 -- opts.movespeed are the travel and speed a placed one starts with (100
 -- if not given)
@@ -123,8 +127,10 @@ end
 
 
 -- angle: where it starts, for types that go round (a spikeball); style:
--- for a type with styles, which (1, the default, if not given)
-function enemies:add(x,y,movespeed,movedist,dir,name,angle,style)
+-- for a type with styles, which (1, the default, if not given); link: its
+-- link id, for a killable type: the gates with it open once every enemy
+-- with it is dead (gates.lua)
+function enemies:add(x,y,movespeed,movedist,dir,name,angle,style,link)
 	local def = self.types[name]
 	if not def then
 		console:warn("enemy", "unknown type %q", tostring(name))
@@ -137,6 +143,8 @@ function enemies:add(x,y,movespeed,movedist,dir,name,angle,style)
 	-- as added (movers turn, flipping these): what's saved
 	local e = world.entities.enemy[#world.entities.enemy]
 	e.speedorigin, e.dirorigin = e.movespeed, e.dir
+	link = tonumber(link)
+	if link and def.killable then e.link = link end
 	local images = self.styled[e.type]
 	if images then
 		e.style = math.max(1, math.min(#images, math.floor(tonumber(style) or 1)))
