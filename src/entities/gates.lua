@@ -34,9 +34,9 @@ entities:register("gate", gates, {
 		local link = e.link and "," .. e.link or ""
 		return "gates:add(" .. math.round(e.x) .. "," .. math.round(e.y) .. "," .. math.round(e.h) .. link .. ")"
 	end,
-	-- link mode (K): an enemy joins or leaves its group; nothing unlinks it
+	-- link mode (K): a killable enemy or lever joins or leaves its group
 	link = function(e, target) return gates:link(e, target) end,
-	links = function(e) return gates:waitlist(e) end,
+	links = function(e) return gates:links(e) end,
 })
 entities:palette("gate", "gate", {
 	drag = function(x, y, w, h) gates:add(x, y, h) end,
@@ -87,7 +87,7 @@ function gates:solid(e)
 end
 
 
--- the lowest link id no enemy or gate has
+-- the lowest link id no enemy, gate or lever has
 function gates:freelink()
 	local used = {}
 	for _, enemy in ipairs(world.entities.enemy) do
@@ -96,6 +96,9 @@ function gates:freelink()
 	for _, g in ipairs(world.entities.gate) do
 		if g.link then used[g.link] = true end
 	end
+	for _, lever in ipairs(world.entities.lever) do
+		if lever.link then used[lever.link] = true end
+	end
 	local id = 1
 	while used[id] do id = id + 1 end
 	return id
@@ -103,15 +106,16 @@ end
 
 
 -- link mode (K) from gate e onto target: nil unlinks the gate; an enemy
--- that can be killed joins its group (the gate takes the enemy's link id,
--- or a free one, if it has none), or leaves it if already in it
+-- that can be killed or a lever joins its group, or leaves it if already in it
 function gates:link(e, target)
 	if not target then
 		e.link = nil
 		return true
 	end
 	local def = target.group == "enemy" and enemies.types[target.type]
-	if not (def and def.killable) then return false, "A gate links to an enemy that can be killed" end
+	if not (target.group == "lever" or (def and def.killable)) then
+		return false, "A gate links to a lever or an enemy that can be killed"
+	end
 	if e.link and target.link == e.link then
 		target.link = nil
 		return true
@@ -119,6 +123,18 @@ function gates:link(e, target)
 	e.link = e.link or target.link or self:freelink()
 	target.link = e.link
 	return true
+end
+
+
+-- the targets linked to a gate, for the editor's link lines
+function gates:links(e)
+	local t = self:waitlist(e)
+	if e.link then
+		for _, lever in ipairs(world.entities.lever) do
+			if lever.link == e.link then t[#t + 1] = lever end
+		end
+	end
+	return t
 end
 
 
@@ -144,13 +160,23 @@ function gates:update(dt)
 		-- (moved in the editor: the box follows)
 		if mode == "game" and e.open < 1 then
 			if not e.opening then
-				-- open once it has enemies and every one is dead
+				-- a touched lever opens it immediately; otherwise, open
+				-- once it has enemies and every one is dead
 				local list = self:waitlist(e)
 				local waiting = #list == 0
 				for _, enemy in ipairs(list) do
 					if enemy.alive then waiting = true break end
 				end
-				if not waiting then
+				local pulled = false
+				if e.link then
+					for _, lever in ipairs(world.entities.lever) do
+						if lever.link == e.link and lever.active then
+							pulled = true
+							break
+						end
+					end
+				end
+				if pulled or not waiting then
 					e.opening = true
 					if world:inview(e) then sound:play(sound.effects["creek"]) end
 					console:debug("gate", "gate at %d,%d opens", math.round(e.x), math.round(e.y))

@@ -292,6 +292,63 @@ T.job("a gate is saved and loaded with its link", {
 })
 
 
+T.job("touching a linked lever opens its gate and death restores it", {
+	seconds = 2,
+	setup = function(job)
+		T.loadmap(mapio.newmap, "game")
+		world.splash.opacity = 0
+		world.entities.platform = {}
+		platforms:add({ x = -1500, y = 0, w = 4000, h = 80, clip = true })
+		player.x, player.y = 0, -player.h
+		player.newX, player.newY = player.x, player.y
+		player.xvel, player.yvel = 0, 0
+		job.gate = gates:add(400, -300, 300)
+		job.lever = levers:add(0, -levers.off:getHeight())
+		local ok, why = gates:link(job.gate, job.lever)
+		T.check(ok, "could not link lever to gate: %s", tostring(why))
+		T.check(#gates:links(job.gate) == 1 and gates:links(job.gate)[1] == job.lever,
+			"the gate's editor links do not include its lever")
+		collision:rebuild()
+		world:savestate()
+	end,
+	each = function(job)
+		player.xvel = 0
+		if job.t > 1 and not job.checked then
+			T.check(job.lever.active, "the player did not pull the touched lever")
+			T.check(job.gate.open > 0, "the linked gate did not start opening")
+			job.checked = true
+		end
+	end,
+	finish = function(job)
+		T.check(job.lever.active, "the lever did not remain pulled")
+		T.check(job.gate.open == 1, "the linked gate did not open fully: %.2f", job.gate.open)
+		world:loadstate()
+		T.check(not world.entities.lever[1].active, "a death state kept the lever pulled")
+		T.check(world.entities.gate[1].open == 0, "a death state kept the gate open")
+	end,
+})
+
+
+T.job("a lever and its gate link are saved and loaded", {
+	frames = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local gate = gates:add(100, -300, 200)
+		local lever = levers:add(20, -300)
+		local ok, why = gates:link(gate, lever)
+		T.check(ok, "could not link lever to gate: %s", tostring(why))
+		mapio:savemap("test_gate_lever.lua")
+		T.check(T.loadmap("test_gate_lever.lua", "editing"), "saved map did not load")
+		local g, l = world.entities.gate[1], world.entities.lever[1]
+		T.check(g and l and g.link ~= nil and l.link == g.link,
+			"gate/lever links after reload: %s, %s", tostring(g and g.link), tostring(l and l.link))
+		if g and l then
+			T.check(gates:links(g)[1] == l, "the reloaded gate does not link to the lever")
+		end
+	end,
+})
+
+
 -- an enemy's link is last on its save line (the angle and style before it
 -- filled in), and none is saved without one
 T.job("an enemy is saved and loaded with its link", {

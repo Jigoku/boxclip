@@ -94,6 +94,7 @@ T.job("place one of each entity", {
 		-- a portal that a paste adds to (a spawn or goal replaces its own)
 		portals:add(1000, -400, "doorway", portals.back)
 		gates:add(1060, -400, 96, 1)
+		levers:add(1120, -400)
 	end,
 	-- queued here: editor does not exist yet when this file is loaded
 	finish = function()
