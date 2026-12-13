@@ -30,6 +30,7 @@ end
 
 props.textures = textures:load(props.path)
 props.grassquads = {}
+local grassheights = { 0.9, 1, 0.9, 1, 0.82 }
 for slot, name in ipairs(props.list) do
 	if name == "grass" then
 		local texture = props.textures[slot]
@@ -109,6 +110,7 @@ end
 
 function props:draw()
 	local count = 0
+	local time = love.timer.getTime()
 
 	for i, prop in ipairs(world.entities.prop) do
 		if world:inview(prop) then
@@ -140,15 +142,20 @@ function props:draw()
 				local tw, th = texture:getDimensions()
 				local cellw = tw / 5
 				local flip = prop.flip and -1 or 1
-				local time = love.timer.getTime()
+				local phase = prop.x * 0.012 + prop.y * 0.008
+				local gust = math.max(0, math.sin(time * 1.45 + phase)) ^ 10
+				local gustdir = math.sin(time * 0.34 + prop.x * 0.004) >= 0 and 1 or -1
 				love.graphics.setColor(platform_top_r, platform_top_g, platform_top_b, 1)
 				love.graphics.push()
 				love.graphics.translate(prop.x + prop.w / 2, prop.y + prop.h / 2)
 				love.graphics.rotate(math.rad(prop.angle))
 				for blade, quad in ipairs(props.grassquads) do
-					local sway = math.sin(time * 1.4 + prop.x * 0.035 + prop.y * 0.021 + blade * 1.7) * 0.07
+					local bladephase = phase + blade * 1.7
+					local sway = math.sin(time * 1.2 + bladephase) * 0.04
+						+ gust * gustdir * (0.12 + blade * 0.008)
+						+ math.sin(time * 7 + bladephase * 1.7) * 0.035
 					local x = ((blade - 0.5) * cellw - tw / 2) * flip
-					love.graphics.draw(texture, quad, x, th / 2, sway * flip, flip, 1, cellw / 2, th)
+					love.graphics.draw(texture, quad, x, th / 2, sway * flip, flip, grassheights[blade], cellw / 2, th)
 				end
 				love.graphics.pop()
 			else

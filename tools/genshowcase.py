@@ -32,7 +32,7 @@ SIZES = {  # w, h of what gets seated
     "shadow": (60, 80), "spike": (80, 50), "spike_large": (160, 50),
     "spike_timer": (80, 50), "turret": (44, 32),
     "tree": (350, 350), "tree2": (590, 500), "tree3": (400, 320), "bush": (152, 92),
-    "flower": (30, 75), "flower2": (60, 150), "fern": (124, 104), "grass": (40, 20),
+    "flower": (30, 75), "flower2": (60, 150), "fern": (124, 104), "grass": (40, 40),
     "rock": (80, 50), "mushrooms": (92, 72), "lantern": (100, 112), "column": (84, 244),
     "pillar": (40, 160), "arch3": (300, 250), "barrel": (66, 82), "crystals": (92, 92),
     "log_fence": (160, 100), "cattails": (76, 118), "roots": (150, 120),

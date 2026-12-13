@@ -380,21 +380,33 @@ def vines():
 
 
 def grass():
-    cv = Canvas(40, 20)
-    blades = ((4, 13, -0.22, 3.6), (12, 17, 0.20, 4.2), (20, 15, -0.12, 4.0),
-              (28, 19, 0.18, 4.4), (36, 12, -0.2, 3.5))
-    for i, (x, height, lean, width) in enumerate(blades):
-        base = 20
-        tip_x = x + lean * height
-        tip_y = base - height
-        angle = math.atan2(tip_y - base, tip_x - x)
-        mask = cv.mask(lambda p, x=x, angle=angle, height=height, width=width:
-                       leaf(p, x, 20, angle, height, width))
+    cv = Canvas(40, 40)
+    blades = ((4, 25, -1.8, 1.2, 3.8), (12, 35, 1.2, -1.5, 4.0),
+              (20, 30, -0.7, 1.6, 4.1), (28, 39, 1.8, -1.2, 4.2),
+              (36, 23, -1.4, 1.8, 3.7))
+    for x, height, lean, arc, width in blades:
+        base = 40
+
+        def centre(t):
+            return x + lean * t + arc * 4 * t * (1 - t), base - height * t
+
+        def outline(p):
+            left, right = [], []
+            for i in range(25):
+                t = i / 24
+                cx, cy = centre(t)
+                dx = lean + arc * 4 * (1 - 2 * t)
+                length = math.hypot(dx, height)
+                nx, ny = height / length, dx / length
+                half = width * (0.15 + 0.85 * math.sin(math.pi * t) ** 0.7) * (1 - t) ** 0.35 / 2
+                left.append((cx + nx * half, cy + ny * half))
+                right.append((cx - nx * half, cy - ny * half))
+            p.poly(left + right[::-1])
+
+        mask = cv.mask(outline)
         fill = cv.ramp([(0, (220, 220, 220)), (1, (110, 110, 110))], x - width, x + width, False)
         cv.shape(mask, fill, (48, 48, 48), 0.65)
-        vein = cv.mask(lambda p, x=x, tip_x=tip_x, tip_y=tip_y:
-                       p.line([(x, 19), (x + (tip_x - x) * 0.55, 20 + (tip_y - 20) * 0.55),
-                               (tip_x, tip_y + 1)], 0.65))
+        vein = cv.mask(lambda p: p.line([centre(i / 20) for i in range(2, 18)], 0.65))
         cv.paint(ImageChops.multiply(vein, mask), (245, 245, 245, 150))
     cv.save("grass")
 
