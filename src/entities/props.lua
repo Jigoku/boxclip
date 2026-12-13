@@ -29,6 +29,18 @@ for _, name in ipairs(props.list) do
 end
 
 props.textures = textures:load(props.path)
+props.grassquads = {}
+for slot, name in ipairs(props.list) do
+	if name == "grass" then
+		local texture = props.textures[slot]
+		local w, h = texture:getDimensions()
+		local cellw = w / 5
+		for blade = 1, 5 do
+			props.grassquads[blade] = love.graphics.newQuad((blade - 1) * cellw, 0, cellw, h, w, h)
+		end
+		break
+	end
+end
 
 
 -- angle is the rotation in degrees (0-360, clockwise). Maps saved before
@@ -124,17 +136,34 @@ function props:draw()
 
 			local texture = props.textures[prop.slot]
 
-			-- turn about the middle of the box, so the texture fills it
-			love.graphics.draw(
-				texture,
-				prop.x + prop.w / 2,
-				prop.y + prop.h / 2,
-				math.rad(prop.angle),
-				(prop.flip and -1 or 1),
-				1,
-				texture:getWidth() / 2,
-				texture:getHeight() / 2
-			)
+			if prop.type == "grass" then
+				local tw, th = texture:getDimensions()
+				local cellw = tw / 5
+				local flip = prop.flip and -1 or 1
+				local time = love.timer.getTime()
+				love.graphics.setColor(platform_top_r, platform_top_g, platform_top_b, 1)
+				love.graphics.push()
+				love.graphics.translate(prop.x + prop.w / 2, prop.y + prop.h / 2)
+				love.graphics.rotate(math.rad(prop.angle))
+				for blade, quad in ipairs(props.grassquads) do
+					local sway = math.sin(time * 1.4 + prop.x * 0.035 + prop.y * 0.021 + blade * 1.7) * 0.07
+					local x = ((blade - 0.5) * cellw - tw / 2) * flip
+					love.graphics.draw(texture, quad, x, th / 2, sway * flip, flip, 1, cellw / 2, th)
+				end
+				love.graphics.pop()
+			else
+				-- turn about the middle of the box, so the texture fills it
+				love.graphics.draw(
+					texture,
+					prop.x + prop.w / 2,
+					prop.y + prop.h / 2,
+					math.rad(prop.angle),
+					(prop.flip and -1 or 1),
+					1,
+					texture:getWidth() / 2,
+					texture:getHeight() / 2
+				)
+			end
 
 			if editing or game.debug then
 				props:drawdebug(prop, i)

@@ -19,6 +19,7 @@ images every time.
     chain      a hanging iron chain
     vines      vines hanging from a platform's edge
     bush       a round bush with berries
+    grass     blades tinted to the platform surface palette
     fern       a fern
     mushrooms  three red-capped mushrooms
     crystals   a cluster of crystals on a rock
@@ -376,6 +377,26 @@ def vines():
         cv.shape(lambda p, tx=tx, ty=ty: p.line([(tx + 3 * math.cos(t / 3), ty + 3 * math.sin(t / 3) - 3)
                                                   for t in range(0, 19)], 1.2), LEAF[2], LEAF[3], 0.6)
     cv.save("vines")
+
+
+def grass():
+    cv = Canvas(40, 20)
+    blades = ((4, 13, -0.22, 3.6), (12, 17, 0.20, 4.2), (20, 15, -0.12, 4.0),
+              (28, 19, 0.18, 4.4), (36, 12, -0.2, 3.5))
+    for i, (x, height, lean, width) in enumerate(blades):
+        base = 20
+        tip_x = x + lean * height
+        tip_y = base - height
+        angle = math.atan2(tip_y - base, tip_x - x)
+        mask = cv.mask(lambda p, x=x, angle=angle, height=height, width=width:
+                       leaf(p, x, 20, angle, height, width))
+        fill = cv.ramp([(0, (220, 220, 220)), (1, (110, 110, 110))], x - width, x + width, False)
+        cv.shape(mask, fill, (48, 48, 48), 0.65)
+        vein = cv.mask(lambda p, x=x, tip_x=tip_x, tip_y=tip_y:
+                       p.line([(x, 19), (x + (tip_x - x) * 0.55, 20 + (tip_y - 20) * 0.55),
+                               (tip_x, tip_y + 1)], 0.65))
+        cv.paint(ImageChops.multiply(vein, mask), (245, 245, 245, 150))
+    cv.save("grass")
 
 
 def bush():
@@ -792,7 +813,7 @@ LOGS = (("log", 11, 0), ("log2", 12, 1), ("log3", 13, 0), ("log4", 14, 2))
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(TRAPS, exist_ok=True)
-    for make in (strut, scaffold, column, ibeam, chain, vines, bush, fern, mushrooms, crystals,
+    for make in (strut, scaffold, column, ibeam, chain, vines, grass, bush, fern, mushrooms, crystals,
                  lantern, barrel, roots, pipe, cattails):
         make()
     for name, seed, cracks in LOGS:
