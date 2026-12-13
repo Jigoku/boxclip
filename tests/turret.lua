@@ -173,3 +173,23 @@ T.job("an icicle breaks a turret and its shots", {
 		T.check(#t.shots == 0, "%d shots left after the turret broke", #t.shots)
 	end,
 })
+
+T.job("an icicle lands on a shaped platform's outline", {
+	seconds = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "game")
+		platforms:add({ x = 1000, y = 1000, w = 300, h = 150, clip = true,
+			points = { 0, 150, 300, 0, 300, 150 } })
+		job.platform = world.entities.platform[#world.entities.platform]
+		enemies:add(1000, 800, 0, 0, 0, "icicle")
+		job.ice = world.entities.enemy[#world.entities.enemy]
+		job.ice.falling = true
+	end,
+	finish = function(job)
+		local floor = collision.edgeat(job.platform, "floor", job.ice.x + job.ice.w / 2, -math.huge)
+		T.check(job.ice.landed, "the icicle did not land")
+		T.check(floor and math.abs(job.ice.y + job.ice.h - floor) < 1,
+			"the icicle landed at %.1f, not on the outline at %s",
+			job.ice.y + job.ice.h, tostring(floor))
+	end,
+})

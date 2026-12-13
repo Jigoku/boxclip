@@ -48,8 +48,16 @@ function icicle:checkCollision(enemy, dt)
 		--stop falling when colliding with platform
 		local i,platform
 		for i,platform in ipairs(world.entities.platform) do
-				if collision:check(platform.x,platform.y,platform.w,platform.h,
-					enemy.x,enemy.newY,enemy.w,enemy.h) then
+				local floor
+				local hit
+				if platform.points then
+					floor = collision.edgeat(platform, "floor", enemy.x + enemy.w / 2, enemy.y + enemy.h)
+					hit = floor and enemy.newY + enemy.h >= floor
+				else
+					hit = collision:check(platform.x,platform.y,platform.w,platform.h,
+						enemy.x,enemy.newY,enemy.w,enemy.h)
+				end
+				if hit then
 					
 					if platform.clip and not platform.movex and not platform.movey then
 						-- landed: broken, harmless (kept an icicle, which
@@ -58,6 +66,7 @@ function icicle:checkCollision(enemy, dt)
 						sound:play(sound.effects["slice"])
 						enemy.h = enemies.textures["icicle_d"][1]:getHeight()
 						enemy.newY = platform.y-enemy.h
+						if floor then enemy.newY = floor-enemy.h end
 						joystick:vibrate(0.35,0.35,0.5)
 					end
 				end
