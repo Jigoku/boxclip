@@ -242,18 +242,18 @@ local function slopes(fps)
 	})
 
 	T.job(("a sideways spring doesn't suppress a ramp launch at %dfps"):format(fps), {
-		frames = 1, dt = dt,
+		frames = 2, dt = dt,
 		setup = function()
 			T.loadmap(mapio.newmap, "game")
 			world.splash.opacity = 0
 			world.entities.platform = {}
-			platforms:add({ x = 0, y = -200, w = 500, h = 300, clip = true,
-				points = {0,200,300,200,400,100,500,0,500,300,0,300} })
+			platforms:add({ x = 0, y = -200, w = 600, h = 300, clip = true,
+				points = {0,200,300,200,400,100,500,0,500,60,600,60,600,300,0,300} })
 			collision:rebuild()
 			local p = world.entities.platform[1]
 			local floor, edge = collision.edgeat(p, "floor", 475, -math.huge)
-			springs:add(470, -200 - player.h + 10, 1, "spring_m")
-			player.x, player.y = 445, -200 + floor - player.h
+			player.x, player.y = 445, floor - player.h
+			springs:add(470, player.y + 10, 1, "spring_m")
 			player.newX, player.newY = player.x, player.y
 			player.xvel, player.yvel = 300, 0
 			player.sliding, player.jumping, player.carried = true, false, true

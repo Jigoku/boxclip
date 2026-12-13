@@ -614,6 +614,14 @@ function physics:enteredge(object, e, px, py, wall)
 	return depth
 end
 
+local function connected(a, b)
+	return a and b and (a == b
+		or (a.ax == b.ax and a.ay == b.ay)
+		or (a.ax == b.bx and a.ay == b.by)
+		or (a.bx == b.ax and a.by == b.ay)
+		or (a.bx == b.bx and a.by == b.by))
+end
+
 function physics:shaped(object, platform, dt)
 	local px, py = platform.x, platform.y
 	local w, h = object.w, object.h
@@ -653,8 +661,9 @@ function physics:shaped(object, platform, dt)
 		if newfeet >= floor then
 			-- reached it (or walking up it)
 			landed = true
-		elseif object.ground == platform and not object.jumping and floor - newfeet <= self.stepup + reach then
-			-- walking down it: kept on it, not launched off
+		elseif object.ground == platform and not object.jumping
+		and connected(object.slope, edge) and floor - newfeet <= self.stepup + reach then
+			-- follow a connected slope, not a lower floor past a steep edge
 			landed = true
 		end
 	end
