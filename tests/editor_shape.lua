@@ -181,6 +181,25 @@ T.job("shape a platform", {
 })
 
 
+-- a moving platform stays still even after shaping clears its selection
+T.job("a moving platform stays still while shaping", {
+	frames = 30,
+	setup = function(job)
+		editmap()
+		platforms:add({ x = -250, y = -350, w = 200, h = 40, movex = true, movey = true, movespeed = 100, movedist = 200 })
+		job.p = world.entities.platform[#world.entities.platform]
+		T.check(hover(job.p), "could not point at the moving platform")
+		love.keypressed(editor.binds.shape)
+		T.check(editor.shaping == job.p and not job.p.selected, "Q didn't start shaping and clear its selection")
+		job.x, job.y = job.p.x, job.p.y
+	end,
+	each = function(job)
+		T.check(job.p.x == job.x and job.p.y == job.y, "the shaped platform moved from %d,%d to %d,%d",
+			job.x, job.y, job.p.x, job.p.y)
+	end,
+})
+
+
 -- several points at once: a box dragged from empty space selects the
 -- handles in it, Ctrl+click adds or takes one out, and dragging a selected
 -- handle moves them all; handles the moved points pass over along an edge

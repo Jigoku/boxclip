@@ -376,8 +376,21 @@ end
 function platforms:update(dt)
 	-- moving platforms etc
 	for i, platform in pairs(world.entities.platform) do
-		if platform.movex then physics:movex(platform, dt) end
-		if platform.movey then physics:movey(platform, dt) end
+		local shaping = editing and editor.shaping == platform
+		if platform.movex then
+			if shaping then
+				platform.newX, platform.x_dist = platform.x, 0
+			else
+				physics:movex(platform, dt)
+			end
+		end
+		if platform.movey then
+			if shaping then
+				platform.newY, platform.y_dist = platform.y, 0
+			else
+				physics:movey(platform, dt)
+			end
+		end
 		if platform.swing then physics:swing(platform, dt) end
 		if platform.fall then self:fall(platform, dt) end
 
