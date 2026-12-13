@@ -240,6 +240,33 @@ local function slopes(fps)
 				job.landed, job.fastest or 0)
 		end,
 	})
+
+	T.job(("a sideways spring doesn't suppress a ramp launch at %dfps"):format(fps), {
+		frames = 1, dt = dt,
+		setup = function()
+			T.loadmap(mapio.newmap, "game")
+			world.splash.opacity = 0
+			world.entities.platform = {}
+			platforms:add({ x = 0, y = -200, w = 500, h = 300, clip = true,
+				points = {0,200,300,200,400,100,500,0,500,300,0,300} })
+			collision:rebuild()
+			local p = world.entities.platform[1]
+			local floor, edge = collision.edgeat(p, "floor", 475, -math.huge)
+			springs:add(470, -200 - player.h + 10, 1, "spring_m")
+			player.x, player.y = 445, -200 + floor - player.h
+			player.newX, player.newY = player.x, player.y
+			player.xvel, player.yvel = 300, 0
+			player.sliding, player.jumping, player.carried = true, false, true
+			player.lastdir, player.dir = 1, 0
+			player.ground, player.slope = p, edge
+			camera.x, camera.y = player.x + player.w / 2, player.y + player.h / 2
+		end,
+		finish = function()
+			T.check(player.yvel > 0 and player.ground == nil,
+				"the sideways spring left the player at yvel %.1f, ground %s", player.yvel,
+				tostring(player.ground ~= nil))
+		end,
+	})
 end
 
 for _, fps in ipairs({ 20, 60, 144 }) do slopes(fps) end

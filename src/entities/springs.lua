@@ -112,8 +112,8 @@ function springs:update(dt)
 
 		if world:inview(spring) then
 			if self:touched(spring) then
-				player.jumping = true
 				if spring.dir == 0 or spring.dir == 2 then
+					player.jumping = true
 					player.sliding = false
 					player.carried = false
 				end
