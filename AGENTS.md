@@ -37,7 +37,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 
 ## Conventions
 
-Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: Zlib`, then `-- Copyright (C) <year> <author/authors>`.
+Existing style (lowercase names, colon methods, existing indentation), on new Lua, Python and shell files the two-line header (`-- SPDX-License-Identifier: Zlib`, then `-- Copyright (C) <year> <author/authors>`; `#` comments in Python and shell, after the shebang), and forward-slash paths (`data/images/...`).
 
 ## Scope
 
