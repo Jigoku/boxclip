@@ -197,6 +197,11 @@ T.job("a moving platform stays still while shaping", {
 		T.check(job.p.x == job.x and job.p.y == job.y, "the shaped platform moved from %d,%d to %d,%d",
 			job.x, job.y, job.p.x, job.p.y)
 	end,
+	-- Q ends shaping
+	finish = function()
+		love.keypressed(editor.binds.shape)
+		T.check(not editor.shaping, "Q didn't end shaping the moving platform")
+	end,
 })
 
 

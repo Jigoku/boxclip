@@ -141,12 +141,19 @@ function editor:startshape()
 end
 
 
+-- out of shape mode, the outline left as it is: on a new map (world:init),
+-- where the platform being shaped is gone
+function editor:dropshape()
+	self.shaping, self.shapedrag, self.shapehover = nil, nil, nil
+	self.shapesel, self.shapebox = {}, nil
+end
+
+
 -- Q, Escape or F1: done; straight runs of points dropped, and a box made a
 -- rectangle again
 function editor:endshape()
 	local e = self.shaping
-	self.shaping, self.shapedrag, self.shapehover = nil, nil, nil
-	self.shapesel, self.shapebox = {}, nil
+	self:dropshape()
 	if not e or not e.points then self:endchange() return end
 	e.points = simplify(e.points)
 	self.shaper:refit(e)
