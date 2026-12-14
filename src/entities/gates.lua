@@ -4,10 +4,10 @@
 --[[
 	Gates: an iron portcullis, 32px wide, its height dragged out in the
 	editor. Shut it's a wall (physics:crates stops what moves into it);
-	once the enemies it waits for are killed, its bars slide up into its
-	housing and it stays open. It waits for the enemies (any type that can
-	be killed) whose link id is its link; with no link, or no enemy with
-	it, it stays shut. It opens only in game mode, and
+	once the enemies it waits for are killed and its levers pulled, its
+	bars slide up into its housing and it stays open. It waits for the
+	enemies (any type that can be killed) and levers whose link id is its
+	link; with no link, or nothing with it, it stays shut. It opens only in game mode, and
 	how far (open, 0 to 1) is on the gate, so a death puts it back as it
 	was at the checkpoint. The images are made by tools/gengate.py
 --]]
@@ -160,23 +160,17 @@ function gates:update(dt)
 		-- (moved in the editor: the box follows)
 		if mode == "game" and e.open < 1 then
 			if not e.opening then
-				-- a touched lever opens it immediately; otherwise, open
-				-- once it has enemies and every one is dead
-				local list = self:waitlist(e)
+				-- open once it has enemies or levers, every enemy is dead
+				-- and every lever pulled
+				local list = self:links(e)
 				local waiting = #list == 0
-				for _, enemy in ipairs(list) do
-					if enemy.alive then waiting = true break end
-				end
-				local pulled = false
-				if e.link then
-					for _, lever in ipairs(world.entities.lever) do
-						if lever.link == e.link and lever.active then
-							pulled = true
-							break
-						end
+				for _, target in ipairs(list) do
+					if target.alive or (target.group == "lever" and not target.active) then
+						waiting = true
+						break
 					end
 				end
-				if pulled or not waiting then
+				if not waiting then
 					e.opening = true
 					if world:inview(e) then sound:play(sound.effects["creek"]) end
 					console:debug("gate", "gate at %d,%d opens", math.round(e.x), math.round(e.y))

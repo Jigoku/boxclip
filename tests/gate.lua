@@ -5,7 +5,7 @@
 	gate: shut, it stops the player walking into it from either side and
 	thrown fast at it at 10fps, a walker, and a boulder; it opens when the
 	enemies linked to it are all killed (brutes, or a group of other
-	types), not for another's; with no link, or no enemy linked, it stays
+	types) and its linked levers all pulled, not for another's; with no link, or no enemy linked, it stays
 	shut; an old map's brute (its link in movespeed) still opens its gate;
 	a death after the checkpoint brings the brute back and shuts it again;
 	it's saved and loaded with its link, and an enemy with its own
@@ -325,6 +325,39 @@ T.job("touching a linked lever opens its gate and death restores it", {
 		world:loadstate()
 		T.check(not world.entities.lever[1].active, "a death state kept the lever pulled")
 		T.check(world.entities.gate[1].open == 0, "a death state kept the gate open")
+	end,
+})
+
+
+T.job("a gate opens only with every linked enemy killed and every lever pulled", {
+	seconds = 5,
+	setup = function(job)
+		job.gate = arena(-300, 300, 1)
+		job.walker = enemy("walker", 1200, 1)
+		job.one = levers:add(1600, -levers.off:getHeight(), 1)
+		job.two = levers:add(2000, -levers.off:getHeight(), 1)
+		job.other = levers:add(2400, -levers.off:getHeight(), 2)
+		collision:rebuild()
+	end,
+	each = function(job)
+		player.xvel = 0
+		if job.t >= 1 and not job.pulledone then
+			T.check(#gates:links(job.gate) == 3, "the gate links %d targets, not 3", #gates:links(job.gate))
+			job.one.active = true
+			job.other.active = true
+			job.pulledone = true
+		elseif job.t >= 2 and not job.killed then
+			T.check(job.gate.open == 0, "the gate opened with its enemy alive: %.2f", job.gate.open)
+			enemies:kill(job.walker)
+			job.killed = true
+		elseif job.t >= 3 and not job.pulledtwo then
+			T.check(job.gate.open == 0, "the gate opened with a lever not pulled: %.2f", job.gate.open)
+			job.two.active = true
+			job.pulledtwo = true
+		end
+	end,
+	finish = function(job)
+		T.check(job.gate.open == 1, "the gate isn't open with every link done: %.2f", job.gate.open)
 	end,
 })
 
