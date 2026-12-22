@@ -269,24 +269,9 @@ function editor:startplaytest()
 end
 
 
--- as play testing begins (called while still editing), the player is
--- dropped centred on the pointer, if it is over the map (in the window,
--- not on the key strip or toolbar)
-function editor:dropplayer()
-	if not love.window.hasMouseFocus() then return end
-	local mx, my = love.mouse.getPosition()
-	if self:overkeystrip(mx, my) or self:overtoolbar(mx, my) then return end
-	local x, y = self:mouseworld(mx, my)
-	player.x, player.y = x - player.w / 2, y - player.h / 2
-	player.newX, player.newY = player.x, player.y
-	self:syncentity(player)
-end
-
-
 -- what a key strip binding does, by its key or a click on the strip
 function editor:runbind(name)
 	if name == "edittoggle" then
-		if editing then self:dropplayer() end
 		editing = not editing
 		if not editing then self:startplaytest() end
 		player.xvel = 0

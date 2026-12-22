@@ -132,7 +132,7 @@ function player:draw()
 	end
 
 
-	if game.debug then
+	if editing or game.debug then
 		self:drawdebug()
 	end
 
