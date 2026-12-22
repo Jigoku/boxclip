@@ -274,11 +274,7 @@ function editor:runbind(name)
 	if name == "edittoggle" then
 		editing = not editing
 		if not editing then self:startplaytest() end
-		player.xvel = 0
-		player.yvel = 0
-		player.angle = 0
-		player.jumping = false
-		player.xvelboost = 0
+		player:idle()
 		self:clearsel()
 	elseif name == "mapsettings" then
 		self:opensettings()

@@ -66,7 +66,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 | `editor_select` | selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N), link mode (K) | `src/editor/` init, selection, snap, draw, `link.lua` |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |
-| `editor_view` | grid fade, zoom, zoom while play testing, the camera at any frame rate | the editor's camera, zoom, grid |
+| `editor_view` | grid fade, zoom, zoom while play testing, the player idle back in the editor, the camera at any frame rate | the editor's camera, zoom, grid |
 | `editor_forms` | New Map, save prompt, map settings, entity browser and thumbnails, help and its scrolling, close buttons, F2 and F3 while play testing | `editor/mapsettings.lua`, `browser.lua`, `help.lua`, `saveprompt.lua`, `toolbar.lua` |
 | `editor_undo` | undo and redo | `editor/undo.lua`, undo hooks in `input.lua`, `mapio:maptext` |
 | `editor_bounds` | selection areas stay fixed while entities animate (every map's entities only with `MAPS=1`) | editor selection, bounds, editor-facing entity properties |

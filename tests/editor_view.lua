@@ -146,6 +146,32 @@ T.job("pause is for editing", {
 })
 
 
+-- back to editing mid slide, the player is idle, standing where it slid
+T.job("back to editing, the player is idle", {
+	frames = 30,
+	setup = function(job)
+		editmap()
+		editor:keypressed(editor.binds.edittoggle)
+	end,
+	each = function(job)
+		if job.frame ~= 20 then return end
+		player.state, player.texture = "slide", player.sprite.slide[1]
+		player.w, player.h = player.texture:getWidth(), player.texture:getHeight()
+		player.sliding, player.carried, player.xvel, player.angle = true, true, 300, 0.3
+		job.feet = player.y + player.h
+		editor:keypressed(editor.binds.edittoggle)
+	end,
+	finish = function(job)
+		local idle = player.sprite.idle[1]
+		T.check(editing, "still play testing")
+		T.check(player.state == "idle" and player.texture == idle, "the player's state is %s", player.state)
+		T.check(player.w == idle:getWidth() and player.h == idle:getHeight(), "its box is %dx%d", player.w, player.h)
+		T.check(not player.sliding and player.xvel == 0 and player.angle == 0, "it is still sliding")
+		T.check(math.abs(player.y + player.h - job.feet) < 0.01, "its feet moved from %d to %d", job.feet, player.y + player.h)
+	end,
+})
+
+
 -- the camera keeps up with W A S D the same at any frame rate, and closely
 -- (world:followrate): how far it trails the player after moving right a
 -- while, at 60 and 165 fps

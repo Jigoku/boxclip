@@ -663,6 +663,27 @@ function player:drop()
 end
 
 
+-- standing still, whatever the player was doing (eg; the editor taking over
+-- mid slide): the box is the idle sprite's, with the feet where they were
+function player:idle()
+	self.xvel, self.yvel, self.xvelboost = 0, 0, 0
+	self.dir, self.angle = 0, 0
+	self.jumping, self.sliding, self.carried = false, false, false
+	self.grabbed, self.carrier, self.taps = nil, nil, 0
+	self.airtime = 0
+	self.look_up, self.look_down, self.look_time = false, false, self.look_delay
+
+	self.state, self.frame, self.framecycle = "idle", 1, 0
+	self.texture = self.sprite.idle[1]
+	local w, h = self.texture:getWidth(), self.texture:getHeight()
+	if self.lastdir == 1 then self.x = self.x + (self.w - w) end
+	self.y = self.y + (self.h - h)
+	self.w, self.h = w, h
+	self.newX, self.newY = self.x, self.y
+	collision:updateShape(self)
+end
+
+
 -- the box has just grown by grew px behind the player (eg; into a slide):
 -- out of a solid wall or brick that part now reaches into, or a slide
 -- toward it (backwards) starts inside it, which the side tests don't see,
