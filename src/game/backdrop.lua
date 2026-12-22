@@ -81,8 +81,8 @@ end
 
 -- how much the stars show: 0 by day, 1 on a dark night
 function world:starlight()
-	-- (none indoors or underground, however dark: see themes/default.lua)
-	if nostars then return 0 end
+	-- (none indoors or underground, however dark: see data/themes.lua)
+	if self.nostars then return 0 end
 	local t = (self.starsfrom - self:daylight()) / (self.starsfrom - self.starsfull)
 	return math.max(0, math.min(1, t))
 end
@@ -151,9 +151,10 @@ end
 
 
 --[[
-	the theme colours a map can set, each a set of globals: name_r, name_g,
-	name_b. A theme sets them; a map can override any after its theme with
-	world:setcolour (kept in world.colours, and saved by mapio)
+	a map's colours, each a set of globals (name_r, name_g, name_b) that the
+	drawing code uses. world.colours has them all as "#rrggbb", as maps save
+	them: world:settheme starts them from a theme (world.themes),
+	world:setcolour changes one
 --]]
 world.colourslots = {
 	{ key = "sky", name = "Sky" },
@@ -165,6 +166,29 @@ world.colourslots = {
 	{ key = "crate", name = "Crate" },
 }
 world.colours = {}
+world.themes = love.filesystem.load("data/themes.lua")()
+
+
+-- the name of the theme the map's colours are, or nil if they're its own
+function world:themename()
+	for name, theme in pairs(self.themes) do
+		local same = true
+		for _, slot in ipairs(self.colourslots) do
+			if self.colours[slot.key] ~= theme[slot.key] then same = false end
+		end
+		if same then return name end
+	end
+	return nil
+end
+
+
+-- set the colour globals from world.colours
+function world:applycolours()
+	for _, slot in ipairs(self.colourslots) do
+		local key = slot.key
+		_G[key .. "_r"], _G[key .. "_g"], _G[key .. "_b"] = ui.fromhex(self.colours[key])
+	end
+end
 
 
 function world:getcolour(key)
@@ -172,14 +196,8 @@ function world:getcolour(key)
 end
 
 
--- override colour slot key with hex ("#rrggbb") for this map; hex nil
--- drops the override and goes back to the theme's colour
+-- set the map's colour slot key to hex ("#rrggbb")
 function world:setcolour(key, hex)
-	if hex == nil then
-		self.colours[key] = nil
-		self:settheme(self.theme)
-		return true
-	end
 	local r, g, b = ui.fromhex(hex)
 	if not r then
 		console:warn("world", "not a colour for %s: %s", tostring(key), tostring(hex))

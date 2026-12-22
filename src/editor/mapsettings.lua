@@ -3,9 +3,9 @@
 
 --[[
 	the editor's map settings form (F2): the map's title and description
-	(shown on the act splash), theme, parallax background, weather (or the
-	theme's), music, ambient sound, and its own theme colours, picked on a hue / lightness grid with a saturation
-	slider or typed as "#rrggbb". Changes show at once; Cancel puts back
+	(shown on the act splash), theme (which sets all its colours), parallax
+	background, weather, music, ambient sound, and each colour, picked on a
+	hue / lightness grid with a saturation slider or typed as "#rrggbb". Changes show at once; Cancel puts back
 	what the map had when the form opened, Save keeps them (F3 then saves
 	the map to a file).
 
@@ -42,21 +42,16 @@ editor.settingshints = {
 function editor:opensettings()
 	-- the form, open to closed, is one undo step (none if cancelled)
 	if not self.settings then self:beginchange("settings") end
-	local themes = {}
-	for _, t in ipairs(self.themes) do themes[#themes + 1] = t end
-	table.sort(themes)
-
 	self.settings = {
 		focus = 1,
-		themes = themes,
 		slot = 1,
 		drag = nil,
 		-- what Cancel puts back
 		before = {
 			maptitle = world.maptitle,
 			mapdescription = world.mapdescription,
-			theme = world.theme,
 			colours = table.copy(world.colours),
+			nostars = world.nostars,
 			background = world.background,
 			weather = world.weather,
 			mapmusic = world.mapmusic,
@@ -81,9 +76,8 @@ function editor:cancelsettings()
 	local before = self.settings.before
 	world.maptitle = before.maptitle
 	world.mapdescription = before.mapdescription
-	world.theme = before.theme
-	world.colours = before.colours
-	world:settheme(world.theme)
+	world.colours, world.nostars = before.colours, before.nostars
+	world:applycolours()
 	world:setbackground(before.background)
 	world.weather = before.weather
 	if world.mapmusic ~= before.mapmusic then
@@ -127,12 +121,9 @@ end
 -- the text a choice row shows
 function editor:settingschoice(id)
 	local s = self.settings
-	if id == "theme" then return world.theme end
+	if id == "theme" then return world:themename() or "custom" end
 	if id == "background" then return world.background end
-	if id == "weather" then
-		if world.weather then return world.weather end
-		return "theme's (" .. (weather.themes[world.theme] or "none") .. ")"
-	end
+	if id == "weather" then return world.weather or "none" end
 	if id == "music" then
 		return world.mapmusic or "none"
 	end
@@ -156,21 +147,16 @@ end
 function editor:settingsstep(id, d)
 	local s = self.settings
 	if id == "theme" then
-		local n = (indexof(s.themes, world.theme) - 1 + d) % #s.themes + 1
-		-- a new theme starts from its own colours
-		world.colours = {}
-		world.theme = s.themes[n]
-		world:settheme(world.theme)
+		self:settheme(d)
 		self:settingsslot(s.slot)
 	elseif id == "background" then
 		local list = world.backgrounds
 		world:setbackground(list[(indexof(list, world.background) - 1 + d) % #list + 1].name)
 	elseif id == "weather" then
-		-- the theme's (nil), then each kind
+		-- each kind, "none" kept as nil
 		local list = weather.kinds
-		local n = world.weather and indexof(list, world.weather) or 0
-		n = (n + d) % (#list + 1)
-		world.weather = list[n]
+		local kind = list[(indexof(list, world.weather or "none") - 1 + d) % #list + 1]
+		world.weather = kind ~= "none" and kind or nil
 	elseif id == "music" then
 		world.mapmusic = sound:stepmusic(world.mapmusic, d)
 		sound:playbgm(world.mapmusic)
@@ -453,10 +439,6 @@ function editor:drawsettings()
 	love.graphics.rectangle("fill", sw.x, sw.y, sw.w, sw.h, ui.theme.radius.chip, ui.theme.radius.chip)
 	ui.color(c.border)
 	love.graphics.rectangle("line", sw.x + 0.5, sw.y + 0.5, sw.w - 1, sw.h - 1, ui.theme.radius.chip, ui.theme.radius.chip)
-	if world.colours[world.colourslots[s.slot].key] == nil then
-		love.graphics.setFont(f.small)
-		ui.shadowprint("from the theme", sw.x, l.rows.hex.y + l.rows.hex.h + 6, c.subtitleworld)
-	end
 
 	ui.chips(self.settingshints, l.hints.x, l.hints.y, l.hints.w)
 end

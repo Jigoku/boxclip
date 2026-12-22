@@ -5,8 +5,14 @@ world.maptitle = "debug: boss"
 world.mapdescription = "Debug: dodge the brute's boulders, jump on it while it's tired, and the gate past it opens."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("desert")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-500,y=0,w=2900,h=120,clip=true})
 platforms:add({x=600,y=-620,w=2930,h=60,clip=true})
 platforms:add({x=2480,y=0,w=1080,h=120,clip=true})

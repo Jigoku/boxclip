@@ -4,8 +4,14 @@ world.maptitle = "unnamed map"
 world.mapdescription = "Debug: logs, bridges and bricks."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("autumn")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#e96254")
+world:setcolour("platform", "#b6a560")
+world:setcolour("platform_top", "#e96254")
+world:setcolour("platform_behind", "#807366")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=490,y=-1790,w=760,h=240,clip=true})
 platforms:add({x=-320,y=-2030,w=830,h=480,clip=true})
 platforms:add({x=1230,y=-2030,w=590,h=60,clip=true})

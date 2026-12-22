@@ -5,8 +5,14 @@ world.maptitle = "debug: slopes 2"
 world.mapdescription = "Debug: a flowing slopes level. Roll the hills, slide downhill for speed, and launch off the ramps over spikes and lava."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-800,y=-1200,w=200,h=2100,clip=true})
 -- rolling hills and the first kicker: steepest 45 degrees
 platforms:add({x=-600,y=-130,w=3600,h=1030,clip=true,points={0,130,41,130,82,130,123,130,164,130,205,130,245,130,286,130,327,130,368,130,409,130,450,130,491,130,532,130,573,130,614,130,655,130,695,130,736,130,777,130,818,130,859,130,900,130,938,127,975,117,1012,102,1050,85,1088,68,1125,53,1162,43,1200,40,1238,43,1275,53,1312,68,1350,85,1388,102,1425,117,1462,127,1500,130,1538,125,1575,111,1612,90,1650,65,1688,40,1725,19,1762,5,1800,0,1838,6,1875,23,1912,49,1950,80,1988,111,2025,137,2062,154,2100,160,2138,156,2175,145,2212,129,2250,110,2288,91,2325,75,2362,64,2400,60,2438,61,2475,64,2512,69,2550,75,2588,81,2625,86,2662,89,2700,90,2742,95,2783,111,2825,135,2867,167,2908,205,2950,245,2992,285,3033,322,3075,355,3117,379,3158,395,3200,400,3240,403,3280,410,3320,420,3360,427,3400,430,3440,424,3480,405,3520,376,3560,340,3600,300,3600,1030,0,1030}})

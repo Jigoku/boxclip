@@ -5,8 +5,14 @@ world.maptitle = "Mystic Forest - Act 4"
 world.mapdescription = "Deep in the forest the paths start to twist."
 world.nextmap = "2_act2.lua"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-1000,y=-8380,w=560,h=540,texture=14})
 platforms:add({x=-1010,y=-8400,w=570,h=50,texture=11})
 platforms:add({x=7000,y=-6920,w=500,h=180,texture=13})

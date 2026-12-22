@@ -28,35 +28,21 @@ function world:endoflevel()
 end
 
 
-function world:settheme(theme)
-	--theme palettes for different level style
-	--intialize default fallbacks
-	love.filesystem.load( "themes/default.lua" )( )
-
-	--the theme's file sets its colours over the defaults; one missing or
-	--broken leaves the map on the default theme
-	theme = theme or "default"
-	local path = "themes/" .. tostring(theme) .. ".lua"
-	local chunk = love.filesystem.getInfo(path) and love.filesystem.load(path)
-	if chunk and pcall(chunk) then
-		console:debug("world", "set theme %s", theme)
-	else
-		console:error("world", "theme not found: %s, using default", tostring(theme))
-		love.filesystem.load( "themes/default.lua" )( )
-		theme = "default"
+-- start from a theme's colours (world.themes), in place of the map's; not
+-- its weather, which is the map's own. Maps keep the colours, not the name,
+-- but older ones call this with theirs (world.preset, for mapio)
+function world:settheme(name)
+	local theme = self.themes[name]
+	if not theme then
+		console:error("world", "theme not found: %s, using default", tostring(name))
+		name, theme = "default", self.themes.default
 	end
-	world.theme = theme
-
-	--the background follows the platform top, unless the theme sets it
-	if not accent_r then
-		accent_r, accent_g, accent_b = platform_top_r, platform_top_g, platform_top_b
-	end
-
-	--then the map's own colours
-	for key, hex in pairs(world.colours) do
-		_G[key .. "_r"], _G[key .. "_g"], _G[key .. "_b"] = ui.fromhex(hex)
-	end
-
+	self.preset = name
+	-- a new table: a map left through a doorway keeps the old one
+	self.colours = {}
+	for _, slot in ipairs(self.colourslots) do self.colours[slot.key] = theme[slot.key] end
+	self.nostars = theme.nostars
+	self:applycolours()
 end
 
 
@@ -82,14 +68,13 @@ function world:setdefaults()
 	-- if it collides with gameworld, increase this value so it's below the furthest entity
 	world.deadzone = 2000
 
-	--default theme/pallete, with no colours of the map's own
-	world.colours = {}
+	--default colours
 	world:settheme("default")
 
 	--default parallax background
 	world:setbackground("mountains")
 
-	--weather: "none", "snow" or "rain"; nil for the theme's
+	--weather: one of weather.kinds; nil for none
 	world.weather = nil
 
 	--default sound options

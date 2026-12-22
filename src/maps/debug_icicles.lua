@@ -5,8 +5,14 @@ world.maptitle = "Icicle enemy test"
 world.mapdescription = "Debug: icicles that fall when you pass under them."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-40,y=-4760,w=1040,h=960,clip=true})
 platforms:add({x=1820,y=-3500,w=320,h=40,clip=true})
 platforms:add({x=-900,y=-3530,w=2730,h=70,clip=true})

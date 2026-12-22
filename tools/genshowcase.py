@@ -14,7 +14,7 @@ the surface under them, so nothing drops when the map loads.
 The Map class (rect, land, seat, coins, walker, ...) is the reusable part:
 start a new generated map from it.
 """
-import math, sys, os
+import math, os, re, sys
 
 # the default output: src/maps, found from this script, wherever it's run
 MAPSDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "maps")
@@ -37,6 +37,15 @@ SIZES = {  # w, h of what gets seated
     "pillar": (40, 160), "arch3": (300, 250), "barrel": (66, 82), "crystals": (92, 92),
     "log_fence": (160, 100), "cattails": (76, 118), "roots": (150, 120),
 }
+
+
+def theme(name):
+    """a theme's colours (src/data/themes.lua) as the lines a map has for them"""
+    text = open(os.path.join(MAPSDIR, "..", "data", "themes.lua"), encoding="utf-8").read()
+    body = re.search(r"^\t" + name + r" = \{(.*?)^\t\}", text, re.M | re.S).group(1)
+    lines = ["world.nostars = true"] if "nostars = true" in body else []
+    return lines + [f'world:setcolour("{key}", "{colour}")'
+                    for key, colour in re.findall(r'(\w+) = "(#\w+)"', body)]
 
 
 def platform(x, y, w, h, clip=False, movex=False, movey=False, speed=0, dist=0,
@@ -226,8 +235,8 @@ def main(outdir):
     m.emit('world.mapdescription = "Two roads through the canyon: the low road over the hills and through the ruins, or the high road across the treetops and rooftops. Springs take you up; find the doorway to the hidden vault."')
     m.emit('world.nextmap = "title"')
     m.emit('world.deadzone = 2000')
-    m.emit('world:settheme("autumn")')
     m.emit('world:setbackground("mountains")')
+    m.out += theme("autumn")
 
     # ---- A: the meadow (-800 .. 800) -------------------------------------
     m.rect(-800, -1400, 200, 2000)                  # the wall at the start
@@ -396,8 +405,8 @@ def main(outdir):
     v.emit('world.mapdescription = "A hidden vault under the canyon."')
     v.emit('world.nextmap = "title"')
     v.emit('world.deadzone = 2000')
-    v.emit('world:settheme("vault")')
     v.emit('world:setbackground("none")')
+    v.out += theme("vault")
     B = 2  # brick
     v.rect(-500, -1000, 100, 1600, tex=B, surf=0)
     v.rect(1400, -1000, 100, 1600, tex=B, surf=0)

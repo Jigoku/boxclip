@@ -16,7 +16,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from genshowcase import Map, SIZES, gap, MAPSDIR  # noqa: E402
+from genshowcase import Map, SIZES, gap, theme, MAPSDIR  # noqa: E402
 
 SIZES["claude"] = (50, 34)
 
@@ -30,8 +30,8 @@ def main(outdir):
     m.emit('world.mapdescription = "Claudes hop as they patrol: land on one to stop it, and don\'t touch one any other way."')
     m.emit('world.nextmap = "title"')
     m.emit('world.deadzone = 2000')
-    m.emit('world:settheme("autumn")')
     m.emit('world:setbackground("mountains")')
+    m.out += theme("autumn")
 
     # ---- the start: one Claude on flat ground (-400 .. 1200) -------------
     m.rect(-400, -1400, 200, 2000)                  # the wall at the start

@@ -4,8 +4,14 @@ world.maptitle = "Spikes enemy test"
 world.mapdescription = "Debug: spikes."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-370,y=-3700,w=2770,h=380,clip=true,texture=20})
 platforms:add({x=1220,y=-3880,w=160,h=560,clip=true,texture=9})
 platforms:add({x=50,y=-4000,w=320,h=110,clip=true,texture=14})

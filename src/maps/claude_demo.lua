@@ -5,8 +5,14 @@ world.maptitle = "Claude Demo"
 world.mapdescription = "Claudes hop as they patrol: land on one to stop it, and don't touch one any other way."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("autumn")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#e96254")
+world:setcolour("platform", "#b6a560")
+world:setcolour("platform_top", "#e96254")
+world:setcolour("platform_behind", "#807366")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-400,y=-1400,w=200,h=2000,clip=true})
 platforms:add({x=-200,y=0,w=1400,h=600,clip=true})
 portals:add(-100,-80,"spawn")

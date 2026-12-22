@@ -5,7 +5,7 @@
 
 
 -- the map settings a map file sets (see mapio:savemap)
-world.mapsettings = { "gravity", "mapmusic", "mapambient", "maptitle", "mapdescription", "nextmap", "deadzone", "theme", "colours", "background", "weather" }
+world.mapsettings = { "gravity", "mapmusic", "mapambient", "maptitle", "mapdescription", "nextmap", "deadzone", "colours", "nostars", "background", "weather" }
 
 
 -- go through a doorway: to its target map, or back to a map already
@@ -88,7 +88,7 @@ function world:leavedoor(i)
 
 	self.map = left.map
 	for _, k in ipairs(self.mapsettings) do self[k] = left.settings[k] end
-	self:settheme(self.theme)
+	self:applycolours()
 	self:setbackground(self.background)
 	self.entities = left.entities
 	collision:rebuild()

@@ -160,14 +160,44 @@ T.job("missing theme in map", {
 		local ok = T.loadmap("test_badtheme.lua", "game")
 		console.error = log
 		T.check(ok, "map with a missing theme did not load")
-		T.check(world.theme == "default", "theme is %s, not default", tostring(world.theme))
+		T.check(world:themename() == "default", "theme is %s, not default", tostring(world:themename()))
 		T.check(errors[1] and errors[1]:find("theme not found: nosuchtheme"), "no error logged: %s", tostring(errors[1]))
-		-- the map's colours are the default theme's
-		local got = { sky_r, sky_g, sky_b, platform_r, platform_g, platform_b }
-		love.filesystem.load("themes/default.lua")()
-		local want = { sky_r, sky_g, sky_b, platform_r, platform_g, platform_b }
-		world:settheme("default")
-		T.check(T.join(got, " ") == T.join(want, " "), "colours %s, not the default %s", T.join(got, " "), T.join(want, " "))
+	end,
+})
+
+
+-- the themes, and older maps, which name theirs (world:settheme): each
+-- loads with its colours (and its weather, unless the map has its own),
+-- and saves them, not the name
+T.job("old maps' themes", {
+	frames = 2,
+	setup = function()
+		local slots = world.colourslots
+		for name, theme in pairs(world.themes) do
+			for _, slot in ipairs(slots) do
+				T.check(ui.fromhex(theme[slot.key]), "theme %s has no %s colour", name, slot.key)
+			end
+			writemap("test_oldtheme.lua", ("world:settheme(%q)\nworld:setcolour(\"crate\", \"#123456\")\n"):format(name))
+			for _, from in ipairs({ "old", "saved" }) do
+				T.check(T.loadmap("test_oldtheme.lua", "editing"), "%s map with theme %s did not load", from, name)
+				for _, slot in ipairs(slots) do
+					local want = slot.key == "crate" and "#123456" or theme[slot.key]
+					T.check(world.colours[slot.key] == want and ui.tohex(world:getcolour(slot.key)) == want,
+						"%s map, theme %s: %s is %s, want %s", from, name, slot.key, tostring(world.colours[slot.key]), want)
+				end
+				T.check(world.nostars == theme.nostars, "%s map, theme %s: nostars %s", from, name, tostring(world.nostars))
+				T.check(world.weather == (name == "frost" and "snow" or nil), "%s map, theme %s: weather %s", from, name, tostring(world.weather))
+				local text = mapio:maptext()
+				T.check(not text:find("settheme", 1, true), "theme %s was saved by name", name)
+				mapio:savemap("test_oldtheme.lua")
+			end
+		end
+		for _, case in ipairs({ { "none", nil }, { "rain", "rain" }, { "hail", "snow" } }) do
+			writemap("test_oldtheme.lua", ("world:settheme(\"frost\")\nworld.weather = %q\n"):format(case[1]))
+			T.loadmap("test_oldtheme.lua", "game")
+			T.check(world.weather == case[2], "old frost map with weather %s: %s", case[1], tostring(world.weather))
+		end
+		love.filesystem.remove("maps/test_oldtheme.lua")
 	end,
 })
 

@@ -320,8 +320,8 @@ T.job("background scrolls smoothly", {
 	frames = 2,
 	setup = function()
 		start()
-		T.check(world.background == "mountains" and world.theme == "sunny" and #world.parallax.layers > 0,
-			"background %s, theme %s, %d layers", tostring(world.background), tostring(world.theme),
+		T.check(world.background == "mountains" and world:themename() == "sunny" and #world.parallax.layers > 0,
+			"background %s, theme %s, %d layers", tostring(world.background), tostring(world:themename()),
 			#world.parallax.layers)
 		local dt = 1 / 60
 		local function offsets()

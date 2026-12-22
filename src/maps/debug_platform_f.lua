@@ -4,8 +4,14 @@ world.maptitle = "Falling platforms"
 world.mapdescription = "Platforms that sink while you stand on them, and float back up."
 world.nextmap = "title"
 world.deadzone = 1600
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-200,y=0,w=800,h=300,clip=true})
 platforms:add({x=720,y=-40,w=160,h=30,fall=true})
 platforms:add({x=1000,y=-80,w=160,h=30,fall=true})

@@ -4,8 +4,14 @@ world.maptitle = "debug: claws"
 world.mapdescription = "Debug: get past claws in a corridor, over a wall, on two routes and over a pit."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 -- the floor, broken by a pit, and a wall at each end
 platforms:add({x=-400,y=0,w=4300,h=120,clip=true})
 platforms:add({x=4700,y=0,w=1000,h=120,clip=true})

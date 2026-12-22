@@ -5,8 +5,14 @@ world.maptitle = "Marble Garden - Act 2"
 world.mapdescription = "Old marble ruins, half lost in the mist."
 world.nextmap = "1_act3.lua"
 world.deadzone = 2000
-world:settheme("mist")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#6ea050")
+world:setcolour("platform", "#a0aaaa")
+world:setcolour("platform_top", "#6ea050")
+world:setcolour("platform_behind", "#aa8caa")
+world:setcolour("platform_move", "#aaaaaa")
+world:setcolour("crate", "#c8aaaa")
 platforms:add({x=2560,y=-3390,w=870,h=820,texture=20})
 platforms:add({x=70,y=-2700,w=1860,h=570,clip=true,texture=18})
 platforms:add({x=-290,y=-3400,w=570,h=290,texture=19})

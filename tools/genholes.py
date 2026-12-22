@@ -11,7 +11,7 @@ import math, os, sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from genshowcase import platform, MAPSDIR  # noqa: E402
+from genshowcase import platform, theme, MAPSDIR  # noqa: E402
 
 out = []
 def emit(s): out.append(s)
@@ -63,8 +63,8 @@ def main(outdir):
     emit('world.mapdescription = "Debug: holes of many shapes, and what they cut. Walk along under the exhibits."')
     emit('world.nextmap = "title"')
     emit('world.deadzone = 2000')
-    emit('world:settheme("sunny")')
     emit('world:setbackground("mountains")')
+    out.extend(theme("sunny"))
 
     # the walkway: walls at the ends, a pit under the falling platform
     plat(-600, -1200, 200, 1600)

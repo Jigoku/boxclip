@@ -4,10 +4,8 @@
 
 --[[
 	weather: snow, rain or wisps over the map, chosen by world.weather
-	("none", "snow", "rain" or "wisps"), or by the theme when the map
-	leaves it out
-	(weather.themes). None in the editor, but while the map settings
-	form is open, to see it.
+	("snow", "rain" or "wisps"; nil for none), apart from its theme. None in
+	the editor, but while the map settings form is open, to see it.
 
 	A fixed set of particles, each kept as a place in the view (0 - 1
 	across and down), so they wrap around its edges as they fall and stay
@@ -20,8 +18,6 @@
 
 weather = {}
 weather.kinds = { "none", "snow", "rain", "wisps" }
--- a theme's weather, for a map that doesn't choose one
-weather.themes = { frost = "snow" }
 weather.particles = {}
 weather.kind = "none"
 weather.wind = { snow = -30, rain = -140, wisps = 0 }
@@ -78,7 +74,7 @@ end
 function weather:current()
 	-- in the editor, only while the map settings form shows it
 	if editing and not editor.settings then return "none" end
-	return world.weather or self.themes[world.theme] or "none"
+	return world.weather or "none"
 end
 
 

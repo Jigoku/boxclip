@@ -118,7 +118,7 @@ T.job("map settings", {
 			editor:mousereleased(x, y, 1)
 		end
 		local before = {
-			title = world.maptitle, description = world.mapdescription, theme = world.theme,
+			title = world.maptitle, description = world.mapdescription, theme = world:themename(), colours = table.copy(world.colours),
 			background = world.background, music = world.mapmusic, ambient = world.mapambient,
 			sky = { sky_r, sky_g, sky_b },
 		}
@@ -142,19 +142,19 @@ T.job("map settings", {
 		-- choices: arrows and clicks on the arrows step them, and show at once
 		love.keypressed("tab")
 		love.keypressed("right")
-		T.check(world.theme ~= before.theme, "theme did not change")
+		T.check(world:themename() ~= before.theme and editor:settingschoice("theme") == world:themename(), "theme did not change")
 		love.keypressed("down")
 		love.keypressed("right")
 		T.check(world.background ~= before.background and #world.parallax.layers > 0 or world.background == "none",
 			"background %s, %d layers", world.background, #world.parallax.layers)
 		local l = editor:settingslayout()
 		-- a sideways scroll over a choice (dy 0) leaves it as it is
-		local theme, getpos = world.theme, love.mouse.getPosition
+		local theme, getpos = world:themename(), love.mouse.getPosition
 		local t = l.rows.theme
 		love.mouse.getPosition = function() return t.x + t.w / 2, t.y + t.h / 2 end
 		T.mouse.wheel(1, 0)
 		love.mouse.getPosition = getpos
-		T.check(world.theme == theme, "a sideways scroll changed the theme to %s", world.theme)
+		T.check(world:themename() == theme, "a sideways scroll changed the theme to %s", tostring(world:themename()))
 		local m = l.rows.music
 		editor:mousepressed(m.x + m.w - 4, m.y + m.h / 2, 1)
 		editor:mousereleased(m.x + m.w - 4, m.y + m.h / 2, 1)
@@ -175,7 +175,7 @@ T.job("map settings", {
 		editor:mousemoved(g.x + g.w * 2 / 3, g.y + g.h / 2, 1, 1)
 		editor:mousereleased(g.x + g.w * 2 / 3, g.y + g.h / 2, 1)
 		local r, gg, b = sky_r, sky_g, sky_b
-		T.check(world.colours.sky and b > r and b > gg, "the middle of the grid at 2/3 is not blue: %s", tostring(world.colours.sky))
+		T.check(world.colours.sky ~= before.colours.sky and b > r and b > gg, "the middle of the grid at 2/3 is not blue: %s", tostring(world.colours.sky))
 
 		-- the hex box: a whole colour applies, a partial one does not
 		focus("hex")
@@ -186,6 +186,7 @@ T.job("map settings", {
 		love.textinput("56")
 		T.check(world.colours.sky == "#123456" and math.abs(sky_r - 0x12 / 255) < 1e-6, "typed #123456: %s, sky_r %s",
 			tostring(world.colours.sky), sky_r)
+		T.check(editor:settingschoice("theme") == "custom", "a map with its own sky shows the theme %s", editor:settingschoice("theme"))
 		T.check(count() == entities, "the form's clicks reached the world: %d entities, was %d", count(), entities)
 
 		-- Esc puts everything back
@@ -193,9 +194,9 @@ T.job("map settings", {
 		T.check(not editor.settings and input.override == nil and not love.keyboard.hasTextInput(),
 			"Esc did not close the form cleanly")
 		T.check(world.maptitle == before.title and world.mapdescription == before.description, "text not put back")
-		T.check(world.theme == before.theme and world.background == before.background and world.mapmusic == before.music,
-			"theme %s, background %s, music %s not put back", world.theme, world.background, tostring(world.mapmusic))
-		T.check(next(world.colours) == nil and sky_r == before.sky[1] and sky_b == before.sky[3], "colours not put back")
+		T.check(world:themename() == before.theme and world.background == before.background and world.mapmusic == before.music,
+			"theme %s, background %s, music %s not put back", tostring(world:themename()), world.background, tostring(world.mapmusic))
+		T.check(world.colours.sky == before.colours.sky and sky_r == before.sky[1] and sky_b == before.sky[3], "colours not put back")
 		T.check(world.mapambient == before.ambient and sound.ambient == sound.ambience[before.ambient],
 			"ambience %s not put back", tostring(world.mapambient))
 
@@ -241,14 +242,22 @@ T.job("next theme", {
 	setup = function()
 		T.editor.editmap()
 		local themes = editor.themes
-		world.colours = { sky = "#123456" }
 		world:settheme(themes[2])
+		world.weather = "rain"
 		editor:keypressed(editor.binds.themecycle)
-		T.check(world.theme == themes[3 > #themes and 1 or 3], "T went from %s to %s", themes[2], world.theme)
-		T.check(next(world.colours) == nil, "T kept the map's colours")
+		T.check(world:themename() == themes[3 > #themes and 1 or 3], "T went from %s to %s", themes[2], tostring(world:themename()))
+		T.check(world.weather == "rain", "T changed the weather to %s", tostring(world.weather))
+		-- from colours of the map's own, the first theme, or the last
+		world:setcolour("sky", "#123456")
+		T.check(world:themename() == nil, "a map with its own sky is still the theme %s", tostring(world:themename()))
+		editor:keypressed(editor.binds.themecycle)
+		T.check(world:themename() == themes[1], "T from custom colours went to %s", tostring(world:themename()))
+		world:setcolour("sky", "#123456")
+		editor:settheme(-1)
+		T.check(world:themename() == themes[#themes], "back from custom colours went to %s", tostring(world:themename()))
 		world:settheme(themes[#themes])
 		editor:keypressed(editor.binds.themecycle)
-		T.check(world.theme == themes[1], "T from the last theme went to %s", world.theme)
+		T.check(world:themename() == themes[1], "T from the last theme went to %s", tostring(world:themename()))
 		for i = 2, #themes do T.check(themes[i - 1] < themes[i], "themes not in name order") end
 	end,
 })
@@ -260,7 +269,9 @@ T.job("thumbnails", {
 		editmap()
 		local counts = {}
 		for name, list in pairs(world.entities) do counts[name] = #list end
-		local theme, sky = world.theme, sky_r
+		world:setcolour("sky", "#123456")
+		world.weather, world.nostars = "rain", true
+		local colours, sky = world.colours, sky_r
 		local labelled = {}
 		for n, entry in ipairs(editor.entities) do
 			editor.thumbs[n] = nil
@@ -272,7 +283,8 @@ T.job("thumbnails", {
 		for name, list in pairs(world.entities) do
 			T.check(#list == (counts[name] or 0), "%s: %d entities, was %d", name, #list, counts[name] or 0)
 		end
-		T.check(world.theme == theme and sky_r == sky, "theme now %s, was %s", world.theme, theme)
+		T.check(world.colours == colours and sky_r == sky and world.weather == "rain" and world.nostars,
+			"thumbnails changed the map's colours, weather or stars")
 		T.check(editor.entsel == 1, "entsel changed to %d", editor.entsel)
 	end,
 })

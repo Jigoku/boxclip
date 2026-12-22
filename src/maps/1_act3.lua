@@ -5,8 +5,14 @@ world.maptitle = "Swamp - Act 3"
 world.mapdescription = "A glowing swamp at night. Mind where you land."
 world.nextmap = "2_act1.lua"
 world.deadzone = 2000
-world:settheme("neon")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#964486")
+world:setcolour("platform", "#21fadc")
+world:setcolour("platform_top", "#964486")
+world:setcolour("platform_behind", "#aa517b")
+world:setcolour("platform_move", "#6cd0c5")
+world:setcolour("crate", "#add7e6")
 platforms:add({x=3490,y=-2680,w=1560,h=1020,clip=true})
 platforms:add({x=2110,y=-1340,w=230,h=300,texture=13})
 platforms:add({x=1560,y=-1340,w=270,h=300,texture=13})

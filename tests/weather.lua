@@ -81,7 +81,7 @@ local function falling(kind, fps, set)
 end
 
 for _, fps in ipairs({ 144, 60, 20 }) do
-	falling("snow", fps, function() world:settheme("frost") end)
+	falling("snow", fps, function() world.weather = "snow" end)
 	falling("rain", fps, function() world.weather = "rain" end)
 	falling("wisps", fps, function() world.weather = "wisps" end)
 end
@@ -226,10 +226,9 @@ T.job("no weather on other themes or in the editor", {
 		end
 	end,
 	finish = function()
-		world.weather = "none"
-		world:settheme("frost")
+		world.weather = nil
 		weather:update(1 / 60)
-		T.check(#weather.particles == 0, "%d particles with the weather set to none", #weather.particles)
+		T.check(#weather.particles == 0, "%d particles with no weather", #weather.particles)
 
 		T.loadmap(mapio.newmap, "editing")
 		world.weather = "rain"
@@ -242,25 +241,26 @@ T.job("weather in the map settings, saved", {
 	frames = 2,
 	setup = function()
 		T.loadmap(mapio.newmap, "editing")
-		world:settheme("frost")
+		world.weather = "snow"
 		editor:opensettings()
 		weather:update(1 / 60)
-		T.check(weather.kind == "snow", "the form doesn't show the theme's snow (%s)", weather.kind)
-		T.check(editor:settingschoice("weather"):find("theme", 1, true), "weather row shows %q",
+		T.check(weather.kind == "snow", "the form doesn't show the snow (%s)", weather.kind)
+		T.check(editor:settingschoice("weather") == "snow", "weather row shows %q",
 			editor:settingschoice("weather"))
-		-- the theme's, none, snow, rain, wisps
-		for _ = 1, 3 do editor:settingsstep("weather", 1) end
-		T.check(world.weather == "rain", "three steps on gave %s", tostring(world.weather))
+		-- none, snow, rain, wisps
 		editor:settingsstep("weather", 1)
-		T.check(world.weather == "wisps", "four steps on gave %s", tostring(world.weather))
+		T.check(world.weather == "rain", "a step on gave %s", tostring(world.weather))
+		editor:settingsstep("weather", 1)
+		T.check(world.weather == "wisps", "two steps on gave %s", tostring(world.weather))
 		editor:settingsstep("weather", 1)
 		T.check(world.weather == nil, "stepping past wisps gave %s", tostring(world.weather))
 		editor:settingsstep("weather", -1)
 		editor:cancelsettings()
-		T.check(world.weather == nil, "cancel left the weather at %s", tostring(world.weather))
+		T.check(world.weather == "snow", "cancel left the weather at %s", tostring(world.weather))
 
 		editor:opensettings()
-		editor:settingsstep("weather", -1)
+		editor:settingsstep("weather", 1)
+		editor:settingsstep("weather", 1)
 		editor:savesettings()
 		T.check(world.weather == "wisps", "save left the weather at %s", tostring(world.weather))
 		mapio:savemap("test_weather.lua")
@@ -279,7 +279,7 @@ T.job("weather kept on reload", {
 
 
 -- a map's settings the game doesn't know load as the defaults: weather
--- unknown here goes to the theme's, an ambient sound with no id to none;
+-- unknown here goes to none, an ambient sound with no id to none;
 -- an old map's music number plays the track it named
 T.job("unknown settings load as defaults", {
 	frames = 2,
@@ -287,7 +287,7 @@ T.job("unknown settings load as defaults", {
 		love.filesystem.write("maps/test_settings.lua", mapio.blank
 			.. 'world.weather = "hail"\nworld.mapambient = 9\nworld.mapmusic = 3\n')
 		T.check(T.loadmap("test_settings.lua", "game"), "the map did not load")
-		T.check(world.weather == nil, "weather %s, not the theme's", tostring(world.weather))
+		T.check(world.weather == nil, "weather %s, not none", tostring(world.weather))
 		T.check(world.mapambient == 0, "ambient sound %s, not none", tostring(world.mapambient))
 		T.check(world.mapmusic == "sounds/music/intro.ogg", "music %s, not intro", tostring(world.mapmusic))
 		T.check(sound.music[world.mapmusic], "no music %s", tostring(world.mapmusic))
@@ -307,7 +307,6 @@ T.job("stars in a dark sky", {
 		world:settheme("night")
 		T.check(world:starlight() == 1, "the night theme's sky shows stars at %.2f", world:starlight())
 		-- a day theme with a dark sky of the map's own
-		world.colours = {}
 		world:settheme("sunny")
 		world:setcolour("sky", "#141a30")
 		T.check(world:starlight() > 0.5, "a dark sky colour shows stars at %.2f", world:starlight())

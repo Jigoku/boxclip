@@ -179,7 +179,6 @@ function title:init()
 	mode = "title"
 	-- behind the menu: the sunny theme's mountains, scrolling sideways as
 	-- if running through a level, without end (the layers wrap)
-	world.colours = {}
 	world:settheme("sunny")
 	world.parallax.enabled = true
 	world:setbackground("mountains")

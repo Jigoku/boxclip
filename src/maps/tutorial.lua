@@ -5,8 +5,14 @@ world.maptitle = "unnamed map"
 world.mapdescription = "Learn to run, jump, slide and collect."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=6700,y=-4000,w=2490,h=240,clip=true})
 platforms:add({x=6560,y=-5380,w=210,h=1620,clip=true})
 platforms:add({x=11000,y=-3570,w=880,h=70,clip=true})

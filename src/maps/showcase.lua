@@ -5,8 +5,14 @@ world.maptitle = "Crossroads Canyon"
 world.mapdescription = "Two roads through the canyon: the low road over the hills and through the ruins, or the high road across the treetops and rooftops. Springs take you up; find the doorway to the hidden vault."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("autumn")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#e96254")
+world:setcolour("platform", "#b6a560")
+world:setcolour("platform_top", "#e96254")
+world:setcolour("platform_behind", "#807366")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-800,y=-1400,w=200,h=2000,clip=true})
 platforms:add({x=-600,y=0,w=1400,h=600,clip=true})
 decals:add(-560,-700,160,700,100,1)

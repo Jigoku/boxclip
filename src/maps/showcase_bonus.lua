@@ -5,8 +5,15 @@ world.maptitle = "Crossroads Canyon: the vault"
 world.mapdescription = "A hidden vault under the canyon."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("vault")
 world:setbackground("none")
+world.nostars = true
+world:setcolour("sky", "#06060e")
+world:setcolour("accent", "#121830")
+world:setcolour("platform", "#5c8adc")
+world:setcolour("platform_top", "#78aae6")
+world:setcolour("platform_behind", "#5070b4")
+world:setcolour("platform_move", "#e6a046")
+world:setcolour("crate", "#ffcd6e")
 platforms:add({x=-500,y=-1000,w=100,h=1600,clip=true,texture=2,surface=0})
 platforms:add({x=1400,y=-1000,w=100,h=1600,clip=true,texture=2,surface=0})
 platforms:add({x=-500,y=-1100,w=2000,h=100,clip=true,texture=2,surface=0})

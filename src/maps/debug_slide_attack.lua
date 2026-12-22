@@ -5,8 +5,14 @@ world.maptitle = "unnamed map"
 world.mapdescription = "Debug: slide into walkers to knock them out."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("swamp")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#326900")
+world:setcolour("platform", "#af9b46")
+world:setcolour("platform_top", "#326900")
+world:setcolour("platform_behind", "#507450")
+world:setcolour("platform_move", "#755d4d")
+world:setcolour("crate", "#af9b46")
 platforms:add({x=-1110,y=-6630,w=500,h=700,texture=19})
 platforms:add({x=-860,y=-6230,w=130,h=610,clip=true,texture=19})
 platforms:add({x=-1920,y=-6070,w=850,h=530,clip=true,texture=19})

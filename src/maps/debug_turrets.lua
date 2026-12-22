@@ -4,8 +4,14 @@ world.maptitle = "debug: turrets"
 world.mapdescription = "Debug: run past turrets on floors, ledges, walls and ceilings."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 -- the floor, and a wall at each end
 platforms:add({x=-400,y=0,w=4600,h=120,clip=true})
 platforms:add({x=-460,y=-700,w=60,h=820,clip=true})

@@ -4,8 +4,14 @@ world.maptitle = "unnamed map"
 world.mapdescription = "Debug: hundreds of gems and falling logs at once, for sound."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-1380,y=-9550,w=1010,h=3090,clip=true})
 platforms:add({x=-370,y=-6880,w=1630,h=420,clip=true})
 platforms:add({x=2610,y=-6880,w=1980,h=420,clip=true})

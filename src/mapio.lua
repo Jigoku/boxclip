@@ -88,16 +88,14 @@ function mapio:maptext()
 	out:write("world.mapdescription = ".. q(world.mapdescription or "") .."\n")
 	out:write("world.nextmap = ".. q(world.nextmap or "title") .."\n")
 	out:write("world.deadzone = ".. world.deadzone .."\n")
-	out:write("world:settheme("..q(world.theme)..")\n")
 	out:write("world:setbackground("..q(world.background or "mountains")..")\n")
 	if world.weather then
 		out:write("world.weather = "..q(world.weather).."\n")
 	end
-	--the map's own colours, after the theme's, in slot order
+	if world.nostars then out:write("world.nostars = true\n") end
+	--every colour, in slot order, whether a theme's or the map's own
 	for _, slot in ipairs(world.colourslots) do
-		if world.colours[slot.key] then
-			out:write("world:setcolour("..q(slot.key)..", "..q(world.colours[slot.key])..")\n")
-		end
+		out:write("world:setcolour("..q(slot.key)..", "..q(world.colours[slot.key])..")\n")
 	end
 
 
@@ -130,8 +128,14 @@ world.maptitle = "unnamed map"
 world.mapdescription = ""
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({ x = -300, y = 0, w = 600, h = 80, clip = true })
 portals:add(-player.w/2,-player.h,"spawn")
 ]]
@@ -143,6 +147,10 @@ local oldmusic = {
 	"level_complete", "fight", "paradise", "happy", "grasslands",
 	"raspberry_jam", "happysynth", "galacticfunk", "weaponchange",
 }
+
+-- old maps named their theme (world:settheme), and one of these brought its
+-- own weather, unless the map chose one
+local oldweather = { frost = "snow" }
 
 -- settings a map sets that the game doesn't know go back to their defaults
 -- (eg; a map from a newer or older version), each with a warning
@@ -170,10 +178,12 @@ local function checksettings(mapname)
 			if world.weather == kind then known = true end
 		end
 		if not known then
-			console:warn("map", "%s: no weather %s: the theme's instead", mapname, tostring(world.weather))
+			console:warn("map", "%s: no weather %s: none", mapname, tostring(world.weather))
 			world.weather = nil
 		end
 	end
+	world.weather = world.weather or oldweather[world.preset]
+	if world.weather == "none" then world.weather = nil end
 end
 
 

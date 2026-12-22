@@ -61,7 +61,7 @@ T.job("go through a doorway", {
 		T.check(player.score == 1234, "score %d did not carry over", player.score)
 		T.check(player.lives == 7, "lives %d did not carry over", player.lives)
 		T.check(world.splash.opacity == 0, "act splash shown for a doorway")
-		T.check(world.theme == "sunny", "theme %s, not the room's", world.theme)
+		T.check(world:themename() == "sunny", "theme %s, not the room's", tostring(world:themename()))
 	end,
 })
 
@@ -79,7 +79,8 @@ T.job("come back through a doorway", {
 		T.check(#world.entities.coin == parent.coins - 1, "the map was not kept as it was: %d coins, not %d",
 			#world.entities.coin, parent.coins - 1)
 		T.check(player.score == 1300, "score %d did not carry back", player.score)
-		T.check(world.theme == "frost", "theme %s, not the first map's", world.theme)
+		T.check(world:themename() == "frost" and ui.tohex(world:getcolour("platform")) == world.colours.platform,
+			"theme %s, not the first map's", tostring(world:themename()))
 		local d = parent.door
 		T.check(math.abs(player.x + player.w/2 - (d.x + d.w/2)) < 2, "player at x %d, not at the doorway", player.x)
 		T.check(math.abs(player.y - parent.y) < 2, "player at y %d, not %d", player.y, parent.y)

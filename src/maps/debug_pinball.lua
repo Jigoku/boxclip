@@ -5,8 +5,14 @@ world.maptitle = "unnamed map"
 world.mapdescription = "Debug: bumpers and springs."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=-740,y=-2570,w=1680,h=460,clip=true})
 platforms:add({x=-360,y=-3300,w=820,h=710,texture=2})
 platforms:add({x=-430,y=-2620,w=980,h=110,clip=true,texture=8})

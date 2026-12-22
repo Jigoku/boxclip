@@ -95,15 +95,11 @@ function editor:defaultentity()
 	end
 end
 
--- allow themes to be added by simply placing a theme.lua file
+-- the themes' names (world.themes), sorted
 function editor:getthemes()
-	local files = love.filesystem.getDirectoryItems( "themes/" )
 	local themes = {}
-	for i,f in ipairs(files) do
-		table.insert(themes, f:match("^(.+).lua$"))
-	end
+	for name in pairs(world.themes) do table.insert(themes, name) end
 	table.sort(themes)
-
 	return themes
 end
 editor.themes = editor:getthemes()
@@ -214,15 +210,16 @@ function editor:update(dt)
 end
 
 
--- T: the theme after the map's own, in name order; a new theme starts
--- from its own colours, as in the map settings
-function editor:settheme()
-	local n = 1
+-- the map's colours from the next theme in name order (d 1), or the one
+-- before (-1); from colours of its own, the first or last. For T, and the
+-- map settings
+function editor:settheme(d)
+	d = d or 1
+	local n = d > 0 and 0 or #self.themes + 1
 	for i, t in ipairs(self.themes) do
-		if t == world.theme then n = i % #self.themes + 1 end
+		if t == world:themename() then n = i end
 	end
-	world.colours = {}
-	world:settheme(self.themes[n])
+	world:settheme(self.themes[(n - 1 + d) % #self.themes + 1])
 end
 
 

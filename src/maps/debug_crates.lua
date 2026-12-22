@@ -4,8 +4,14 @@ world.maptitle = "debug: crates"
 world.mapdescription = "Debug: a big grid of crates to break, for debris and colours."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 -- the floor, and a wall at each end
 platforms:add({x=-400,y=0,w=2400,h=120,clip=true})
 platforms:add({x=-460,y=-600,w=60,h=720,clip=true})

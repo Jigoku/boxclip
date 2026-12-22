@@ -5,8 +5,14 @@ world.maptitle = "Sunny Hill - Act 1"
 world.mapdescription = "Rolling green hills to warm up on. Grab the coins and run for the goal."
 world.nextmap = "1_act2.lua"
 world.deadzone = 2000
-world:settheme("sunny")
 world:setbackground("mountains")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#5cab4f")
+world:setcolour("platform", "#ffb366")
+world:setcolour("platform_top", "#5cab4f")
+world:setcolour("platform_behind", "#785c36")
+world:setcolour("platform_move", "#edab63")
+world:setcolour("crate", "#e6d6b8")
 platforms:add({x=4880,y=-1970,w=2080,h=470,clip=true,texture=3,points={0,40,290,40,360,30,440,0,460,40,2080,40,2080,470,0,470}})
 platforms:add({x=6220,y=-2020,w=70,h=130,clip=true,texture=3})
 platforms:add({x=5740,y=-3200,w=710,h=900,texture=20})

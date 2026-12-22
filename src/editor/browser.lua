@@ -174,13 +174,12 @@ function editor:thumbnail(n)
 
 	local ok = false
 	if placed and any then
-		-- in the sunny theme, without the map's own colours
-		local theme, colours = world.theme, world.colours
-		world.colours = {}
+		-- in the sunny theme's colours, not the map's
+		local colours, nostars = world.colours, world.nostars
 		world:settheme("sunny")
 		ok = self:fitthumb(thumb, empty, false) or self:fitthumb(thumb, empty, true)
-		world.colours = colours
-		world:settheme(theme)
+		world.colours, world.nostars = colours, nostars
+		world:applycolours()
 	end
 	restore()
 

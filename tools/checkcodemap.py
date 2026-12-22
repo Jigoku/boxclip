@@ -12,7 +12,7 @@ by a pattern for its folder (`entities/enemies/*.lua`), or in a table's
 first cell after a path in the same folder (`menus/logo.lua`,
 `gameover.lua`). A name alone elsewhere doesn't count, so files of the same
 name in different folders (ui/world.lua, game/world.lua) are each named.
-Maps, the submodules (game/HC, game/STALKER-X) and themes/ are left out.
+Maps and the submodules (game/HC, game/STALKER-X) are left out.
 """
 import os
 import re
@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 SRC = os.path.join(ROOT, "src")
 MAP = os.path.join(ROOT, "docs", "codemap.md")
-SKIP = ("maps/", "game/HC/", "game/STALKER-X/", "themes/")
+SKIP = ("maps/", "game/HC/", "game/STALKER-X/")
 
 
 def named(text):

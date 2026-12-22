@@ -46,11 +46,16 @@ world.maptitle = "Crossroads Canyon"
 world.mapdescription = "Shown on the act splash."
 world.nextmap = "title"          -- or a map name, without .lua
 world.deadzone = 2000            -- falling this far below the lowest platform kills
-world:settheme("autumn")         -- src/themes/*.lua
 world:setbackground("mountains") -- mountains, desert or none
 world.weather = "rain"           -- optional: none, snow, rain, wisps
-world:setcolour("accent", "#d96b2b") -- optional, per colour slot
+world.nostars = true             -- optional: no stars, however dark the sky
+world:setcolour("sky", "#4db3ff") -- every colour: sky, accent (the background), platform,
+                                 -- platform_top, platform_behind, platform_move, crate
 ```
+
+The colours usually start as a theme's (`src/data/themes.lua`): `theme(name)` in
+`tools/genshowcase.py` gives its lines. Older maps have `world:settheme("autumn")` instead,
+which still loads; the editor saves the colours.
 
 Then one call per entity. x, y is the top left, in pixels, y growing downwards; ground is
 usually around y 0.

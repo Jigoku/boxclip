@@ -4,8 +4,14 @@ world.maptitle = "unnamed map"
 world.mapdescription = "A dry, dusty canyon."
 world.nextmap = "title"
 world.deadzone = 2000
-world:settheme("dust")
 world:setbackground("desert")
+world:setcolour("sky", "#4db3ff")
+world:setcolour("accent", "#875014")
+world:setcolour("platform", "#ae4d2b")
+world:setcolour("platform_top", "#875014")
+world:setcolour("platform_behind", "#966446")
+world:setcolour("platform_move", "#902f0d")
+world:setcolour("crate", "#c8aaaa")
 platforms:add({x=-1890,y=-2840,w=500,h=80})
 platforms:add({x=-1970,y=-2570,w=670,h=130,clip=true})
 platforms:add({x=-900,y=-2160,w=170,h=150,clip=true,texture=6})
