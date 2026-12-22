@@ -2,9 +2,11 @@
 -- Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 
 
--- A map is Lua: a call to each entity's add method, in its list's save
--- order (mapio:maptext writes them; entities:register gives each list's
--- save line). Loading one runs it, so only built-in maps are trusted.
+-- A map is a call to each entity's add method, in its list's save order
+-- (mapio:maptext writes them; entities:register gives each list's save
+-- line), after its settings. It looks like Lua but is never run: mapdata
+-- reads it, and only what mapio:check knows is done, so a map from anyone
+-- is safe to load.
 
 mapio = {}
 mapio.path = love.filesystem.getSaveDirectory( )
@@ -120,7 +122,7 @@ end
 -- from mapio.blank rather than read from a file
 mapio.newmap = "(new map)"
 
--- a spawn on one platform
+-- a spawn on one platform (the player is 60x80)
 mapio.blank = [[
 world.gravity = 2000
 world.mapambient = 0
@@ -137,7 +139,7 @@ world:setcolour("platform_behind", "#785c36")
 world:setcolour("platform_move", "#edab63")
 world:setcolour("crate", "#e6d6b8")
 platforms:add({ x = -300, y = 0, w = 600, h = 80, clip = true })
-portals:add(-player.w/2,-player.h,"spawn")
+portals:add(-30,-80,"spawn")
 ]]
 
 
@@ -187,17 +189,101 @@ local function checksettings(mapname)
 end
 
 
-function mapio:loadmap(mapname)
-	local loaded, chunk, err
-	if mapname == self.newmap then
-		loaded, chunk, err = true, loadstring(self.blank, "=" .. mapname)
-	else
-		loaded, chunk, err = pcall(love.filesystem.load, "maps/".. mapname)
-	end
-	if not loaded then chunk, err = nil, chunk end
+-- the settings a map can have, and their types (mapmusic: a number in old
+-- maps)
+local settings = {
+	gravity = "number", deadzone = "number", mapambient = "number",
+	mapmusic = "string or number", maptitle = "string", mapdescription = "string",
+	nextmap = "string", weather = "string", nostars = "boolean",
+}
 
-	if chunk then
-		local ok, runerr = pcall(chunk)
+-- the world's methods a map can call (settheme: old maps)
+local worldcalls = { settheme = true, setbackground = true, setcolour = true }
+
+
+-- the entity module a map calls name, or nil
+local function entitymodule(name)
+	local module = rawget(_G, name)
+	for _, def in pairs(entities.lists) do
+		if module ~= nil and def.module == module then return module end
+	end
+end
+
+
+-- is key one of the map's colours?
+local function iscolour(key)
+	for _, slot in ipairs(world.colourslots) do
+		if slot.key == key then return true end
+	end
+	return false
+end
+
+
+-- what a map's text does, for mapio:run, or nil and an error if it isn't a
+-- map or calls anything a map can't. A setting or colour that isn't known
+-- (eg; a newer version's) is left out with a warning. Nothing is done yet
+function mapio:check(text, name)
+	local statements, err = mapdata.parse(text)
+	if not statements then return nil, err end
+
+	local todo = {}
+	for _, s in ipairs(statements) do
+		local line = mapdata.line(text, s.at)
+		if s.set then
+			local kind = s.object == "world" and settings[s.name]
+			if s.object ~= "world" then
+				return nil, ("line %d: a map can't set %s.%s"):format(line, s.object, s.name)
+			elseif not kind then
+				console:warn("map", "%s: line %d: no setting %s, left out", name, line, s.name)
+			elseif not kind:find(type(s.value), 1, true) then
+				console:warn("map", "%s: line %d: %s should be a %s, left out", name, line, s.name, kind)
+			else
+				todo[#todo + 1] = s
+			end
+		elseif s.object == "world" and worldcalls[s.name] then
+			if s.name == "setcolour" and not iscolour(s.args[1]) then
+				console:warn("map", "%s: line %d: no colour %s, left out", name, line, tostring(s.args[1]))
+			else
+				todo[#todo + 1] = s
+			end
+		else
+			s.module = s.name == "add" and entitymodule(s.object)
+			if not s.module then
+				return nil, ("line %d: a map can't call %s:%s"):format(line, s.object, s.name)
+			end
+			todo[#todo + 1] = s
+		end
+	end
+	return todo
+end
+
+
+-- do what mapio:check gave; true, or false and an error
+function mapio:run(todo)
+	return pcall(function()
+		for _, s in ipairs(todo) do
+			if s.set then
+				world[s.name] = s.value
+			else
+				local object = s.module or world
+				object[s.name](object, unpack(s.args, 1, s.n))
+			end
+		end
+	end)
+end
+
+
+function mapio:loadmap(mapname)
+	local text, todo, err
+	if mapname == self.newmap then
+		text = self.blank
+	else
+		text, err = love.filesystem.read("maps/" .. mapname)
+	end
+	if text then todo, err = self:check(text, mapname) end
+
+	if todo then
+		local ok, runerr = self:run(todo)
 		if ok then checksettings(mapname) end
 		if ok then
 			--one line summary, eg; "loaded 1_act1.lua (coin=12 enemy=34 ...)"

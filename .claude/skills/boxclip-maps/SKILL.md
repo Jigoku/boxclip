@@ -9,7 +9,9 @@ description: >
 
 # Boxclip maps
 
-A map is a Lua file of calls (`src/mapio.lua` runs it). The editor writes the same format
+A map is a file of calls that looks like Lua but is read, not run (`src/mapdata.lua`): only
+`name:add(...)`, the header's settings and calls below, and `--` comments, with plain values
+(numbers, quoted strings, `true`, `false`, tables), no sums or variables. The editor writes the same format
 (`mapio:maptext`), so a hand-made or generated map stays editable.
 
 ## Start from the generator

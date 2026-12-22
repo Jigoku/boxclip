@@ -178,3 +178,22 @@ T.job("undoing a link", {
 			tostring(ug and ug.link), tostring(ub and ub.movespeed))
 	end,
 })
+
+
+-- a step that can't be read leaves the map, and both lists, as they were
+T.job("a broken step changes nothing", {
+	setup = function()
+		editmap()
+		E.put("coin", 0, -200)
+		editor.undos = { "coins:add(0,0)\nthis isn't a map" }
+		local before = mapio:maptext()
+		local log, errors = console.error, 0
+		console.error = function() errors = errors + 1 end
+		editor:undo()
+		console.error = log
+		T.check(errors == 1, "%d errors logged, not 1", errors)
+		T.check(mapio:maptext() == before, "the map changed")
+		T.check(#editor.undos == 1 and #editor.redos == 0, "%d back, %d forward", #editor.undos, #editor.redos)
+		editor:clearundo()
+	end,
+})

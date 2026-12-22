@@ -30,7 +30,7 @@ Keep this structure unless asked for a broader refactor. Where things live, and 
 
 ## Maps
 
-- Maps are Lua calls to entity `add` methods (`src/mapio.lua`), and executable: trust only the built-in ones. If an `add` signature or entity property changes, update the maps in `src/maps/`; existing maps must still load, so add new arguments as optional, saved only when set.
+- Maps look like Lua, calls to entity `add` methods with plain values, but are read, never run (`src/mapdata.lua`; what a map may call and set is `mapio:check` in `src/mapio.lua`: a new map setting goes in its `settings`). Never pass map text to `loadstring` or `love.filesystem.load`. If an `add` signature or entity property changes, update the maps in `src/maps/`; existing maps must still load, so add new arguments as optional, saved only when set.
 - *New Map* is `mapio.newmap`, built from `mapio.blank`; F3 names it. F2 is map settings (description, theme, background, colours, weather, music, ambience), E the entity browser.
 - `showcase.lua`, `showcase_bonus.lua` (`tools/genshowcase.py`), `claude_demo.lua` (`tools/genclaudedemo.py`) and `debug_holes.lua` (`tools/genholes.py`) are generated. To build or change a map, use the `boxclip-maps` skill (`.claude/skills/boxclip-maps/SKILL.md`).
 - The editor saves to the LÖVE save directory (`~/.local/share/love/boxclip/maps/`), which shadows a built-in map of the same name. Run `copy_maps.sh` only when asked (bare, or with `-n`, it only lists; it copies only maps named, or every changed built-in one with `-a`).
@@ -62,7 +62,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 
 | Test | Covers | Run for |
 |---|---|---|
-| `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps, code in the save folder not running; `docs/codemap.md` names every Lua file in `src/` (but `maps/` and the submodules) | `src/entities/`, `mapio.lua`, `src/maps/`, `conf.lua`, module loading in `main.lua`, physics |
+| `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken and hostile maps, code in the save folder not running; `docs/codemap.md` names every Lua file in `src/` (but `maps/` and the submodules) | `src/entities/`, `mapio.lua`, `mapdata.lua`, `src/maps/`, `conf.lua`, module loading in `main.lua`, physics |
 | `editor_select` | selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N), link mode (K) | `src/editor/` init, selection, snap, draw, `link.lua` |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |

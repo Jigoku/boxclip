@@ -11,11 +11,13 @@
 -- the save folder's code never runs (run.sh puts some there: it fails the
 -- test if it does), and all code is loaded at startup, while the game's own
 -- files come first; a saved map does replace a built-in one
-local modules = {}
+local modules, loads = {}, 0
 T.job("saved maps, not saved code", {
 	frames = 2,
 	setup = function()
 		for name in pairs(package.loaded) do modules[name] = true end
+		local load = love.filesystem.load
+		love.filesystem.load = function(...) loads = loads + 1; return load(...) end
 		T.check(love.filesystem.getInfo("entities/planted.lua"), "run.sh put no code in the save folder")
 		T.check(mapio:issaved("2_act3.lua") and T.loadmap("2_act3.lua", "game"), "the saved map did not load")
 		T.check(world.maptitle == "planted", "the built-in map loaded, not the saved one (%s)", world.maptitle)
@@ -155,6 +157,80 @@ T.job("syntax error in map", {
 		T.check(mode == "title", "broken map did not return to the title (mode=%s)", tostring(mode))
 	end,
 })
+
+-- a map is read, never run: one with anything but plain calls and settings
+-- does nothing and goes back to the title
+T.job("maps can't run code", {
+	frames = 2,
+	setup = function()
+		local log, errors = console.error, 0
+		console.error = function() errors = errors + 1 end
+		local function hostile(label, body)
+			T.ranmap, errors = nil, 0
+			local die = player.die
+			player.die = function() T.ranmap = true end
+			writemap("test_hostile.lua", 'coins:add(0,0)\n' .. body .. '\n')
+			world.map = "test_hostile.lua"
+			world:init("game")
+			player.die = die
+			T.check(not T.ranmap, "%s: ran", label)
+			T.check(mode == "title" and errors == 1, "%s: mode %s, %d errors", label, mode, errors)
+			T.check(#world.entities.coin == 0, "%s: the lines before it were done", label)
+		end
+		hostile("assignment", "T.ranmap = true")
+		hostile("bare global", "ranmap = true")
+		hostile("function call", 'os.execute("true")')
+		hostile("other method", "player:die()")
+		hostile("another of an entity module's methods", "coins:draw()")
+		hostile("another of world's methods", 'world:init("game")')
+		hostile("function value", "coins:add((function() T.ranmap = true end)(), 0)")
+		hostile("call as a value", "coins:add(player:die(), 0)")
+		hostile("variable as a value", "world.maptitle = version")
+		hostile("expression", "coins:add(1 + 1, 0)")
+		hostile("string method", 'world.maptitle = ("x"):rep(9)')
+		hostile("loop", "while true do end")
+		hostile("block", "do T.ranmap = true end")
+		hostile("block comment", "--[[ \n]] T.ranmap = true")
+		hostile("after a string", 'world.maptitle = "a" T.ranmap = true')
+		hostile("indexing", 'world["maptitle"] = "a"')
+		hostile("a nested field", "world.splash.active = 1")
+		hostile("unfinished string", 'world.maptitle = "a')
+		hostile("deep table", "coins:add({{{{{{1}}}}}})")
+		hostile("bytecode", string.dump(function() T.ranmap = true end))
+		console.error = log
+
+		-- what isn't a map's to set is left out, and the rest loads
+		local init = world.init
+		writemap("test_hostile.lua", 'world.init = "x"\nworld.gravity = "x"\nworld:setcolour("nosuch", "#ffffff")\ncoins:add(5,5)\n')
+		T.check(T.loadmap("test_hostile.lua", "game"), "a map with unknown settings did not load")
+		T.check(world.init == init and world.gravity == 2000 and nosuch_r == nil, "a map set what it can't")
+		T.check(#world.entities.coin == 1, "the rest of a map with unknown settings was left out")
+		love.filesystem.remove("maps/test_hostile.lua")
+	end,
+})
+
+
+-- any text survives being saved and read back
+T.job("text in a map", {
+	frames = 2,
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		local spawn = world.entities.portal[1]
+		T.check(spawn.x == -player.w / 2 and spawn.y == -player.h, "New Map's spawn is at %d,%d", spawn.x, spawn.y)
+		local texts = { 'a "quoted" \'text\'', "two\nlines\r\n", "back\\slash\\", "\\n \\\" -- [[ ]]", "\0001\1\0279\127", "Écrivain", "\") os.exit()--" }
+		for _, text in ipairs(texts) do
+			world.entities.tip = {}
+			tips:add(10, -200, text)
+			world.maptitle = text
+			mapio:savemap("test_text.lua")
+			T.check(T.loadmap("test_text.lua", "editing"), "a map with the text %q did not load", text)
+			local tip = world.entities.tip[1]
+			T.check(world.maptitle == text and tip and tip.text == text, "%q read back as %q", text, world.maptitle)
+		end
+		love.filesystem.remove("maps/test_text.lua")
+	end,
+})
+
 
 T.job("unknown enemy type in map", {
 	frames = 30,
@@ -507,6 +583,7 @@ T.job("the error handler survives the game's globals", {
 -- files come first
 T.job("no code loaded after startup", {
 	setup = function()
+		T.check(loads == 0, "love.filesystem.load was called %d times after startup", loads)
 		for name in pairs(package.loaded) do
 			T.check(modules[name], "%s was first loaded after startup: require it in main.lua", name)
 		end

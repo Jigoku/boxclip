@@ -70,13 +70,18 @@ end
 -- one step back (or forward, again): the map now goes on the other list
 local function step(self, from, to, done, none)
 	if self.shaping then return end
-	local text = table.remove(from)
+	local text = from[#from]
 	if not text then
 		self:notice({ none })
 		return
 	end
-	table.insert(to, mapio:maptext())
-	self:restore(text)
+	local now = mapio:maptext()
+	if not self:restore(text) then
+		self:notice({ "That step can't be loaded" })
+		return
+	end
+	table.remove(from)
+	table.insert(to, now)
 	-- not a change of its own (input.lua wraps this key press in one)
 	self.changebefore, self.lastchange = nil, nil
 	self:notice({ done, "(" .. #self.undos .. " back, " .. #self.redos .. " forward)" })
@@ -88,8 +93,15 @@ function editor:redo() step(self, self.redos, self.undos, "Redone", "Nothing to 
 
 -- the map loaded from a step's text, in place: the camera, the player,
 -- the score and time are kept, and nothing is left selected; its music and
--- ambient sound play if they changed
+-- ambient sound play if they changed. False, with the map left alone, if
+-- the text can't be loaded
 function editor:restore(text)
+	local todo, err = mapio:check(text, "undo")
+	if not todo then
+		console:error("editor", "undo step failed to load: %s", err)
+		return false
+	end
+
 	local keep = { score = world.score, gems = world.gems, time = world.time, complete = world.complete }
 	local music, ambient = world.mapmusic, world.mapambient
 	self:clearsel()
@@ -98,10 +110,8 @@ function editor:restore(text)
 
 	world:reset()
 	world:setdefaults()
-	local chunk, err = loadstring(text, "=undo")
-	local ok = chunk and true
-	if chunk then ok, err = pcall(chunk) end
-	if not ok then console:error("editor", "undo step failed to load: %s", tostring(err)) end
+	local ok, runerr = mapio:run(todo)
+	if not ok then console:error("editor", "undo step failed to load: %s", tostring(runerr)) end
 	for k, v in pairs(keep) do world[k] = v end
 	-- the step's own music and ambient sound, if they differ
 	if world.mapmusic ~= music then sound:playbgm(world.mapmusic) end
@@ -113,6 +123,7 @@ function editor:restore(text)
 	collision:rebuild()
 	-- undone while play testing: the step is the map play testing goes on from
 	if not editing then self:startplaytest() end
+	return true
 end
 
 
