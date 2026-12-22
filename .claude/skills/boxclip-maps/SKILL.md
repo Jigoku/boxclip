@@ -100,7 +100,7 @@ on this table.
 
 ## Check it
 
-1. `luajit -bl src/maps/<name>.lua > /dev/null`
+1. `luajit tools/checkmaps.lua src/maps/<name>.lua`
 2. `MAPS=1 tests/run.sh regression` (loads and plays every map in game and editor, saves and
    reloads; without `MAPS=1` it skips the maps), and `MAPS=1 tests/run.sh editor_bounds` if
    things were seated. For a slope map, `slopes`; for holes, `holes`.

@@ -48,10 +48,13 @@ jobs:
       - name: Syntax check
         run: |
           status=0
-          for f in $(find src tests -name '*.lua' -not -path 'src/game/HC/*' -not -path 'src/game/STALKER-X/*'); do
+          for f in $(find src tests tools -name '*.lua' -not -path 'src/game/HC/*' -not -path 'src/game/STALKER-X/*'); do
             luajit -bl "$f" > /dev/null || status=1
           done
           exit $status
+
+      - name: Maps
+        run: luajit tools/checkmaps.lua
 
       - name: Code map
         run: python3 tools/checkcodemap.py

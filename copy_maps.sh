@@ -9,8 +9,8 @@
 #   ./copy_maps.sh -a         copy every changed built-in map (new ones only by name)
 #   -n                        dry run: say what would be copied
 #   -h, --help                show this and exit
-# A built-in map with uncommitted changes, or a saved map that doesn't
-# parse, is not copied. BOXCLIP_SAVE=<dir> reads another save folder.
+# A built-in map with uncommitted changes, or a saved map that can't be
+# read (tools/checkmaps.lua), is not copied. BOXCLIP_SAVE=<dir> reads another save folder.
 
 usage() {
 	sed -n '5,13s/^# \{0,1\}//p' "$0"
@@ -57,8 +57,8 @@ copy() {
 	if [ -n "$(git status --porcelain -- "$dest/$1" 2>/dev/null)" ]; then
 		echo "skip $1: $dest/$1 has uncommitted changes" >&2; return 1
 	fi
-	if command -v luajit >/dev/null 2>&1 && ! luajit -b "$src" /dev/null; then
-		echo "skip $1: doesn't parse" >&2; return 1
+	if command -v luajit >/dev/null 2>&1 && ! luajit tools/checkmaps.lua "$src"; then
+		echo "skip $1: can't be read" >&2; return 1
 	fi
 	if [ $dry = 1 ]; then
 		echo "would copy $1 ($(status "$src"))"
