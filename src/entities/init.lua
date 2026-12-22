@@ -165,14 +165,20 @@ function entities:debugbox(x, y, w, h, colour, fill)
 end
 
 
+-- a file of the game's own, not one put in the save folder (never run)
+local function ours(file)
+	local info = love.filesystem.getInfo(file, "file")
+	return info and love.filesystem.getRealDirectory(file) ~= love.filesystem.getSaveDirectory()
+end
+
+
 local files = love.filesystem.getDirectoryItems(path)
 table.sort(files)
 
 -- load all files in entities/ to allow drop-in modules
 for i, file in ipairs(files) do
-	local info = love.filesystem.getInfo(path .. file)
 	local m = file:match("^([%w_]+)%.lua$")
-	if m and info.type == "file" and file ~= "init.lua" then
+	if m and ours(path .. file) and file ~= "init.lua" then
 		console:debug("entity", "loading %s%s", path, m)
 
 		require(path .. m)
@@ -188,9 +194,8 @@ table.sort(enemyfiles)
 
 -- Load all files in "entities/enemies/" to allow drop-in modules
 for i, file in ipairs(enemyfiles) do
-	local enemyinfo = love.filesystem.getInfo(enemypath .. file)
 	local m = file:match("^([%w_]+)%.lua$")
-	if m and enemyinfo.type == "file" and file ~= "init.lua" then
+	if m and ours(enemypath .. file) and file ~= "init.lua" then
 		console:debug("enemy", "loading %s%s", enemypath, m)
 		require(enemypath .. m)
 	end

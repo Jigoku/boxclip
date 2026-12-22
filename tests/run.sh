@@ -47,6 +47,17 @@ for name in "$@"; do
 	rm -rf "$savedir"
 
 	echo "== $name"
+	# code in the save folder must never run (regression): files named as the
+	# game's modules, and an entity of its own, that fail the test if they do,
+	# and a saved map, which does replace the built-in one
+	if [ "$name" = regression ]; then
+		mkdir -p "$savedir/game" "$savedir/data" "$savedir/maps" "$savedir/entities/enemies"
+		for f in main conf sound ui game/HC game/particles data/themes entities/planted entities/enemies/planted; do
+			echo "print('[test] FAIL $f.lua in the save folder ran') io.stdout:flush() os.exit(1)" > "$savedir/$f.lua"
+		done
+		echo 'world.maptitle = "planted"' > "$savedir/maps/2_act3.lua"
+	fi
+
 	# regression also checks docs/codemap.md names every file in src/;
 	# what it finds is failed by the harness (T_PREFAILS), so it's counted
 	prefails=""

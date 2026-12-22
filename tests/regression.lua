@@ -3,10 +3,26 @@
 
 --[[
 	regression: every built-in map loads and runs in game and editor mode
-	(only with MAPS set), every enemy in the editor palette can be placed,
+	(only with MAPS set), code in the save folder never runs, every enemy in the editor palette can be placed,
 	a map survives save and reload, and broken maps are reported without
 	crashing
 --]]
+
+-- the save folder's code never runs (run.sh puts some there: it fails the
+-- test if it does), and all code is loaded at startup, while the game's own
+-- files come first; a saved map does replace a built-in one
+local modules = {}
+T.job("saved maps, not saved code", {
+	frames = 2,
+	setup = function()
+		for name in pairs(package.loaded) do modules[name] = true end
+		T.check(love.filesystem.getInfo("entities/planted.lua"), "run.sh put no code in the save folder")
+		T.check(mapio:issaved("2_act3.lua") and T.loadmap("2_act3.lua", "game"), "the saved map did not load")
+		T.check(world.maptitle == "planted", "the built-in map loaded, not the saved one (%s)", world.maptitle)
+		love.filesystem.remove("maps/2_act3.lua")
+	end,
+})
+
 
 local maps = T.maps()
 
@@ -483,5 +499,16 @@ T.job("the error handler survives the game's globals", {
 		print = p
 		T.check(ok and type(res) == "function", "the error handler failed: %s", tostring(res))
 		table.concat = merge
+	end,
+})
+
+
+-- (the last job) nothing was loaded after startup, when the save folder's
+-- files come first
+T.job("no code loaded after startup", {
+	setup = function()
+		for name in pairs(package.loaded) do
+			T.check(modules[name], "%s was first loaded after startup: require it in main.lua", name)
+		end
 	end,
 })

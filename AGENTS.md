@@ -18,7 +18,7 @@ Logging: warnings and errors by default, which (or `-q`, errors only) is what to
 
 Keep this structure unless asked for a broader refactor. Where things live, and behaviour set in one place that's felt everywhere (image mipmaps, camera snapping and easing, editor snapping): `docs/codemap.md`.
 
-- `src/main.lua` loads subsystems by plain `require`s; load order matters. Each module is a global table (`platforms`, `world`, `editor`, …) that maps and other modules use by name, so don't make them local modules returned by `require`. Enemy types are the exception: a local table given to `enemies:register`. Shadowed global: `tools.lua` replaces `table.concat` with a list merge; `main.lua`'s `love.errorhandler` puts the standard one back for LÖVE's error screen.
+- `src/main.lua` loads subsystems by plain `require`s; load order matters. All code loads at startup, never from the save folder: don't `require` or `love.filesystem.load` later. Each module is a global table (`platforms`, `world`, `editor`, …) that maps and other modules use by name, so don't make them local modules returned by `require`. Enemy types are the exception: a local table given to `enemies:register`. Shadowed global: `tools.lua` replaces `table.concat` with a list merge; `main.lua`'s `love.errorhandler` puts the standard one back for LÖVE's error screen.
 - The global `mode` is `title`, `game`, `editing` or `gameover`; `src/input.lua` routes input by it. In the editor, `editing` false is play testing.
 - `src/game/world.lua` owns world, map, player, theme and camera state; `game/backdrop.lua` (sky, parallax, colours), `game/hud.lua` (splash, HUD, pause, scoreboard, debug overlay) and `game/doors.lua` (doorways) add methods to the same `world` table.
 - `src/ui/` is the shared UI (widgets, `ui.list`, `ui.grid`, colours and fonts in `ui.theme`); build any UI from it so it matches the title screen. Panels look like platforms (`src/ui/world.lua`); the editor uses `ui.theme.materials.editor`, the console the flat look.
@@ -62,7 +62,7 @@ For substantial multi-step work, architectural changes, or when asked for a plan
 
 | Test | Covers | Run for |
 |---|---|---|
-| `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps; `docs/codemap.md` names every Lua file in `src/` (but `maps/` and the submodules) | `src/entities/`, `mapio.lua`, `src/maps/`, physics |
+| `regression` | every map in game and editor (only with `MAPS=1`: off by default), palette enemies, save and reload, broken maps, code in the save folder not running; `docs/codemap.md` names every Lua file in `src/` (but `maps/` and the submodules) | `src/entities/`, `mapio.lua`, `src/maps/`, `conf.lua`, module loading in `main.lua`, physics |
 | `editor_select` | selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N), link mode (K) | `src/editor/` init, selection, snap, draw, `link.lua` |
 | `editor_adjust` | rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone | `src/editor/` attribute keys, editor-facing entity properties |
 | `editor_shape` | shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it | `src/editor/shape.lua`, shaped platforms in the editor |

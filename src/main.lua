@@ -33,6 +33,20 @@ function love.errorhandler(msg)
 	return errorhandler(msg)
 end
 
+-- only the game's own files run, never the save folder's: LOVE's loader
+-- looks for a module's name.lua everywhere before its name/init.lua, so a
+-- ui.lua in the save folder would run in place of ui/init.lua. This one is
+-- asked first, and passes over the save folder
+table.insert(package.loaders, 2, function(name)
+	local base = name:gsub("%.", "/")
+	for _, path in ipairs({ base .. ".lua", base .. "/init.lua" }) do
+		if love.filesystem.getInfo(path, "file")
+		and love.filesystem.getRealDirectory(path) ~= love.filesystem.getSaveDirectory() then
+			return assert(love.filesystem.load(path))
+		end
+	end
+end)
+
 function love.load(args)
 
 	--console first, so log flags apply to everything loaded after it
@@ -112,6 +126,12 @@ function love.load(args)
 	require("game")
 	require("editor")
 	require("entities")
+	require("game/particles")
+
+	-- all code is loaded (load none after this): the save folder's files now
+	-- come before the game's (conf.lua), so a saved map replaces a built-in
+	-- one of the same name
+	love.filesystem.setIdentity(love.filesystem.getIdentity(), false)
 
 	runoptions(false)
 

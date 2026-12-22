@@ -11,6 +11,9 @@ default_height = 768
 
 function love.conf(t)
 	t.identity = "boxclip"
+	-- the game's own files before the save folder's, so nothing put there
+	-- stands in for them; main.lua turns it round once all code is loaded
+	t.appendidentity = true
 	t.version = "11.5"
 	t.window.title = name .. " " .. version
 	t.window.width = default_width
