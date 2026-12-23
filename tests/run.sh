@@ -1,22 +1,25 @@
 #!/bin/sh
 # SPDX-License-Identifier: Zlib
 # Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
-# Run game tests inside LOVE (needs a display; use xvfb-run on a headless machine).
+# Run game tests inside LOVE, unseen: no window (SDL's offscreen driver) and no sound.
 #
 #   tests/run.sh                 list tests
 #   tests/run.sh <name> [...]    run tests, eg; tests/run.sh regression wall
 #   tests/run.sh all             run every test
 #
-# Each test runs on a temporary copy of src/ with its own save identity
-# (boxclip_test), so your saved maps and settings are not touched.
+# Each test runs on a temporary copy of src/ with a temporary save folder,
+# so your saved maps and settings are not touched.
+# SHOW=1 runs in a window on your display instead, to watch when debugging, or
+# where there's no offscreen driver: SHOW=1 xvfb-run tests/run.sh <name>
 # Only "[test]" lines are shown; set VERBOSE=1 to see all game output.
-# Exits non-zero if any test fails. TIMEOUT (seconds, default 300) per test.
+# Exits non-zero if any test fails; a failed test's whole output is kept as
+# game.log with the files it writes (below).
+# TIMEOUT (seconds, default 300) per test: one still going then is killed, and fails.
 # SRC=<dir> tests a different source tree, eg; an older checkout.
 # Files a test writes under "out/" are copied to tests/out/<name>/ (or $OUT/<name>/).
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 tests="$root/tests"
-savedir="${XDG_DATA_HOME:-$HOME/.local/share}/love/boxclip_test"
 
 list() {
 	for f in "$tests"/*.lua; do
@@ -32,6 +35,25 @@ if [ $# -eq 0 ]; then
 fi
 [ "$1" = all ] && set -- $(list)
 
+tmp=""
+game=""
+# end only what this script started, and remove its temporary folder
+endtest() {
+	[ -n "$game" ] && kill "$game" 2>/dev/null && wait "$game"
+	[ -n "$tmp" ] && rm -rf "$tmp"
+	game=""; tmp=""
+}
+trap 'trap "" INT TERM HUP; endtest' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+if [ -z "$SHOW" ]; then
+	# with no display to reach, nothing can open a window or take the focus
+	unset DISPLAY WAYLAND_DISPLAY
+	export SDL_VIDEODRIVER=offscreen
+fi
+
+limit="${TIMEOUT:-300}"
 status=0
 for name in "$@"; do
 	if [ ! -f "$tests/$name.lua" ] || [ "$name" = common ]; then
@@ -39,12 +61,15 @@ for name in "$@"; do
 	fi
 
 	tmp=$(mktemp -d)
+	savedir="$tmp/data/love/boxclip_test"
+	dest="${OUT:-$root/tests/out}/$name"
+	rm -f "$dest/game.log"
 	cp -r "${SRC:-$root/src}/." "$tmp/game"
 	sed -i 's/t.identity = "boxclip"/t.identity = "boxclip_test"/' "$tmp/game/conf.lua"
 	# vsync off, so frames aren't held to the display's rate
 	sed -i 's/t.window.vsync = -1/t.window.vsync = 0/' "$tmp/game/conf.lua"
 	cat "$tests/common.lua" "$tests/$name.lua" >> "$tmp/game/main.lua"
-	rm -rf "$savedir"
+	mkdir -p "$tmp/data"
 
 	echo "== $name"
 	# code in the save folder must never run (regression): files named as the
@@ -68,20 +93,33 @@ for name in "$@"; do
 	# leaving LOVE's error screen open, so check first
 	if ! err=$(luajit -bl "$tmp/game/main.lua" 2>&1 >/dev/null); then
 		echo "[test] FAIL error: $err"
-		status=1; rm -rf "$tmp"; continue
+		status=1; endtest; continue
 	fi
-	T_PREFAILS="$prefails" timeout "${TIMEOUT:-300}" love "$tmp/game" > "$tmp/out.log" 2>&1
+	# in the background, so a signal to this script ends the game too. LOVE takes
+	# SIGTERM as a request to quit, which a hung game never sees: -k kills it
+	T_PREFAILS="$prefails" XDG_DATA_HOME="$tmp/data" ALSOFT_DRIVERS=null \
+		timeout -k 5 "$limit" love "$tmp/game" > "$tmp/out.log" 2>&1 &
+	game=$!
+	wait "$game"
 	code=$?
+	game=""
 	if [ -n "$VERBOSE" ]; then cat "$tmp/out.log"; else grep -a '^\[test\]\|^Error' "$tmp/out.log"; fi
-	[ $code -eq 124 ] && echo "[test] FAIL timed out after ${TIMEOUT:-300}s"
+	# 124: ended by the timeout; 137: killed, as it didn't end when asked to
+	case $code in
+		124) echo "[test] FAIL timed out after ${limit}s" ;;
+		137) echo "[test] FAIL killed: hung, and timed out after ${limit}s (or killed from outside)" ;;
+	esac
 	[ $code -ne 0 ] && status=1
 
 	if [ -d "$savedir/out" ] && [ -n "$(ls -A "$savedir/out")" ]; then
-		dest="${OUT:-$root/tests/out}/$name"
 		rm -rf "$dest" && mkdir -p "$dest" && cp -r "$savedir/out/." "$dest/"
 		echo "[test] output in $dest"
 	fi
+	if [ $code -ne 0 ]; then
+		mkdir -p "$dest" && cp "$tmp/out.log" "$dest/game.log"
+		echo "[test] log in $dest/game.log"
+	fi
 
-	rm -rf "$tmp" "$savedir"
+	endtest
 done
 exit $status

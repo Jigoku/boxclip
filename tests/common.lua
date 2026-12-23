@@ -26,6 +26,9 @@ local traceback = debug.traceback
 local concat = table.concat
 
 
+-- each line written as it's printed, so a run that's killed keeps its log
+io.stdout:setvbuf("line")
+
 -- the game's own error handler (main.lua), for regression to try (as
 -- T.gameerrorhandler); the harness's replaces it below
 local gameerrorhandler = love.errorhandler
@@ -94,6 +97,46 @@ end
 function T.job(label, opts)
 	opts.label = label
 	table.insert(T.jobs, opts)
+end
+
+
+--[[
+	dialogs: a real one waits for someone to click it, so none is shown.
+	T.expectdialog says the current job raises one, whose text contains
+	text (plain), and gives the answer showMessageBox returns (a button's
+	number, or true if left out); it must come before the job ends. Any
+	other dialog fails the test with its text, and is answered as if closed
+--]]
+local expected = {}
+
+function T.expectdialog(text, answer)
+	table.insert(expected, { text = text, answer = answer == nil and true or answer })
+end
+
+function love.window.showMessageBox(title, message, ...)
+	local arg = { ... }
+	local buttons = type(arg[1]) == "table" and arg[1] or nil
+	local text = tostring(title) .. ": " .. tostring(message)
+	if buttons then text = text .. " [" .. concat(buttons, "] [") .. "]" end
+	-- every line of it marked, as only those are shown
+	local shown = text:gsub("\n", "\n[test]   ")
+
+	for i, e in ipairs(expected) do
+		if text:find(e.text, 1, true) then
+			table.remove(expected, i)
+			T.log("dialog (expected) %s", shown)
+			return e.answer
+		end
+	end
+	T.fail("unexpected dialog %s\n%s", shown, traceback())
+	if buttons then return buttons.escapebutton or 0 end
+	return true
+end
+
+-- a link would open the browser over whatever the user is doing
+function love.system.openURL(url)
+	T.fail("opened a link: %s", tostring(url))
+	return false
 end
 
 
@@ -291,6 +334,10 @@ local job
 
 local function nextjob()
 	if job and job.finish then T.try(job.label .. " finish", job.finish, job) end
+	for _, e in ipairs(expected) do
+		T.fail("%s: no dialog saying '%s'", job and job.label or "?", e.text)
+	end
+	expected = {}
 	T.releaseall()
 
 	job = table.remove(T.jobs, 1)

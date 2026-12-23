@@ -9,7 +9,7 @@ description: >
 
 # Writing Boxclip tests
 
-`tests/run.sh <name>` appends `tests/common.lua` and `tests/<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE. AGENTS.md says which test covers what and when to run one. This skill covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
+`tests/run.sh <name>` appends `tests/common.lua` and `tests/<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE, with no window (SDL's offscreen driver: no display to reach) and no sound; `SHOW=1` opens the window. A run that fails keeps its whole output in `tests/out/<name>/game.log`; one that hangs is killed after `TIMEOUT` seconds and fails. AGENTS.md says which test covers what and when to run one. This skill covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
 
 ## Jobs
 
@@ -36,6 +36,7 @@ T.job("what it checks", {
 | `T.fail` / `T.log` | report; `T.log` is the only output shown (`print` is dropped) |
 | `T.knownfail(fmt, ...)` | a known, unfixed bug: reported, not counted |
 | `T.try(label, f, ...)` | call `f`, an error becoming a failure |
+| `T.expectdialog(text, answer)` | the job raises a dialog (`love.window.showMessageBox`) whose text contains `text`, answered `answer` (a button's number; `true` if left out). None is ever shown: any other dialog, or an expected one that doesn't come by the job's end, is a failure |
 | `T.loadmap(name, mode)` | load a map in `"game"` or `"editing"`, no splash or fade; `mapio.newmap` is a blank map |
 | `T.maps()` | the built-in maps |
 | `T.hold(key)` / `T.releaseall()` | simulated held keys, the only ones `love.keyboard.isDown` sees; released between jobs |
@@ -76,8 +77,8 @@ The editor tests (`editor_select`, `_adjust`, `_shape`, `_view`, `_forms`, `_und
 
 ## Stubbing
 
-- **Window, timer and system calls** (`love.window.setVSync`, `getMode`, `setFullscreen`, `love.timer.sleep`, `getTime`, `love.system.openURL`): replace them for the check, keep the originals, and put them back in the same job. Otherwise the test window changes, or later jobs see the stubs. See `title` ("graphics options").
-- **Config:** settings written with `config:set` land in the test save folder (`boxclip_test`), which is wiped after each run.
+- **Window, timer and system calls** (`love.window.setVSync`, `getMode`, `setFullscreen`, `love.timer.sleep`, `getTime`, `love.system.openURL`: a failure unless replaced): replace them for the check, keep the originals, and put them back in the same job. Otherwise the test window changes, or later jobs see the stubs. See `title` ("graphics options").
+- **Config:** settings written with `config:set` land in the test's own save folder, a temporary one.
 
 ## Gotchas
 

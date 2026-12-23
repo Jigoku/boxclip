@@ -148,6 +148,15 @@ local function writemap(name, body)
 	love.filesystem.write("maps/" .. name, body)
 end
 
+T.job("a map that can't be saved says so", {
+	setup = function()
+		T.loadmap(mapio.newmap, "editing")
+		-- no such folder in the save folder's maps/
+		T.expectdialog("Unable to save the map 'maps/nofolder/test.lua'")
+		T.check(mapio:savemap("nofolder/test.lua") == false, "savemap said it saved")
+	end,
+})
+
 T.job("syntax error in map", {
 	frames = 2,
 	setup = function()
