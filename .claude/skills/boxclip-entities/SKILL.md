@@ -18,7 +18,7 @@ Start from `bumpers.lua` (register, palette, `add`, `update`, `draw` in about 90
 - **Module:** a global table (`bumpers = {}`), not a local returned by `require`.
 - **`add(...)`** inserts into `world.entities[list]`. Each entity carries `x`, `y`, `w`, `h` and `group`. `group` must equal `def.group` (the list name unless `def` sets one, as coins' `"coins"`): the editor finds an entity's def by it (`entities:owner`).
 - **Orders:** pick values between the existing ones rather than renumbering (`grep -n 'draworder' src/entities/*.lua`). Drawn later is picked first in the editor. `beforeplayer` (only platforms) is for things the player stands on and must have moved before the player does.
-- **`save(e)`** returns the `add` call that makes it again, or nil. Arguments added later are optional, saved only when set, so existing maps still load (AGENTS.md, Maps). Change `src/maps/` if a signature changes.
+- **`save(e)`** returns the `add` call that makes it again, or nil. Arguments added later are optional, saved only when set, so existing maps still load. Change `src/maps/` if a signature changes.
 - **Draw** only what `world:inview(e)` says is on screen; count them into `world.<list>s` as the others do; debug outline when `editing or game.debug`.
 - **Collision** in update paths with `collision:check` (plain AABB), not new HC shapes.
 - **Solid things:** `physics:crates` is what moving things call to be stopped by crates, caskets and shut gates (`physics:wall`). Something new that should stop them goes there; a mover that should be stopped calls it.
@@ -55,10 +55,12 @@ Generated art: the `boxclip-art` skill. Outside art: the credits rule in AGENTS.
 
 ## Checklist
 
-1. `docs/codemap.md` names the new file (`regression` fails otherwise; `python3 tools/checkcodemap.py`).
-2. `luajit -bl` on each changed Lua file.
-3. Tests (`boxclip-tests` for writing them):
+1. `docs/codemap.md` names the new file, and the `boxclip-maps` skill's table has a row for a new list's `add`.
+2. `SIZES` in `tools/genshowcase.py` has its size, if generated maps will seat it.
+3. `tools/check.sh` passes: it checks the first, and the syntax.
+4. Tests (`boxclip-tests` for writing them):
    - `tests/paste.lua`: a new list needs an instance in its setup, or "no X to copy" fails.
    - `tests/editor_bounds.lua`: a physics-moved enemy goes in `physicsmovers`, an animated or hovering one in `hovertypes`.
    - Run `regression` (palette enemies are placed automatically), `paste`, `editor_bounds`, `editor_adjust` if it has editor hooks; one for its behaviour at any frame rate (see `springs`, `turret`); `traps`-style checkpoint restore if it changes in play.
-4. By hand, for the user: placing it in the editor, play testing, a death and respawn, save and reload.
+   - A new test's header has its `covers:` and `run for:` lines, naming the entity's file; an entity covered by an existing test is added to that one's `run for:`.
+5. By hand, for the user: placing it in the editor, play testing, a death and respawn, save and reload.

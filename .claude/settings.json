@@ -3,6 +3,7 @@
     "allow": [
       "Bash(luajit -bl:*)",
       "Bash(tests/run.sh:*)",
+      "Bash(tools/check.sh)",
       "Bash(xvfb-run tests/run.sh:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -13,6 +14,8 @@
     "deny": [
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f*)",
       "Bash(git add -f:*)",
       "Bash(git add --force:*)",
       "Edit(src/game/HC/**)",
@@ -20,7 +23,21 @@
       "Edit(src/game/STALKER-X/**)",
       "Write(src/game/STALKER-X/**)",
       "Edit(dist/**)",
-      "Write(dist/**)"
+      "Write(dist/**)",
+      "Edit(src/maps/showcase.lua)",
+      "Write(src/maps/showcase.lua)",
+      "Edit(src/maps/showcase_bonus.lua)",
+      "Write(src/maps/showcase_bonus.lua)",
+      "Edit(src/maps/claude_demo.lua)",
+      "Write(src/maps/claude_demo.lua)",
+      "Edit(src/maps/debug_holes.lua)",
+      "Write(src/maps/debug_holes.lua)"
+    ],
+    "ask": [
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(git checkout -f:*)",
+      "Bash(git restore:*)"
     ]
   },
   "hooks": {
@@ -38,6 +55,6 @@
   },
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
-    "claude-md-management@claude-plugins-official": true
+    "claude-md-management@claude-plugins-official": false
   }
 }

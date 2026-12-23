@@ -7,7 +7,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | File | What it holds |
 |---|---|
 | `conf.lua` | window defaults, `name`, `version`, `build` |
-| `main.lua` | `love.load` requires the subsystems, never from the save folder (its module loader, and the order set in `conf.lua`), whose files come first only once all code is loaded; `love.update` and `love.draw` route by `mode`; `love.resize` resets the camera; `love.errorhandler` |
+| `main.lua` | `love.load` requires the subsystems, never from the save folder (its module loader, and the order set in `conf.lua`), whose files come first only once all code is loaded; `love.update` and `love.draw` route by `mode`; `love.resize` resets the camera; `love.errorhandler` puts the standard `table.concat` back for LÖVE's error screen |
 | `tools.lua` | Lua helpers (`math.round`, `ripairs`, `table.copy`, `table.deepcopy`, …); the `table.concat` list merge; the `love.graphics.newImage` wrapper (below) |
 | `config.lua` | `game.cfg` in the save folder: `config:get` / `config:set` |
 | `input.lua` | keys and gamepad routed by `mode`; pause (`input:togglepause`: P, or a gamepad's Start); wraps editor input in undo steps (`editor:beginchange` / `endchange`) |
@@ -24,7 +24,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | File | What it holds |
 |---|---|
 | `game/init.lua` | `game` display settings: `game:setvsync`, `setfullscreen`, `setfpslimit`, `limitframe`, `fpschoices`, `loaddisplay`; the fps box; the console toggles `game.debug` (`/showdebug`) and `game.fps` (`/showfps`) |
-| `game/world.lua` | world, map, player, theme and camera state. `world:init(mode)`, `world:settheme`, `world:update`, `world:draw` / `drawscene`, `world:endoflevel`, `world:inview`, entity counts (`world:entitylists`), `world:resetcamera`, `world:followrate`, `world:snapcamera`, `savestate` / `loadstate` |
+| `game/world.lua` | world, map, player, theme and camera state (`backdrop.lua`, `hud.lua` and `doors.lua` add methods to the same `world` table). `world:init(mode)`, `world:settheme`, `world:update`, `world:draw` / `drawscene`, `world:endoflevel`, `world:inview`, entity counts (`world:entitylists`), `world:resetcamera`, `world:followrate`, `world:snapcamera`, `savestate` / `loadstate` |
 | `game/backdrop.lua` | the sky and background: parallax scenes (`world.backgrounds`, `world:setbackground`, `scrollparallax`, `drawparallax`, `resize`), `world:daylight`, stars, the map's colours (`world.colours`, `world:getcolour` / `setcolour` / `applycolours`, `world:themename`) |
 | `game/hud.lua` | drawing over the game: act splash (`world:initsplash`, `drawsplash`), `world:drawhud` (and `enemies:drawhud`), `drawpause`, `drawscoreboard`, the debug overlay (`world:drawdebug`) |
 | `game/doors.lua` | doorways (`world:enterdoor` / `leavedoor`, through `world.stack`) and `world.mapsettings`, the settings a map file sets |
@@ -74,7 +74,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `menus/about.lua` | About's content (`title:drawabout`): the game, the GitHub link, and the scrolling credits (`title:drawreel`, from `data/credits.lua`) |
 | `menus/logo.lua`, `gameover.lua`, `transitions.lua` | the BOXCLIP logo, game over, fades between modes (`menus/init.lua` loads them) |
 | `menus/splash/init.lua` | the "made with LÖVE" intro at startup (`title.intro` in `menus/title.lua`, shown while `title.splash`) |
-| `ui/` | shared UI, loaded by `ui/init.lua` (which sets `ui.flat`: the console's plain look): `ui/theme.lua` (`ui.theme`: colours, fonts, materials), `ui/widgets.lua` (`ui.panel`, keys, sliders, `ui.keyvalue`, `ui.toast`), `ui/list.lua` (menus' lists, `drawitem`, widget fade), `ui/grid.lua`, `ui/world.lua` (the platform-textured look: `ui.well`, `ui.shadowprint`), `ui/colour.lua` |
+| `ui/` | shared UI, loaded by `ui/init.lua` (which sets `ui.flat`: the console's plain look): `ui/theme.lua` (`ui.theme`: colours, fonts, materials), `ui/widgets.lua` (`ui.panel`, keys, sliders, `ui.keyvalue`, `ui.toast`), `ui/list.lua` (menus' lists, `drawitem`, widget fade), `ui/grid.lua`, `ui/world.lua` (the platform-textured look; the editor's is `ui.theme.materials.editor`: `ui.well`, `ui.shadowprint`), `ui/colour.lua` |
 | `data/themes.lua` | the themes: starting sets of colours picked in the editor (`world.themes`, loaded by `game/backdrop.lua`); a map keeps the colours, not the name |
 
 ## Easy to miss

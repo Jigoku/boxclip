@@ -15,7 +15,7 @@ in the wrong file gets followed wrongly.
 ## The notes and where things belong
 
 - `AGENTS.md`: rules for any agent on any task: commands, architecture rules, conventions, scope,
-  verification (with the test table), commits. Short; it points to a doc or skill for detail rather
+  verification, commits. Short; it points to a doc or skill for detail rather
   than holding it.
 - `CLAUDE.md`: only the `@AGENTS.md` import. Keep it that way.
 - `CLAUDE.local.md`: the maintainer's private, local-only notes (git-ignored). Tidy it like the
@@ -23,7 +23,9 @@ in the wrong file gets followed wrongly.
 - `.claude/skills/<name>/SKILL.md`: how-to for one kind of task (maps, tests, screenshots, generated art, entities). The
   frontmatter `description` decides when the skill is loaded: keep it accurate to the body.
 - `docs/codemap.md`: where things live in `src/`, and behaviour set in one place and felt
-  everywhere. It must name every Lua file in `src/` (`tools/checkcodemap.py` checks; CI runs it).
+  everywhere. It must name every Lua file in `src/` (`tools/check.sh` checks; CI runs it).
+- `tests/*.lua` headers: what each test covers and is run for (`tests/run.sh -l` lists them). Out of
+  scope to edit; report one that looks wrong.
 - `docs/release.md`: the release process.
 - `docs/all-licenses.txt`: licences, kept by hand. Don't reword or reorder licence text; report a
   credit that looks missing (an asset without a line here, in its folder's LICENSE or in
@@ -56,11 +58,11 @@ Out of scope: `PLAN.md` and Claude's memory folder. Leave them alone even if the
   `git status`: if a note you'd change already has uncommitted changes, leave that file alone and
   say so.
 - Bash is for reading and checking: `git status`, `git diff`, `git log`, `grep`, `ls`,
-  `python3 tools/checkcodemap.py`. Don't run the game or the in-game tests.
+  `tools/check.sh`, `tests/run.sh -l`. Don't run the game or the in-game tests.
 
 ## Finish
 
-Run `python3 tools/checkcodemap.py` if `docs/codemap.md` changed, and check that every skill still
+Run `tools/check.sh`, and check that every skill still
 starts with its frontmatter. Then report:
 
 1. What changed, per file, one line each (moved, merged, cut, fixed), with the reason when it isn't

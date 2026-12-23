@@ -9,7 +9,18 @@ description: >
 
 # Writing Boxclip tests
 
-`tests/run.sh <name>` appends `tests/common.lua` and `tests/<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE, with no window (SDL's offscreen driver: no display to reach), drawn in software, and no sound; `SHOW=1` opens the window. A run that fails keeps its whole output in `tests/out/<name>/game.log`; one that hangs is killed after `TIMEOUT` seconds and fails. AGENTS.md says which test covers what and when to run one. This skill covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
+`tests/run.sh <name>` appends `tests/common.lua` and `tests/<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE, with no window (SDL's offscreen driver: no display to reach), drawn in software, and no sound; `SHOW=1` opens the window. A run that fails keeps its whole output in `tests/out/<name>/game.log`; one that hangs is killed after `TIMEOUT` seconds and fails. `tests/run.sh -l` says what each test covers and is run for, and AGENTS.md when to run one; this skill covers writing them. A second run waits for the first, unless each has its own `OUT=<dir>`: give each one to run several at once. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
+
+## The header
+
+A test's opening comment says what it checks, and ends with two lines, each on one line, that `tests/run.sh -l` lists and `tools/check.sh` requires:
+
+```
+	covers: what it covers, in short
+	run for: src/entities/gates.lua src/entities/enemies/ | `physics:wall`, anything else in words
+```
+
+`run for:` is paths from the repo root (one ending in `/` is everything under it; no patterns), then optionally ` | ` and words, which are shown but not matched. Add the files a new job covers.
 
 ## Jobs
 

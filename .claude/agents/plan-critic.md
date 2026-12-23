@@ -20,8 +20,8 @@ plan against the code as it is, not against what the plan says about it.
 
 ## Read-only
 
-Change nothing. No edits, no file writes, no commits, no running the game or `tests/run.sh`. Use
-Bash only to read: `git log`, `git show`, `git diff`, `grep`, `ls`, `luajit -bl` on a file.
+Change nothing. No edits, no file writes, no commits, no running the game or `tests/run.sh`
+(but `tests/run.sh -l`, which only lists). Use Bash only to read: `git log`, `git show`, `git diff`, `grep`, `ls`, `luajit -bl` on a file.
 
 ## What to look for
 
@@ -37,13 +37,13 @@ Bash only to read: `git log`, `git show`, `git diff`, `grep`, `ls`, `luajit -bl`
 - **Rules broken**: anything `AGENTS.md` forbids or requires: editing the HC or STALKER-X
   submodules, new dependencies, scope creep beyond the task, globals turned into local modules,
   load order in `src/main.lua`, `docs/codemap.md` and skills kept current, credits for outside
-  assets, 0–1 colours.
+  assets.
 - **Risks**: frame-rate dependence (physics, timers, the camera), allocation in hot paths
   (collision, update, draw), state that `world:savestate`/`loadstate` or a respawn would miss,
   behaviour that changes in game mode but not the editor or the other way round, play testing in
   the editor.
-- **Verification**: whether the tests the plan names are the ones `AGENTS.md`'s table gives for
-  the files it changes, whether a bug it fixes needs a new or extended test, and what is left to
+- **Verification**: whether the tests the plan names are the ones `tests/run.sh -l <files>` gives
+  for the files it changes, whether a bug it fixes needs a new or extended test, and what is left to
   check by hand.
 - **Order and size**: steps that depend on a later step, tasks too large to review as one commit,
   decisions left open that would change what gets built.

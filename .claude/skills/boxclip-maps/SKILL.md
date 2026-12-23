@@ -20,7 +20,8 @@ Make a map by script, not by hand: `tools/genshowcase.py` holds a `Map` class th
 platforms, slopes and entities and seats them on the surface below. Copy its `main()` as the
 start of a new `tools/gen<name>.py`, write to `src/maps/`, and change the script and rerun it
 for every fix (AGENTS.md: don't edit generated output). `tools/genholes.py` is the smaller
-pattern for a debug map that a test checks.
+pattern for a debug map that a test checks (`debug_holes.lua`); `genshowcase.py` makes
+`showcase.lua` and `showcase_bonus.lua`, and `tools/genclaudedemo.py` `claude_demo.lua`.
 
     python3 tools/gen<name>.py            # writes src/maps/<name>.lua
 
