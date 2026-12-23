@@ -119,8 +119,9 @@ if [ -z "$SHOW" ]; then
 	# with no display to reach, nothing can open a window or take the focus
 	unset DISPLAY WAYLAND_DISPLAY
 	export SDL_VIDEODRIVER=offscreen
-	# drawn in software: offscreen, NVIDIA's driver sometimes fails (Xid errors in
-	# the kernel log) and the game then draws nothing
+	# drawn in software, so results don't depend on the graphics driver: after a
+	# fault in NVIDIA's (Xid in the kernel log; seen on Ubuntu's 7.0 kernels, in a
+	# window's GLX as well as offscreen) the game runs on but draws nothing
 	mesa=/usr/share/glvnd/egl_vendor.d/50_mesa.json
 	[ ! -f "$mesa" ] || export __EGL_VENDOR_LIBRARY_FILENAMES="$mesa"
 	export LIBGL_ALWAYS_SOFTWARE=1
