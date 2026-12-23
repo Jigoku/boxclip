@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: Zlib
+# Copyright (C) 2026 Ricky Thomson and the Boxclip development team
+# Runs tools/check.sh on what is staged, not the files on disk, before each
+# commit. Turned on once per clone: git config core.hooksPath .githooks
+# (git commit --no-verify skips it).
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index -a --prefix="$tmp/" || exit 1
+"$tmp/tools/check.sh" || {
+	echo "pre-commit: tools/check.sh failed on what is staged, so nothing was committed" >&2
+	exit 1
+}

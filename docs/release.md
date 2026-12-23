@@ -16,7 +16,7 @@ The release's own commits (version, screenshots) go on a `release-<version>` bra
 5. **Tag:** `git tag -m "Boxclip <version>" v<version>` on master's last commit (tags are signed, so they need a message), then `git push origin v<version>`. The ruleset covers branches, not tags.
 6. **Build and draft:** the pushed tag runs `.github/workflows/release.yml` (Actions tab, or `gh run watch`). It:
    - fails if the tag isn't `v` + `version` from `src/conf.lua`;
-   - runs the syntax, map and code map checks, then `make all`: `boxclip-<version>.love` and the win32 and win64 zips (with LÖVE 11.5);
+   - runs `tools/check.sh`, then `make all`: `boxclip-<version>.love` and the win32 and win64 zips (with LÖVE 11.5);
    - writes `SHA256SUMS` and the notes: the commit subjects since the previous tag, grouped by area (Game, Editor, Title screen, and "To sort" for subjects without one; `tests`, `tools`, `docs`, `agents` and the like left out), then a "Which download" note;
    - creates a **draft** release with them, a pre-release while `build` is `-alpha` or `-beta`. It won't touch a release that already exists.
 

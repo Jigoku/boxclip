@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: Zlib
 # Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
 #
-# Quick checks on every push to master and every pull request: a syntax
-# check of the Lua, the maps read by the game's own reader, and the code
-# map check. The in-game tests (tests/run.sh)
-# run locally; in LÖVE on a runner, with software OpenGL, they're too slow.
+# Quick checks on every push to master and every pull request:
+# tools/check.sh, as the pre-commit hook runs it (it says what it checks).
+# The in-game tests (tests/run.sh) run locally.
 name: Checks
 
 on:
@@ -31,16 +30,5 @@ jobs:
       - name: Install LuaJIT
         run: sudo apt-get update -q && sudo apt-get install -y -q luajit
 
-      - name: Syntax check
-        run: |
-          status=0
-          for f in $(find src tests tools -name '*.lua' -not -path 'src/game/HC/*' -not -path 'src/game/STALKER-X/*'); do
-            luajit -bl "$f" > /dev/null || status=1
-          done
-          exit $status
-
-      - name: Maps
-        run: luajit tools/checkmaps.lua
-
-      - name: Code map
-        run: python3 tools/checkcodemap.py
+      - name: Checks
+        run: tools/check.sh

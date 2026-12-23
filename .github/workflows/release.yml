@@ -45,19 +45,8 @@ jobs:
       - name: Install tools
         run: sudo apt-get update -q && sudo apt-get install -y -q luajit zip unzip wget
 
-      - name: Syntax check
-        run: |
-          status=0
-          for f in $(find src tests tools -name '*.lua' -not -path 'src/game/HC/*' -not -path 'src/game/STALKER-X/*'); do
-            luajit -bl "$f" > /dev/null || status=1
-          done
-          exit $status
-
-      - name: Maps
-        run: luajit tools/checkmaps.lua
-
-      - name: Code map
-        run: python3 tools/checkcodemap.py
+      - name: Checks
+        run: tools/check.sh
 
       - name: Build
         run: make all
