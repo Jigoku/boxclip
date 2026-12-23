@@ -7,7 +7,7 @@ The release's own commits (version, screenshots) go on a `release-<version>` bra
 1. **Check master, then branch:**
    - It's clean, up to date with origin, and has the submodules (`git submodule update --init --recursive`).
    - `git switch -c release-<version>` for the steps up to 3.
-   - The version in `src/conf.lua` is the one to release (`version = "0.3.0"`, `build = "-alpha"`). If not, commit the change ("Set version to 0.3.0").
+   - The version in `src/conf.lua` is the one to release (`version = "0.3.0"`, `build = "-alpha"`). If not, commit the change (`build: set version to 0.3.0`).
 2. **README screenshots:** if they no longer match the game, retake them (`screenshots/*.jpg`, with the `boxclip-screens` skill).
 3. **Test:** `MAPS=1 tests/run.sh all`, the one time it's run as a whole, every built-in map included. Every test should pass, with known failures only as before.
 4. **Merge:**
@@ -25,4 +25,4 @@ The release's own commits (version, screenshots) go on a `release-<version>` bra
 7. **Publish:** edit the draft's notes on the web, then check it (`gh release view v<version>`: notes, the four files) and publish it: `gh release edit v<version> --draft=false`, or on the web.
    - Write the notes for players: what's new to play, the editor, settings, and fixes. Reword commit subjects into plain sentences, join ones about the same thing, and empty "To sort": move each line to its group or delete it. Leave out refactors.
    - Before saying anything is "new", check the previous tag has none of it: `git show v<previous>:<path>`, or `git log v<previous>..`. In 0.3.0, hopper, the night theme and snow were wrongly called new.
-8. **Back to development:** bump `version` in `src/conf.lua` to the next patch ("Bump version to 0.3.1 for development") on a branch, and land it on master like any other change.
+8. **Back to development:** bump `version` in `src/conf.lua` to the next patch (`build: bump version to 0.3.1 for development`) on a branch, and land it on master like any other change.

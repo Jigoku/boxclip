@@ -52,7 +52,7 @@ Only want to play? Get a [release build](https://github.com/Jigoku/boxclip/relea
 | Jump | `Space` | `A` |
 | Drop through a platform | `S` + `Space` | Down + `A` |
 | Slide | `Left Shift` | `X` |
-| Pause | `P` | |
+| Pause | `P` | Start |
 | Back to title | `Esc` | |
 | Console | `` ` `` | |
 | Mute | `F8` | |

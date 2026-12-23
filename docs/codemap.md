@@ -40,7 +40,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `entities/init.lua` | the registry: `entities:register(list, module, def)` (editor hooks: texture, surface, rotate, select, attribute, paste, label, behind, link, links); `entities:palette`; `entities:owner(e)`; `entities:debugbox` for each type's `drawdebug` (eg; `entities/crates.lua`) |
 | `entities/platforms.lua` | platforms: solid or one-way (`clip`, `platforms.placeclip`, B), moving and swinging, surfaces and textures, shaped outlines; `platforms:add` takes a table of fields (`platforms.fields`), `platforms:savetext` writes one |
 | `entities/holes.lua` | holes cut out of platforms |
-| `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type. A type's `drawdebug` is optional: `enemies:debugbox` is drawn without one; `enemies:debugpath` draws a path. `enemies:kill(e)` calls its type's optional `kill`. Spikes and icicles have styles (`enemies:styles`, `e.style`, `enemies:image`) on the texture wheel. A type's optional `drawhud` draws over the game, on screen (`enemies:drawhud`, from `world:drawhud`): the brute's health bar (`enemies/brute.lua`, a boss that throws boulders; its throws in `movedist`, an old map's link id read from `movespeed`; art from `tools/genbrute.py`). Types the player can kill set `killable`; their link id (`e.link`, last on the save line) is what gates wait for |
+| `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type; what a type can define (`kill`, `drawdebug`, `drawhud`, `killable`, styles) is in the `boxclip-entities` skill. `enemies:debugbox` and `enemies:debugpath` draw debug boxes and paths; `enemies:drawhud` is called from `world:drawhud`. The brute (`enemies/brute.lua`) is a boss that throws boulders: its throws are in `movedist`, and an old map's link id is read from its `movespeed` |
 | `entities/caskets.lua` | caskets: tilt to a slope they rest on (`e.angle`, from `physics:shaped`'s `object.slope`); solid only from above, through `physics:crates` (`caskets:solid`; `caskets:top`, its tilted top, `object.oncasket` in `game/physics.lua`); landing on one opens it (`caskets:open`) and throws gems (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; styles on the texture wheel |
 | `entities/gates.lua` | gates: a portcullis, shut until every linked enemy is killed and every linked lever touched; with no link, or nothing linked, it stays shut; its shut part's box (`e.box`, `gates:solid`) is a wall to everything `physics:crates` (`game/physics.lua`) moves; art from `tools/gengate.py` |
 | `entities/levers.lua` | a touch-activated lever that opens linked gates; its link group, active state, editor palette and drawing |
@@ -55,7 +55,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `editor/selection.lua` | selecting: what's under the pointer (`editor:selection`, `entityat`, `onentity`), an entity's selectable area (`bounds`, or its `selectbounds`), `entname`, `behind`, `clearsel`, `selected`, `isdraggable` |
 | `editor/draw/grid.lua` | drawing the grid (`drawgrid`) and the checkerboard while editing (`drawchecker`, `editor.checker*`) |
 | `editor/draw/selection.lua` | drawing selection: the selection box or a shaped platform's outline (`drawselbox`), what a click would place, the pointer (`drawcursor`), swing pivots (`drawpivots`) |
-| `editor/draw/status.lua` | the overlays: the key strip at the top left (`editor.keystripkeys`, `keystrip`, `drawkeystrip`, `keystripbottom`), the status box (`drawstatus`), entity coordinates (`drawinfo`), the minimap (`drawmmap`, `mmapbox`, `drawmmappanel`; each list's colour is its `mmap`, by kind: platforms grey (whatever the theme), treasure yellow, green, amber; danger red; bouncy magenta, pink; wooden brown, tan; iron pale steel; progress cyan, blue, the goal white; scenery none), the texture and music menus, `editor:toast` |
+| `editor/draw/status.lua` | the overlays: the key strip at the top left (`editor.keystripkeys`, `keystrip`, `drawkeystrip`, `keystripbottom`), the status box (`drawstatus`), entity coordinates (`drawinfo`), the minimap (`drawmmap`, `mmapbox`, `drawmmappanel`; each list's colour is its `mmap`, by kind), the texture and music menus, `editor:toast` |
 | `editor/editbinds.lua` | editor keys (`editor.binds.*`) |
 | `editor/help.lua` | the help window (H), built from the binds (`helplayout`, `helpscroll`) |
 | `editor/browser.lua` | the entity browser (E) and the palette panel; `editor.thumbnailing` while it draws thumbnails |
@@ -92,3 +92,26 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
   - The cursor is drawn at the pointer, and hit tests (selection, shape handles) are there; the snapped point (`mouse.x, mouse.y`) is shown by the grid's crosshair and the placement outline. `editor:pointat` sets both, again when the camera moves under a still mouse.
 - **Undo** needs nothing per feature: every editor key press and mouse event is an undo step if the map's text changed.
 - **Title icons:** they come from `tools/gentitleicons.py` into `data/images/ui/title/`, registered in `title.stands` (`menus/titlestands.lua`).
+
+## Changes that reach further
+
+What else to change along with these:
+
+- **A game key** (`binds.lua`): the README's Controls table.
+- **A map setting:** `settings` and `mapio:maptext` in `mapio.lua`, the F2 form (`editor/mapsettings.lua`), and the header in the `boxclip-maps` skill.
+- **An image's size:** `SIZES` in `tools/genshowcase.py`, if the map generators seat it, then rerun them.
+- **A theme's colours** (`data/themes.lua`): rerun the map generators, as the colours are written into the maps (`tools/check.sh` fails until then).
+- **A new file in `editor/` or `game/`:** a `require` in that folder's `init.lua`, after what it uses.
+
+## Words
+
+- **play testing:** playing in the editor (F1): `mode` is still `editing`, and the global `editing` is false.
+- **New Map:** the blank map the title's *New Map* starts (`mapio.newmap`, `mapio.blank`), with no name until it's saved; not `src/maps/newmap.lua`, a full level.
+- **`clip`, one-way, behind:** one setting of a platform. `clip` true is solid; false is one-way (jumped through from below) and drawn behind. B switches it.
+- **shape, `points`, `e.shape`:** a shaped platform or hole has an outline, saved as `points`; shape mode (Q) edits it. `e.shape` is something else: the HC shape anything with `w` and `h` gets.
+- **style, texture, surface:** `texture` is a platform's fill and `surface` what grows on its top, both numbers of images; `style` is which art another entity uses (a casket, a checkpoint, spikes). The wheel changes texture or style.
+- **list, group, type:** the list is where an entity is kept (`world.entities.<list>`); `e.group` is the name the editor finds its registration by, usually the list's; `e.type` is the kind within the list (an enemy's name, what a crate holds).
+- **link:** the id shared by a gate and the enemies and levers that open it.
+- **portal, doorway:** the `portal` list holds the spawn, the goal and doorways; a doorway is the type that leads to another map.
+- **theme, colours:** a theme is a starting set of colours picked in the editor; a map keeps the colours, not the theme.
+- **`movespeed`, `movedist`:** speed and travel, but some types keep other things there: a claw's reach, a brute's throws.
