@@ -6,6 +6,9 @@
 
 	Each job starts from New Map (T.editor.editmap) and puts what it
 	tests there (see tests/common.lua)
+
+	covers: shape mode (Q): handles, levels, dragging points, the cursor on handles, ending it
+	run for: src/editor/shape.lua | shaped platforms in the editor
 --]]
 
 local E = T.editor

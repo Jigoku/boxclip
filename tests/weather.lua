@@ -8,6 +8,9 @@
 	editor have none. A map's weather is set in the map settings form,
 	and kept on save and reload; one the game doesn't know loads as the
 	default
+
+	covers: snow, rain and wisps, at any frame rate and as the camera moves; a map's weather set and saved
+	run for: src/game/weather.lua
 --]]
 
 -- how many particles are in each quarter of the view

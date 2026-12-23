@@ -8,6 +8,9 @@
 	leading "back" (or to that map), or when the room's goal is reached.
 	score and lives carry over. A doorway's target saves with the map
 	and is set in the editor with the texture key and the wheel.
+
+	covers: doorways to a map and back, carrying score and lives; target set and saved
+	run for: src/entities/portals.lua src/game/doors.lua | `world:enterdoor` and `leavedoor`
 --]]
 
 -- add a doorway around the player, who is standing still

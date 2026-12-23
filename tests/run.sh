@@ -7,6 +7,8 @@
 #   tests/run.sh                 list tests
 #   tests/run.sh <name> [...]    run tests, eg; tests/run.sh regression wall
 #   tests/run.sh all             run every test
+#   tests/run.sh -l [file ...]   what each test covers and is run for; with files
+#                                (from the repo root), only the tests to run for them
 #
 # Each test runs on a temporary copy of src/ with a temporary save folder,
 # so your saved maps and settings are not touched.
@@ -32,8 +34,35 @@ list() {
 	done
 }
 
+# each test's "covers:" and "run for:" header lines. "run for:" is paths from
+# the repo root (one ending in / is everything under it), then, after a " | ",
+# more in words, which files aren't matched against
+describe() {
+	for n in $(list); do
+		covers=$(sed -n 's/^[[:space:]]*covers: //p' "$tests/$n.lua" | head -n 1)
+		runfor=$(sed -n 's/^[[:space:]]*run for: //p' "$tests/$n.lua" | head -n 1)
+		match=""
+		[ $# -eq 0 ] && match=1
+		for f in "$@"; do
+			f=${f#./}
+			for p in ${runfor%% | *}; do
+				case $p in
+					*/) case $f in "$p"*) match=1 ;; esac ;;
+					*) [ "$f" = "$p" ] && match=1 ;;
+				esac
+			done
+		done
+		[ -z "$match" ] || printf '%s\n  covers: %s\n  run for: %s\n' "$n" "$covers" "$runfor"
+	done
+}
+
+if [ "$1" = -l ]; then
+	shift
+	describe "$@"
+	exit
+fi
 if [ $# -eq 0 ]; then
-	echo "usage: tests/run.sh <name>... | all"
+	echo "usage: tests/run.sh <name>... | all | -l [file ...]"
 	echo "tests:"; list | sed 's/^/  /'
 	exit 2
 fi

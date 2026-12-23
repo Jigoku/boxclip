@@ -6,6 +6,9 @@
 	(only with MAPS set), code in the save folder never runs, every enemy in the editor palette can be placed,
 	a map survives save and reload, and broken maps are reported without
 	crashing
+
+	covers: every map in game and editor (only with MAPS=1: off by default), palette enemies, save and reload, broken and hostile maps, a map that can't be saved, code in the save folder not running; `docs/codemap.md` names every Lua file in `src/` (but `maps/` and the submodules)
+	run for: src/entities/ src/maps/ src/mapio.lua src/mapdata.lua src/conf.lua src/main.lua src/tools.lua src/textures.lua src/shader.lua src/data/themes.lua src/game/physics.lua src/game/world.lua src/game/backdrop.lua src/game/popups.lua docs/codemap.md | module loading, physics, themes
 --]]
 
 -- the save folder's code never runs (run.sh puts some there: it fails the

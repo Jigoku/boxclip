@@ -10,6 +10,9 @@
 	on the ground or a crate, dropping when the crate breaks, and tilts to
 	a slope it lands on, throwing along its tilt. Saved and loaded with
 	its style. At any frame rate
+
+	covers: opening by landing, passing and standing on one, falling and tilting to slopes, its gems, saving its style, at any frame rate
+	run for: src/entities/caskets.lua | `physics:crates` and `solidbox`, thrown pickups
 --]]
 
 -- a casket on New Map's ground, a little right of the spawn

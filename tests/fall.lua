@@ -5,6 +5,9 @@
 --[[
 	fall: long falls land on thin platforms, crates and logs at any frame
 	rate (issue #79), and falls are capped at physics.maxfall
+
+	covers: long falls land on thin things within `physics.maxfall`, at any frame rate
+	run for: src/game/physics.lua src/game/collision.lua src/game/player.lua
 --]]
 
 -- drop the player from a height onto something 20px tall

@@ -6,6 +6,9 @@
 	(editor:bounds) must not change while it animates in place, or the
 	selection box moves under the cursor: animated types hovered on New
 	Map, and (only with MAPS set) every map's entities watched
+
+	covers: selection areas stay fixed while entities animate (every map's entities only with MAPS=1)
+	run for: src/editor/selection.lua | bounds, editor-facing entity properties
 --]]
 
 -- enemies moved by physics (gravity, walking, hopping); their bounds

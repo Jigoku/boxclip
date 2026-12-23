@@ -7,6 +7,9 @@
 
 	Each job starts from New Map (T.editor.editmap) and puts what it
 	tests there (see tests/common.lua)
+
+	covers: grid fade, zoom, zoom while play testing, the player idle back in the editor, the camera at any frame rate
+	run for: src/editor/init.lua src/editor/draw/grid.lua | the editor's camera, zoom, grid
 --]]
 
 local E = T.editor

@@ -4,6 +4,9 @@
 --[[
 	title: title screen navigation through its input handlers
 	(keyboard, mouse, wheel), checked by which menu and row are active
+
+	covers: title navigation (keys, mouse, wheel, gamepad), graphics options, `game.cfg` settings, icons
+	run for: src/menus/title.lua src/menus/about.lua src/menus/titlestands.lua src/menus/transitions.lua src/menus/splash/init.lua src/menus/init.lua src/data/credits.lua src/joystick.lua src/config.lua src/binds.lua src/game/init.lua | graphics options, saving the volume
 --]]
 
 -- label of the selected row, whichever way the title stores it

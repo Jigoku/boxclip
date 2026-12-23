@@ -8,6 +8,9 @@
 	mid-slide, the respawn still stands on the ground. Each
 	style, saved and loaded with it; the wheel changes it keeping the
 	bottom middle in place; its animation is the same at any frame rate
+
+	covers: switching on once, the spawn, respawning at one still on and its effect, each style saved and changed with the wheel, at any frame rate
+	run for: src/entities/checkpoints.lua | `player:respawn`
 --]]
 
 -- the styles, in order (the test file loads before the entities do)

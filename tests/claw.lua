@@ -9,6 +9,9 @@
 	It doesn't drop on a player out of reach, to the side or behind a
 	platform, or in the editor. Its reach is set with [ / ] and kept on
 	save and reload
+
+	covers: the claw: its drop, grab and reeling up, breaking free, its reach saved, at any frame rate
+	run for: src/entities/enemies/claw.lua | `player.grabbed`
 --]]
 
 -- a claw hanging above the player (by above px, mount to feet), reach

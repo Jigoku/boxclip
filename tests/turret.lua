@@ -7,6 +7,9 @@
 	frame rate; not through a platform, not behind it, not out of range,
 	not in the editor. A jump on it breaks it, bouncing the player up.
 	Its direction is kept on save and reload
+
+	covers: the turret: its sweep, tracking and shots, a jump on it, its direction saved, at any frame rate
+	run for: src/entities/enemies/turret.lua
 --]]
 
 -- the widest solid platform the player stands over

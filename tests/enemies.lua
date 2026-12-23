@@ -8,6 +8,9 @@
 	gives (lower down the slope, its top is below the player's). Falling
 	onto one still sliding (eg; off an edge) bounces, as a jump does. A slide
 	hits one taller than twice its own height (a blob) too
+
+	covers: a slide kill down a slope carries on, with no bounce (walker, goblin, shadow)
+	run for: src/entities/enemies.lua src/entities/enemies/ | enemy kill checks
 --]]
 
 for _, name in ipairs({ "walker", "goblin", "shadow" }) do

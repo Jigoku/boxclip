@@ -7,6 +7,9 @@
 
 	Each job starts from New Map (T.editor.editmap) and puts what it
 	tests there (see tests/common.lua)
+
+	covers: New Map, save prompt, map settings, entity browser and thumbnails, help and its scrolling, close buttons, F2 and F3 while play testing
+	run for: src/editor/mapsettings.lua src/editor/browser.lua src/editor/help.lua src/editor/saveprompt.lua src/editor/toolbar.lua src/data/themes.lua
 --]]
 
 local E = T.editor

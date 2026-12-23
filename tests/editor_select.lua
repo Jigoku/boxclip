@@ -8,6 +8,9 @@
 
 	Each job starts from New Map (T.editor.editmap) and puts what it
 	tests there (see tests/common.lua)
+
+	covers: selection, placing (click, drag, outline), toolbar and key strip clicks, the minimap's panel, nudges, snapping (N), link mode (K)
+	run for: src/editor/init.lua src/editor/selection.lua src/editor/snap.lua src/editor/draw/ src/editor/link.lua
 --]]
 
 local E = T.editor

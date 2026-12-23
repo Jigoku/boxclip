@@ -7,6 +7,9 @@
 	player, and at none it's beaten; a touch while it fights kills the
 	player, and invincibility doesn't let a jump hurt it then. A boulder
 	kills the player, on the same arc at 10, 30 and 144fps
+
+	covers: the boss: throws, then tires; a jump on it while tired, a touch while it fights, beaten at no health; a boulder's arc at any frame rate
+	run for: src/entities/enemies/brute.lua | `enemies:drawhud`
 --]]
 
 -- the brute's type (the game's modules load after this file)

@@ -9,6 +9,9 @@
 	shut; an old map's brute (its link in movespeed) still opens its gate;
 	a death after the checkpoint brings the brute back and shuts it again;
 	it's saved and loaded with its link, and an enemy with its own
+
+	covers: shut, a wall to the player (walking, thrown at 10fps), a walker and boulders; opening for its brutes and levers (linked or not), not another's; shut again by a death after the checkpoint; saved with its link
+	run for: src/entities/gates.lua src/entities/levers.lua | `physics:wall`
 --]]
 
 -- New Map with a wide floor at y 0 and nothing else, the player on it at

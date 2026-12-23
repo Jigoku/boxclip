@@ -6,6 +6,9 @@
 	should; it fires, its pad shoots out and wobbles back, and settles, at
 	any frame rate; it stays still in the editor. The kinds are in the
 	palette in order
+
+	covers: each kind's throw, its pad, still in the editor, at any frame rate
+	run for: src/entities/springs.lua
 --]]
 
 -- a spring of kind facing dir, with the player overlapping it, updated

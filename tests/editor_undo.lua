@@ -6,6 +6,9 @@
 
 	Each job starts from New Map (T.editor.editmap) and puts what it
 	tests there (see tests/common.lua)
+
+	covers: undo and redo
+	run for: src/editor/undo.lua src/input.lua src/mapio.lua | undo hooks, `mapio:maptext`
 --]]
 
 local E = T.editor

@@ -6,6 +6,9 @@
 	bursts into pieces of its texture, which land
 	on the platform under it (or a crate) at any frame rate, settle, and
 	fade out; none fall through, and a new map has none
+
+	covers: crate debris and slide dust, at any frame rate
+	run for: src/entities/crates.lua src/game/particles.lua
 --]]
 
 -- the widest solid platform the player stands over

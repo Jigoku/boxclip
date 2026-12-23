@@ -8,6 +8,9 @@
 	sits 70 px from its platform's edge, so holding right walks the
 	player past it and off. The last death goes to game over at once,
 	whose background scrolls and a gamepad button leaves.
+
+	covers: after the goal the player can still walk, and nothing kills them; the last death is game over at once, left by a gamepad button
+	run for: src/menus/gameover.lua src/game/hud.lua | `player:die`, `world.complete`, the goal, the scoreboard
 --]]
 
 T.job("walk right into the goal", {

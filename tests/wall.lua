@@ -6,6 +6,9 @@
 	not flicker to the run animation, at any frame rate
 	(walls of platforms, stacked platform blocks, and crates); and
 	running, on the ground and in the air, never passes player.speed
+
+	covers: idle and sliding backwards against walls; top speed; thrown fast at thin walls, crates and shaped walls (10fps)
+	run for: src/game/physics.lua src/game/collision.lua src/game/player.lua
 --]]
 
 local rates = {

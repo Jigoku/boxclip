@@ -5,6 +5,9 @@
 	pause: the pause key (or a gamepad's Start) pauses and resumes the game, its music and its
 	ambient sound, and works on a map with neither; out of focus the sound
 	is muted, the music going on on the title and pausing in a game
+
+	covers: pause and resume, music and ambient sound, maps with and without; the slide sound loops for a slide
+	run for: src/sound.lua src/binds.lua src/input.lua | pausing, the slide sound
 --]]
 
 local function press()

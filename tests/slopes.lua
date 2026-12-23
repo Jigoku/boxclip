@@ -9,6 +9,9 @@
 	slide speeds up downhill; the end of a slope launches; an outline saves
 	and loads; and debug_slopes2 can be run through to its goal, walking
 	off each ramp or jumping from it
+
+	covers: shaped platforms in play (walking, landing, walls, ceilings, one-way, slides), at any frame rate; outlines saved and loaded
+	run for: src/entities/platforms.lua src/game/physics.lua src/game/collision.lua src/maps/debug_slopes.lua src/maps/debug_slopes2.lua | `physics:shaped`, polygon tests
 --]]
 
 -- the player put at x, y (top left), still

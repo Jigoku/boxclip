@@ -7,6 +7,9 @@
 	the editor and shaped there (Q), survives save and reload, and does not
 	change collisions. A shaped hole cuts by its outline, holes cut shaped
 	platforms too, and nothing a hole draws shows where it cuts no platform
+
+	covers: holes cut and follow platforms, placed by dragging, saved
+	run for: src/entities/holes.lua src/entities/platforms.lua
 --]]
 
 -- draw only platform p into a canvas, with (ox, oy) in the world at the

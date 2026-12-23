@@ -8,6 +8,9 @@
 	falling platforms (issue #77): shake, sink with the player on, are
 	caught by a platform below, float back up, and come back from out of
 	view. A death puts the world back as it was at the checkpoint
+
+	covers: logs, bridges, bricks, falling platforms, log variations, riding platforms moving up and down at any frame rate; a death puts the world back as at the checkpoint
+	run for: src/entities/traps.lua src/entities/platforms.lua src/game/world.lua | falling and moving platforms, `physics:carry`, `world:savestate` and `loadstate`
 --]]
 
 local function setup(kind)

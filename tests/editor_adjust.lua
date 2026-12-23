@@ -8,6 +8,9 @@
 
 	Each job starts from New Map (T.editor.editmap) and puts what it
 	tests there (see tests/common.lua)
+
+	covers: rotate, travel and speed ([ / ]), swings, spikeball angle, platform surface, falling and one-way (B) platforms, a new entity type from registration alone
+	run for: src/editor/init.lua src/editor/editbinds.lua | the attribute keys, editor-facing entity properties
 --]]
 
 local E = T.editor

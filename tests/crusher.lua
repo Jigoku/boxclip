@@ -7,6 +7,9 @@
 	player walking into its side (they don't walk in and die), plays its
 	crush once per landing however many platforms it lands on, and
 	doesn't move while selected in the editor
+
+	covers: the crusher: a kill beneath it, a push out from under its edge, its side a wall, its sound, at any frame rate
+	run for: src/entities/enemies/crusher.lua
 --]]
 
 local GROUND = 0 -- newmap's platform top

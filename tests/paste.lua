@@ -5,6 +5,9 @@
 	paste: copy and paste one of every entity type in the editor, then
 	keep running so the pasted copies are updated and drawn. A copy is a
 	snapshot; a pasted spawn or goal replaces the map's own
+
+	covers: copy and paste of every entity type
+	run for: src/editor/init.lua | copy and paste, editor-facing entity properties
 --]]
 
 -- a pasted shaped platform has its own outline: changing one leaves the other

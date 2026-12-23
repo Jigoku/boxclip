@@ -22,6 +22,9 @@
 	scenes only use public entry points (title:init, title:open, ...) so
 	they run against older code too. Frame times are fixed, so a scene
 	renders the same on every run. The real mouse is ignored.
+
+	covers: screenshots of UI scenes (`SCENES=<text>`; `SHOTS=<file>` for one-off scenes)
+	run for: src/ui/ src/console.lua src/fonts.lua src/game/hud.lua src/game/backdrop.lua src/menus/title.lua src/menus/logo.lua | other drawing
 --]]
 
 love.filesystem.createDirectory("out")
