@@ -392,8 +392,43 @@ function love.update(dt)
 end
 
 
+--[[
+	filling pixels is nearly all of a test's time, drawn in software, and
+	few frames are looked at: on the others only one pixel of the screen is
+	filled. The game's drawing all still runs, and what it draws to a
+	canvas is whole. T.pixels(), before a frame is drawn (eg; in "each"),
+	has that frame drawn whole, for a screenshot; SHOW=1 draws them all
+--]]
+local clipping, whole = false, false
+local setscissor, setcanvas = love.graphics.setScissor, love.graphics.setCanvas
+
+function T.pixels() whole = true end
+
+local function clip() setscissor(0, 0, 1, 1) end
+
+function love.graphics.setScissor(...)
+	if clipping and not love.graphics.getCanvas() then return clip() end
+	return setscissor(...)
+end
+
+function love.graphics.setCanvas(...)
+	setcanvas(...)
+	if clipping then
+		if love.graphics.getCanvas() then setscissor() else clip() end
+	end
+end
+
+
 function love.draw()
-	if job and not T.try(job.label .. " draw", game_draw) then
+	clipping = not (whole or os.getenv("SHOW"))
+	whole = false
+	if clipping then clip() end
+	local ok = not job or T.try(job.label .. " draw", game_draw)
+	if clipping then
+		clipping = false
+		setscissor()
+	end
+	if not ok then
 		job.finish = nil
 		nextjob()
 	end

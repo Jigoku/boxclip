@@ -56,6 +56,7 @@ local function scene(name, opts, extra)
 		each = function(job)
 			if opts.each then opts.each(job) end
 			if job.frame == frames then
+				T.pixels()
 				love.graphics.captureScreenshot(function(img)
 					-- crop = {x, y, w, h}: keep only that area (smaller to review)
 					local r = opts.crop

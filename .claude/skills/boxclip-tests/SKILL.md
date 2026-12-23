@@ -9,7 +9,7 @@ description: >
 
 # Writing Boxclip tests
 
-`tests/run.sh <name>` appends `tests/common.lua` and `tests/<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE, with no window (SDL's offscreen driver: no display to reach) and no sound; `SHOW=1` opens the window. A run that fails keeps its whole output in `tests/out/<name>/game.log`; one that hangs is killed after `TIMEOUT` seconds and fails. AGENTS.md says which test covers what and when to run one. This skill covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
+`tests/run.sh <name>` appends `tests/common.lua` and `tests/<name>.lua` to a temporary copy of `src/main.lua` and runs it in LÖVE, with no window (SDL's offscreen driver: no display to reach), drawn in software, and no sound; `SHOW=1` opens the window. A run that fails keeps its whole output in `tests/out/<name>/game.log`; one that hangs is killed after `TIMEOUT` seconds and fails. AGENTS.md says which test covers what and when to run one. This skill covers writing them. For screenshots, see the `boxclip-screens` skill (`SHOTS=` with the `screens` test).
 
 ## Jobs
 
@@ -37,6 +37,7 @@ T.job("what it checks", {
 | `T.knownfail(fmt, ...)` | a known, unfixed bug: reported, not counted |
 | `T.try(label, f, ...)` | call `f`, an error becoming a failure |
 | `T.expectdialog(text, answer)` | the job raises a dialog (`love.window.showMessageBox`) whose text contains `text`, answered `answer` (a button's number; `true` if left out). None is ever shown: any other dialog, or an expected one that doesn't come by the job's end, is a failure |
+| `T.pixels()` | the next frame is drawn whole, for a screenshot (call it in `each`); on others all the drawing runs but only one pixel of the screen is filled, for speed. A canvas is always drawn whole |
 | `T.loadmap(name, mode)` | load a map in `"game"` or `"editing"`, no splash or fade; `mapio.newmap` is a blank map |
 | `T.maps()` | the built-in maps |
 | `T.hold(key)` / `T.releaseall()` | simulated held keys, the only ones `love.keyboard.isDown` sees; released between jobs |

@@ -1,7 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: Zlib
 # Copyright (C) 2015 - 2026 Ricky Thomson and the Boxclip development team
-# Run game tests inside LOVE, unseen: no window (SDL's offscreen driver) and no sound.
+# Run game tests inside LOVE, unseen: no window (SDL's offscreen driver,
+# drawing in software) and no sound.
 #
 #   tests/run.sh                 list tests
 #   tests/run.sh <name> [...]    run tests, eg; tests/run.sh regression wall
@@ -51,6 +52,11 @@ if [ -z "$SHOW" ]; then
 	# with no display to reach, nothing can open a window or take the focus
 	unset DISPLAY WAYLAND_DISPLAY
 	export SDL_VIDEODRIVER=offscreen
+	# drawn in software: offscreen, NVIDIA's driver sometimes fails (Xid errors in
+	# the kernel log) and the game then draws nothing
+	mesa=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+	[ ! -f "$mesa" ] || export __EGL_VENDOR_LIBRARY_FILENAMES="$mesa"
+	export LIBGL_ALWAYS_SOFTWARE=1
 fi
 
 limit="${TIMEOUT:-300}"
