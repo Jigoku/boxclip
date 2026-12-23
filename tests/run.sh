@@ -18,9 +18,12 @@
 # TIMEOUT (seconds, default 300) per test: one still going then is killed, and fails.
 # SRC=<dir> tests a different source tree, eg; an older checkout.
 # Files a test writes under "out/" are copied to tests/out/<name>/ (or $OUT/<name>/).
+# One run at a time writes there: a second waits for it. Runs with an $OUT each
+# don't wait, eg; for several tests at once.
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 tests="$root/tests"
+out="${OUT:-$root/tests/out}"
 
 list() {
 	for f in "$tests"/*.lua; do
@@ -38,15 +41,50 @@ fi
 
 tmp=""
 game=""
+lockdir=""
 # end only what this script started, and remove its temporary folder
 endtest() {
 	[ -n "$game" ] && kill "$game" 2>/dev/null && wait "$game"
 	[ -n "$tmp" ] && rm -rf "$tmp"
 	game=""; tmp=""
 }
-trap 'trap "" INT TERM HUP; endtest' EXIT
+trap 'trap "" INT TERM HUP; endtest; [ -z "$lockdir" ] || rm -rf "$lockdir"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
+
+# the lock on the output folder: flock's, let go however the run ends, or
+# without flock a folder holding a file named after the run's process id
+lock="$out/.lock"
+waited=""
+waiting() {
+	[ -n "$waited" ] || echo "waiting for another test run to finish ($1)"
+	waited=1
+}
+takelockdir() {
+	mkdir "$lock.d" 2>/dev/null || return 1
+	(: > "$lock.d/$$") 2>/dev/null || return 1
+	# a run clearing a dead lock can have removed the folder and made its own
+	[ "$(ls "$lock.d" 2>/dev/null)" = "$$" ] && return 0
+	rm -f "$lock.d/$$"
+	return 1
+}
+mkdir -p "$out" || exit 2
+if command -v flock >/dev/null; then
+	exec 9> "$lock" || exit 2
+	flock -n 9 || { waiting "$lock"; flock 9; }
+else
+	until takelockdir; do
+		for f in "$lock.d"/*; do
+			pid=$(basename "$f")
+			[ "$pid" = "*" ] || kill -0 "$pid" 2>/dev/null || rm -f "$f"
+		done
+		# only goes if it's empty: no live run in it
+		rmdir "$lock.d" 2>/dev/null && continue
+		waiting "$lock.d"
+		sleep 1
+	done
+	lockdir="$lock.d"
+fi
 
 if [ -z "$SHOW" ]; then
 	# with no display to reach, nothing can open a window or take the focus
@@ -68,7 +106,7 @@ for name in "$@"; do
 
 	tmp=$(mktemp -d)
 	savedir="$tmp/data/love/boxclip_test"
-	dest="${OUT:-$root/tests/out}/$name"
+	dest="$out/$name"
 	rm -f "$dest/game.log"
 	cp -r "${SRC:-$root/src}/." "$tmp/game"
 	sed -i 's/t.identity = "boxclip"/t.identity = "boxclip_test"/' "$tmp/game/conf.lua"
@@ -104,7 +142,7 @@ for name in "$@"; do
 	# in the background, so a signal to this script ends the game too. LOVE takes
 	# SIGTERM as a request to quit, which a hung game never sees: -k kills it
 	T_PREFAILS="$prefails" XDG_DATA_HOME="$tmp/data" ALSOFT_DRIVERS=null \
-		timeout -k 5 "$limit" love "$tmp/game" > "$tmp/out.log" 2>&1 &
+		timeout -k 5 "$limit" love "$tmp/game" > "$tmp/out.log" 2>&1 9>&- &
 	game=$!
 	wait "$game"
 	code=$?
