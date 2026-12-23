@@ -17,7 +17,7 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `fonts.lua`, `textures.lua`, `shader.lua` | fonts (`fonts.heading`, `fonts.large`, …), texture loading (`textures:files`: a folder's images in name order, for props' and pickups' names too), shaders |
 | `console.lua` | the `` ` `` console and logging |
 | `mapdata.lua` | reads a map's text into calls and settings without running it (`mapdata.parse`) |
-| `mapio.lua` | loading and saving maps; what a map may call and set (`mapio:check`), and doing it (`mapio:run`; undo uses both); `mapio.newmap`, `mapio:maptext` (while play testing in the editor, the entities as it began: `editor.playtest`, `editor:startplaytest`), `mapio:entitytext`, `mapio:getmaps` |
+| `mapio.lua` | loading and saving maps; what a map may call and set (`mapio:check`), and doing it (`mapio:run`; undo uses both); `mapio.newmap`, `mapio:maptext` (while play testing in the editor, the entities as it began: `editor.playtest`, and `editor:startplaytest` in `editor/undo.lua`), `mapio:entitytext`, `mapio:getmaps` |
 
 ## Game (`game/`)
 
@@ -37,12 +37,12 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 
 | File | What it holds |
 |---|---|
-| `entities/init.lua` | the registry: `entities:register(list, module, def)` (editor hooks: texture, surface, rotate, select, attribute, paste, label, behind, link, links); `entities:palette`; `entities:owner(e)`; `entities:debugbox` for each type's `drawdebug` |
+| `entities/init.lua` | the registry: `entities:register(list, module, def)` (editor hooks: texture, surface, rotate, select, attribute, paste, label, behind, link, links); `entities:palette`; `entities:owner(e)`; `entities:debugbox` for each type's `drawdebug` (eg; `entities/crates.lua`) |
 | `entities/platforms.lua` | platforms: solid or one-way (`clip`, `platforms.placeclip`, B), moving and swinging, surfaces and textures, shaped outlines; `platforms:add` takes a table of fields (`platforms.fields`), `platforms:savetext` writes one |
 | `entities/holes.lua` | holes cut out of platforms |
 | `entities/enemies.lua` + `entities/enemies/*.lua` | the enemies list, and one file per type. A type's `drawdebug` is optional: `enemies:debugbox` is drawn without one; `enemies:debugpath` draws a path. `enemies:kill(e)` calls its type's optional `kill`. Spikes and icicles have styles (`enemies:styles`, `e.style`, `enemies:image`) on the texture wheel. A type's optional `drawhud` draws over the game, on screen (`enemies:drawhud`, from `world:drawhud`): the brute's health bar (`enemies/brute.lua`, a boss that throws boulders; its throws in `movedist`, an old map's link id read from `movespeed`; art from `tools/genbrute.py`). Types the player can kill set `killable`; their link id (`e.link`, last on the save line) is what gates wait for |
-| `entities/caskets.lua` | caskets: tilt to a slope they rest on (`e.angle`, from `physics:shaped`'s `object.slope`); solid only from above, through `physics:crates` (`caskets:solid`; `caskets:top`, its tilted top, `object.oncasket`); landing on one opens it (`caskets:open`) and throws gems (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; styles on the texture wheel |
-| `entities/gates.lua` | gates: a portcullis, shut until every linked enemy is killed and every linked lever touched; with no link, or nothing linked, it stays shut; its shut part's box (`e.box`, `gates:solid`) is a wall to everything `physics:crates` moves; art from `tools/gengate.py` |
+| `entities/caskets.lua` | caskets: tilt to a slope they rest on (`e.angle`, from `physics:shaped`'s `object.slope`); solid only from above, through `physics:crates` (`caskets:solid`; `caskets:top`, its tilted top, `object.oncasket` in `game/physics.lua`); landing on one opens it (`caskets:open`) and throws gems (`caskets:throw`), which `pickups.lua` keeps uncollectable (`wait`) and flying sideways (`thrown`) for a moment; styles on the texture wheel |
+| `entities/gates.lua` | gates: a portcullis, shut until every linked enemy is killed and every linked lever touched; with no link, or nothing linked, it stays shut; its shut part's box (`e.box`, `gates:solid`) is a wall to everything `physics:crates` (`game/physics.lua`) moves; art from `tools/gengate.py` |
 | `entities/levers.lua` | a touch-activated lever that opens linked gates; its link group, active state, editor palette and drawing |
 | `entities/pickups.lua`, `coins.lua`, `crates.lua`, `props.lua`, `decals.lua`, `springs.lua`, `bumpers.lua`, `traps.lua`, `portals.lua`, `checkpoints.lua`, `materials.lua`, `tips.lua`, `chainlink.lua` | one file per entity list (portals: doorways too, `portals:targets`; materials: lava, death; springs: `springs:touched` tests the player's whole step, from `player.fromx`/`fromy`) |
 
@@ -73,9 +73,9 @@ Where things live in `src/`, and behaviour that's easy to miss because it's set 
 | `menus/titlestands.lua` | what stands on the selected row: the player or the row's icon (`title.stands`, `drawstand`, `drawicon`), and the door for entering a map (`title:enter`) |
 | `menus/about.lua` | About's content (`title:drawabout`): the game, the GitHub link, and the scrolling credits (`title:drawreel`, from `data/credits.lua`) |
 | `menus/logo.lua`, `gameover.lua`, `transitions.lua` | the BOXCLIP logo, game over, fades between modes (`menus/init.lua` loads them) |
-| `menus/splash/init.lua` | the "made with LÖVE" intro at startup (`title.intro`, shown while `title.splash`) |
+| `menus/splash/init.lua` | the "made with LÖVE" intro at startup (`title.intro` in `menus/title.lua`, shown while `title.splash`) |
 | `ui/` | shared UI, loaded by `ui/init.lua` (which sets `ui.flat`: the console's plain look): `ui/theme.lua` (`ui.theme`: colours, fonts, materials), `ui/widgets.lua` (`ui.panel`, keys, sliders, `ui.keyvalue`, `ui.toast`), `ui/list.lua` (menus' lists, `drawitem`, widget fade), `ui/grid.lua`, `ui/world.lua` (the platform-textured look: `ui.well`, `ui.shadowprint`), `ui/colour.lua` |
-| `data/themes.lua` | the themes: starting sets of colours picked in the editor (`world.themes`); a map keeps the colours, not the name |
+| `data/themes.lua` | the themes: starting sets of colours picked in the editor (`world.themes`, loaded by `game/backdrop.lua`); a map keeps the colours, not the name |
 
 ## Easy to miss
 
